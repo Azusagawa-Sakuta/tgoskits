@@ -24,10 +24,10 @@
 //! UDP send/recv operations request the unique protocol executor after socket
 //! state changes. They do not run the interface poll loop directly.
 
-use alloc::{boxed::Box, sync::Arc, vec, vec::Vec};
+use alloc::{boxed::Box, collections::VecDeque, sync::Arc, vec, vec::Vec};
 use core::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    sync::atomic::{AtomicU8, Ordering},
+    sync::atomic::{AtomicU8, AtomicUsize, Ordering},
     task::Waker,
 };
 
@@ -65,6 +65,27 @@ const RCV_SHUTDOWN: u8 = 1;
 const SEND_SHUTDOWN: u8 = 2;
 const SHUTDOWN_MASK: u8 = RCV_SHUTDOWN | SEND_SHUTDOWN;
 
+/// Linux `SOCK_MIN_RCVBUF`/`SOCK_MIN_SNDBUF` floor for the effective size.
+const UDP_SOCK_MIN_BUF: usize = 2048;
+/// Upper bound for one socket buffer, mirroring `net.core.{r,w}mem_max`.
+const UDP_SOCK_MAX_BUF: usize = 4 * 1024 * 1024;
+
+/// Linux stores twice the requested `SO_RCVBUF`/`SO_SNDBUF` (the extra half
+/// absorbs kernel bookkeeping), clamps the request to `*mem_max`, and never
+/// goes below `SOCK_MIN_*BUF`. `getsockopt` reports this effective value.
+fn effective_sock_buf(requested: usize) -> usize {
+    requested
+        .min(UDP_SOCK_MAX_BUF)
+        .saturating_mul(2)
+        .max(UDP_SOCK_MIN_BUF)
+}
+
+/// smoltcp needs one metadata slot per queued datagram; scale it with the
+/// payload capacity instead of always reserving 256 slots.
+fn packet_metadata_count(capacity: usize) -> usize {
+    (capacity / 64).clamp(16, 4096)
+}
+
 /// Buffered state for MSG_MORE corking: captures the target endpoint
 /// and source address at the first MSG_MORE call so the merged datagram
 /// is always delivered to the correct peer regardless of subsequent
@@ -83,8 +104,19 @@ struct Ipv4MulticastState {
 
 /// A UDP socket that provides POSIX-like APIs.
 pub struct UdpSocket {
-    /// Handle into the global smoltcp socket set.
-    handle: SocketHandle,
+    /// Handle into the global smoltcp socket set. Replaced when the socket is
+    /// rebuilt for a buffer resize, hence interior mutability.
+    handle: Mutex<SocketHandle>,
+    /// Effective `SO_RCVBUF`: reported by getsockopt and enforced by the
+    /// smoltcp receive buffer capacity.
+    recv_buf_size: AtomicUsize,
+    /// Effective `SO_SNDBUF`, enforced by the smoltcp send buffer capacity.
+    send_buf_size: AtomicUsize,
+    /// Serializes buffer resizes with each other.
+    resize_lock: Mutex<()>,
+    /// Datagrams moved out of the old smoltcp buffer while resizing. They are
+    /// delivered before new arrivals so shrinking never loses queued data.
+    carryover: Mutex<VecDeque<(Vec<u8>, UdpMetadata)>>,
     /// Serializes the multi-step public bind transaction.
     bind_lock: Mutex<()>,
     /// Bound local endpoint as exposed by POSIX socket calls.
@@ -119,10 +151,20 @@ impl UdpSocket {
     /// Creates a new UDP socket.
     pub fn new() -> Self {
         Self {
-            handle: SOCKET_SET.add(smol::Socket::new(
-                smol::PacketBuffer::new(vec![PacketMetadata::EMPTY; 256], vec![0; UDP_RX_BUF_LEN]),
-                smol::PacketBuffer::new(vec![PacketMetadata::EMPTY; 256], vec![0; UDP_TX_BUF_LEN]),
-            )),
+            handle: Mutex::new(SOCKET_SET.add(smol::Socket::new(
+                smol::PacketBuffer::new(
+                    vec![PacketMetadata::EMPTY; packet_metadata_count(UDP_RX_BUF_LEN)],
+                    vec![0; UDP_RX_BUF_LEN],
+                ),
+                smol::PacketBuffer::new(
+                    vec![PacketMetadata::EMPTY; packet_metadata_count(UDP_TX_BUF_LEN)],
+                    vec![0; UDP_TX_BUF_LEN],
+                ),
+            ))),
+            recv_buf_size: AtomicUsize::new(UDP_RX_BUF_LEN),
+            send_buf_size: AtomicUsize::new(UDP_TX_BUF_LEN),
+            resize_lock: Mutex::new(()),
+            carryover: Mutex::new(VecDeque::new()),
             bind_lock: Mutex::new(()),
             local_addr: Mutex::new(None),
             peer_addr: Mutex::new(None),
@@ -153,9 +195,111 @@ impl UdpSocket {
         Ok(())
     }
 
+    /// Current smoltcp socket handle (a resize may replace it).
+    fn socket_handle(&self) -> SocketHandle {
+        *self.handle.lock()
+    }
+
     /// Borrows the underlying smoltcp UDP socket by handle.
+    ///
+    /// The handle lock is held for the whole access so a concurrent buffer
+    /// resize cannot replace (and remove) the socket underneath us.
     fn with_smol_socket<R>(&self, f: impl FnOnce(&mut smol::Socket) -> R) -> R {
-        SOCKET_SET.with_socket_mut::<smol::Socket, _, _>(self.handle, f)
+        let handle = self.handle.lock();
+        SOCKET_SET.with_socket_mut::<smol::Socket, _, _>(*handle, f)
+    }
+
+    /// Rebuilds the smoltcp socket with new receive/send buffer capacities.
+    ///
+    /// smoltcp fixes `PacketBuffer` capacity at construction time, so a resize
+    /// replaces the socket. The bound endpoint, the wrapper's public bind
+    /// record, and every datagram already queued for the application are
+    /// preserved; carried-over datagrams are delivered before new arrivals even
+    /// when the new capacity is smaller (matching Linux: shrinking SO_RCVBUF
+    /// does not discard data that was already queued).
+    fn rebuild_socket(&self, recv_cap: usize, send_cap: usize) -> NetResult<()> {
+        let _resize = self.resize_lock.lock();
+        // The rebuild replaces both smoltcp buffers, so dispatch whatever is
+        // already queued for transmission first: a buffer resize must not drop
+        // datagrams the application has already sent.
+        flush_egress();
+        // Lock order: local_addr before handle (bind also reads local_addr
+        // before touching the handle); the handle guard stays held for the
+        // whole swap so concurrent send/recv cannot use a stale handle.
+        let local = *self.local_addr.lock();
+        let mut handle_guard = self.handle.lock();
+        let old = *handle_guard;
+
+        // 1. Move queued datagrams out of the old smoltcp buffer.
+        let mut carried = VecDeque::new();
+        SOCKET_SET.with_socket_mut::<smol::Socket, _, _>(old, |socket| {
+            while socket.can_recv() {
+                match socket.recv() {
+                    Ok((data, meta)) => carried.push_back((data.to_vec(), meta)),
+                    Err(_) => break,
+                }
+            }
+        });
+
+        // 2. Release the old bind record: the replacement re-registers it and
+        //    a plain bind would otherwise conflict with its own old entry.
+        SOCKET_SET.udp_unbind(old);
+
+        // 3. Build the replacement.
+        let new_socket = smol::Socket::new(
+            smol::PacketBuffer::new(
+                vec![PacketMetadata::EMPTY; packet_metadata_count(recv_cap)],
+                vec![0; recv_cap],
+            ),
+            smol::PacketBuffer::new(
+                vec![PacketMetadata::EMPTY; packet_metadata_count(send_cap)],
+                vec![0; send_cap],
+            ),
+        );
+        let new = SOCKET_SET.add(new_socket);
+
+        // 4. Restore the public bind on the new handle, rolling back on error.
+        if let Some(endpoint) = local {
+            let listen = IpListenEndpoint {
+                addr: (!endpoint.addr.is_unspecified()).then_some(endpoint.addr),
+                port: endpoint.port,
+            };
+            let bound = SOCKET_SET
+                .with_socket_mut::<smol::Socket, _, _>(new, |socket| socket.bind(listen))
+                .map_err(|e| match e {
+                    smol::BindError::InvalidState => NetError::InvalidInput,
+                    smol::BindError::Unaddressable => NetError::ConnectionRefused,
+                });
+            let registered = bound.and_then(|()| {
+                SOCKET_SET.udp_bind(
+                    new,
+                    endpoint.addr,
+                    endpoint.port,
+                    self.general.reuse_port(),
+                    self.general.reuse_address(),
+                )
+            });
+            if let Err(err) = registered {
+                SOCKET_SET.remove(new);
+                let _ = SOCKET_SET.udp_bind(
+                    old,
+                    endpoint.addr,
+                    endpoint.port,
+                    self.general.reuse_port(),
+                    self.general.reuse_address(),
+                );
+                return Err(err);
+            }
+        }
+
+        // 5. Publish the new handle, then drop the old socket.
+        *handle_guard = new;
+        SOCKET_SET.remove(old);
+
+        if !carried.is_empty() {
+            self.carryover.lock().extend(carried);
+        }
+        Ok(())
     }
 
     /// Returns the connected peer and cached source address.
@@ -335,10 +479,79 @@ impl UdpSocket {
     }
 }
 
+impl UdpSocket {
+    /// Delivers one datagram to the application: peer filtering, truncation
+    /// reporting, and ancillary data.
+    fn deliver_datagram(
+        &self,
+        src: &[u8],
+        meta: &UdpMetadata,
+        dst: &mut impl Write,
+        options: &mut RecvOptions,
+    ) -> NetResult<usize> {
+        match options.from.as_deref_mut() {
+            Some(remote_addr) => {
+                *remote_addr = SocketAddrEx::Ip(meta.endpoint.into());
+            }
+            None => {
+                // A connected socket only accepts datagrams from its peer.
+                if let Ok((expected, _)) = self.remote_endpoint()
+                    && ((!expected.addr.is_unspecified() && expected.addr != meta.endpoint.addr)
+                        || (expected.port != 0 && expected.port != meta.endpoint.port))
+                {
+                    return Err(NetError::WouldBlock);
+                }
+            }
+        }
+        if let Some(no_source) = options.no_source.as_deref_mut() {
+            *no_source = false;
+        }
+
+        let read = dst.write(src)?;
+        if read < src.len() {
+            warn!("UDP message truncated: {} -> {} bytes", src.len(), read);
+            if let Some(ref mut truncated) = options.truncated {
+                **truncated = true;
+            }
+        }
+
+        if let Some(cmsg) = options.cmsg.as_deref_mut()
+            && let Some(traffic_class) = received_traffic_class(meta.meta)
+        {
+            match traffic_class {
+                ReceivedTrafficClass::Ipv4(tos) if self.general.recv_traffic_class() => {
+                    cmsg.push(Box::new(IpCmsg::Ipv6TrafficClass(tos)));
+                }
+                ReceivedTrafficClass::Ipv4(tos) if self.general.recv_tos() => {
+                    cmsg.push(Box::new(IpCmsg::Ipv4Tos(tos)));
+                }
+                ReceivedTrafficClass::Ipv6(tclass) if self.general.recv_traffic_class() => {
+                    cmsg.push(Box::new(IpCmsg::Ipv6TrafficClass(tclass)));
+                }
+                _ => {}
+            }
+        }
+
+        Ok(if options.flags.contains(RecvFlags::TRUNCATE) {
+            src.len()
+        } else {
+            read
+        })
+    }
+}
+
 impl Configurable for UdpSocket {
     fn get_option_inner(&self, option: &mut GetSocketOption) -> NetResult<bool> {
         use GetSocketOption as O;
 
+        if let O::ReceiveBuffer(size) = option {
+            **size = self.recv_buf_size.load(Ordering::Relaxed);
+            return Ok(true);
+        }
+        if let O::SendBuffer(size) = option {
+            **size = self.send_buf_size.load(Ordering::Relaxed);
+            return Ok(true);
+        }
         if self.general.get_option_inner(option)? {
             return Ok(true);
         }
@@ -347,12 +560,6 @@ impl Configurable for UdpSocket {
                 self.with_smol_socket(|socket| {
                     **ttl = socket.hop_limit().unwrap_or(64);
                 });
-            }
-            O::SendBuffer(size) => {
-                **size = UDP_TX_BUF_LEN;
-            }
-            O::ReceiveBuffer(size) => {
-                **size = UDP_RX_BUF_LEN;
             }
             O::Ipv4MulticastInterface(interface) => {
                 **interface = self.multicast.lock().output;
@@ -370,6 +577,23 @@ impl Configurable for UdpSocket {
 
     fn set_option_inner(&self, option: SetSocketOption) -> NetResult<bool> {
         use SetSocketOption as O;
+
+        if let O::ReceiveBuffer(requested) = option {
+            let size = effective_sock_buf(*requested);
+            if size != self.recv_buf_size.load(Ordering::Relaxed) {
+                self.rebuild_socket(size, self.send_buf_size.load(Ordering::Relaxed))?;
+                self.recv_buf_size.store(size, Ordering::Relaxed);
+            }
+            return Ok(true);
+        }
+        if let O::SendBuffer(requested) = option {
+            let size = effective_sock_buf(*requested);
+            if size != self.send_buf_size.load(Ordering::Relaxed) {
+                self.rebuild_socket(self.recv_buf_size.load(Ordering::Relaxed), size)?;
+                self.send_buf_size.store(size, Ordering::Relaxed);
+            }
+            return Ok(true);
+        }
 
         if let O::IpTos(tos) = option {
             self.general.set_ip_tos(*tos);
@@ -436,7 +660,7 @@ impl SocketOps for UdpSocket {
             })
         })?;
         if let Err(err) = SOCKET_SET.udp_bind(
-            self.handle,
+            self.socket_handle(),
             local_endpoint.addr,
             local_endpoint.port,
             self.general.reuse_port(),
@@ -450,7 +674,7 @@ impl SocketOps for UdpSocket {
         }
 
         *self.local_addr.lock() = Some(local_endpoint);
-        info!("UDP socket {}: bound on {}", self.handle, endpoint);
+        info!("UDP socket {}: bound on {}", self.socket_handle(), endpoint);
         Ok(())
     }
 
@@ -481,7 +705,7 @@ impl SocketOps for UdpSocket {
                 })?);
         }
 
-        debug!("UDP socket {}: connected to {}", self.handle, remote_addr);
+        debug!("UDP socket {}: connected to {}", self.socket_handle(), remote_addr);
         Ok(ConnectStatus::Connected)
     }
 
@@ -648,20 +872,22 @@ impl SocketOps for UdpSocket {
 
     /// Receives one datagram while honoring peer filters and recv flags.
     fn try_recv(&self, mut dst: impl Write, options: &mut RecvOptions) -> NetResult<usize> {
-        enum ExpectedRemote<'a> {
-            Any(&'a mut SocketAddrEx),
-            AnyDiscard,
-            Expecting(IpEndpoint),
-        }
-        let mut expected_remote = match options.from.as_deref_mut() {
-            Some(addr) => ExpectedRemote::Any(addr),
-            None => match self.remote_endpoint() {
-                Ok((endpoint, _)) => ExpectedRemote::Expecting(endpoint),
-                Err(_) => ExpectedRemote::AnyDiscard,
-            },
-        };
-
         request_poll();
+
+        // Datagrams carried over from a buffer resize were already accepted by
+        // the old socket; deliver them before anything that arrived afterwards.
+        let carried = {
+            let mut queue = self.carryover.lock();
+            if options.flags.contains(RecvFlags::PEEK) {
+                queue.front().map(|(data, meta)| (data.clone(), *meta))
+            } else {
+                queue.pop_front()
+            }
+        };
+        if let Some((data, meta)) = carried {
+            return self.deliver_datagram(&data, &meta, &mut dst, options);
+        }
+
         self.with_smol_socket(|socket| {
             if !socket.can_recv() {
                 // Linux dequeues datagrams before considering SHUT_RD. Its
@@ -680,66 +906,13 @@ impl SocketOps for UdpSocket {
                 }
             } else {
                 let result = if options.flags.contains(RecvFlags::PEEK) {
-                    socket.peek().map(|(data, meta)| (data, *meta))
+                    socket.peek().map(|(data, meta)| (data.to_vec(), *meta))
                 } else {
-                    socket.recv()
+                    socket.recv().map(|(data, meta)| (data.to_vec(), meta))
                 };
                 match result {
-                    Ok((src, meta)) => {
-                        match &mut expected_remote {
-                            ExpectedRemote::Any(remote_addr) => {
-                                **remote_addr = SocketAddrEx::Ip(meta.endpoint.into());
-                            }
-                            ExpectedRemote::AnyDiscard => {
-                                // recv() with no addr buffer and no peer — accept from any
-                            }
-                            ExpectedRemote::Expecting(expected) => {
-                                if (!expected.addr.is_unspecified()
-                                    && expected.addr != meta.endpoint.addr)
-                                    || (expected.port != 0 && expected.port != meta.endpoint.port)
-                                {
-                                    return Err(NetError::WouldBlock);
-                                }
-                            }
-                        }
-                        if let Some(no_source) = options.no_source.as_deref_mut() {
-                            *no_source = false;
-                        }
-
-                        let read = dst.write(src)?;
-                        if read < src.len() {
-                            warn!("UDP message truncated: {} -> {} bytes", src.len(), read);
-                            if let Some(ref mut truncated) = options.truncated {
-                                **truncated = true;
-                            }
-                        }
-
-                        if let Some(cmsg) = options.cmsg.as_deref_mut()
-                            && let Some(traffic_class) = received_traffic_class(meta.meta)
-                        {
-                            match traffic_class {
-                                ReceivedTrafficClass::Ipv4(tos)
-                                    if self.general.recv_traffic_class() =>
-                                {
-                                    cmsg.push(Box::new(IpCmsg::Ipv6TrafficClass(tos)));
-                                }
-                                ReceivedTrafficClass::Ipv4(tos) if self.general.recv_tos() => {
-                                    cmsg.push(Box::new(IpCmsg::Ipv4Tos(tos)));
-                                }
-                                ReceivedTrafficClass::Ipv6(tclass)
-                                    if self.general.recv_traffic_class() =>
-                                {
-                                    cmsg.push(Box::new(IpCmsg::Ipv6TrafficClass(tclass)));
-                                }
-                                _ => {}
-                            }
-                        }
-
-                        Ok(if options.flags.contains(RecvFlags::TRUNCATE) {
-                            src.len()
-                        } else {
-                            read
-                        })
+                    Ok((data, meta)) => {
+                        self.deliver_datagram(&data, &meta, &mut dst, options)
                     }
                     Err(smol::RecvError::Exhausted) => Err(NetError::WouldBlock),
                     Err(smol::RecvError::Truncated) => {
@@ -810,9 +983,14 @@ impl Pollable for UdpSocket {
     fn poll(&self) -> IoEvents {
         request_poll();
         let shutdown = self.shutdown_state.load(Ordering::Acquire);
+        // Datagrams carried over by a resize are already readable.
+        let readable = !self.carryover.lock().is_empty();
         let mut events = IoEvents::empty();
         self.with_smol_socket(|socket| {
-            events.set(IoEvents::IN, socket.can_recv() || shutdown & RCV_SHUTDOWN != 0);
+            events.set(
+                IoEvents::IN,
+                readable || socket.can_recv() || shutdown & RCV_SHUTDOWN != 0,
+            );
             events.set(IoEvents::OUT, socket.can_send() || shutdown & SEND_SHUTDOWN != 0);
         });
         events.set(IoEvents::RDHUP, shutdown & RCV_SHUTDOWN != 0);
@@ -880,7 +1058,7 @@ impl Drop for UdpSocket {
         self.with_smol_socket(|socket| socket.close());
         self.leave_ipv4_memberships();
         self.clear_tracked_egress_ip_tos();
-        SOCKET_SET.remove(self.handle);
+        SOCKET_SET.remove(self.socket_handle());
     }
 }
 
@@ -898,4 +1076,110 @@ fn max_payload_len(remote: IpAddress) -> usize {
         IpAddress::Ipv6(_) => u16::MAX as usize - 8,
     };
     protocol_limit.min(UDP_TX_BUF_LEN)
+}
+
+#[cfg(test)]
+mod sock_buf_tests {
+    use smoltcp::{
+        phy::PacketMeta,
+        wire::{IpAddress, IpEndpoint, Ipv4Address},
+    };
+
+    use super::*;
+    use crate::{NetError, socket::RecvOptions};
+
+    /// Effective size reported by getsockopt(SO_RCVBUF).
+    fn recv_buf(socket: &UdpSocket) -> usize {
+        let mut size = 0usize;
+        socket
+            .get_option(GetSocketOption::ReceiveBuffer(&mut size))
+            .unwrap();
+        size
+    }
+
+    /// Payload capacity of the real smoltcp receive buffer.
+    fn smol_recv_capacity(socket: &UdpSocket) -> usize {
+        SOCKET_SET.with_socket_mut::<smol::Socket, _, _>(socket.socket_handle(), |socket| {
+            socket.payload_recv_capacity()
+        })
+    }
+
+    #[test]
+    fn rcvbuf_is_per_socket_and_follows_linux_doubling() {
+        let small = UdpSocket::new();
+        let large = UdpSocket::new();
+
+        small
+            .set_option(SetSocketOption::ReceiveBuffer(&8192))
+            .unwrap();
+        large
+            .set_option(SetSocketOption::ReceiveBuffer(&131072))
+            .unwrap();
+
+        // Linux stores (and reports) twice the requested value.
+        assert_eq!(recv_buf(&small), 16384);
+        assert_eq!(recv_buf(&large), 262144);
+        // ... and the smoltcp receive buffer really has that capacity.
+        assert_eq!(smol_recv_capacity(&small), 16384);
+        assert_eq!(smol_recv_capacity(&large), 262144);
+
+        // Resizing one socket does not disturb the other.
+        small
+            .set_option(SetSocketOption::ReceiveBuffer(&16384))
+            .unwrap();
+        assert_eq!(recv_buf(&small), 32768);
+        assert_eq!(recv_buf(&large), 262144);
+        assert_eq!(smol_recv_capacity(&large), 262144);
+    }
+
+    #[test]
+    fn rcvbuf_clamps_to_linux_limits() {
+        let socket = UdpSocket::new();
+
+        socket
+            .set_option(SetSocketOption::ReceiveBuffer(&1))
+            .unwrap();
+        assert_eq!(recv_buf(&socket), UDP_SOCK_MIN_BUF);
+
+        socket
+            .set_option(SetSocketOption::ReceiveBuffer(&usize::MAX))
+            .unwrap();
+        assert_eq!(recv_buf(&socket), UDP_SOCK_MAX_BUF * 2);
+    }
+
+    fn test_meta() -> UdpMetadata {
+        UdpMetadata {
+            endpoint: IpEndpoint {
+                addr: IpAddress::Ipv4(Ipv4Address::new(127, 0, 0, 1)),
+                port: 9,
+            },
+            local_address: None,
+            meta: PacketMeta::default(),
+        }
+    }
+
+    #[test]
+    fn carried_over_datagrams_are_delivered_first() {
+        let socket = UdpSocket::new();
+        {
+            let mut queue = socket.carryover.lock();
+            queue.push_back((b"first".to_vec(), test_meta()));
+            queue.push_back((b"second".to_vec(), test_meta()));
+        }
+
+        let mut options = RecvOptions::default();
+        let mut out = [0u8; 64];
+
+        let n = socket.try_recv(&mut out[..], &mut options).unwrap();
+        assert_eq!(&out[..n], b"first");
+
+        let n = socket.try_recv(&mut out[..], &mut options).unwrap();
+        assert_eq!(&out[..n], b"second");
+
+        // The carry-over queue is empty now; the smoltcp socket has no data.
+        assert_eq!(
+            socket.try_recv(&mut out[..], &mut options).unwrap_err(),
+            NetError::WouldBlock
+        );
+    }
 }
