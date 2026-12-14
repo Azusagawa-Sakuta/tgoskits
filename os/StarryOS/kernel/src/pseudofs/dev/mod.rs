@@ -21,8 +21,8 @@ mod log;
 pub(crate) mod r#loop;
 #[cfg(feature = "memtrack")]
 mod memtrack;
-#[cfg(feature = "jpeg")]
-mod mpp_service;
+#[cfg(any(feature = "jpeg", feature = "vdpu383"))]
+pub(crate) mod mpp_service;
 mod net;
 #[cfg(feature = "sg2002")]
 mod pinmux;
@@ -76,12 +76,12 @@ static RANDOM_SEED_COUNTER: AtomicU64 = AtomicU64::new(0xa076_1d64_78bd_642f);
 
 static INITIAL_PTS_INSTANCE: OnceLock<Arc<tty::PtsInstance>> = OnceLock::new();
 
-#[cfg(any(feature = "sg2002", feature = "k230-kpu"))]
+#[cfg(any(feature = "sg2002", feature = "k230-kpu", feature = "vdpu383"))]
 pub(super) struct IrqRegistration {
     handle: ax_runtime::hal::irq::IrqHandle,
 }
 
-#[cfg(any(feature = "sg2002", feature = "k230-kpu"))]
+#[cfg(any(feature = "sg2002", feature = "k230-kpu", feature = "vdpu383"))]
 impl IrqRegistration {
     pub(super) const fn new(handle: ax_runtime::hal::irq::IrqHandle) -> Self {
         Self { handle }
@@ -92,7 +92,7 @@ impl IrqRegistration {
     }
 }
 
-#[cfg(any(feature = "sg2002", feature = "k230-kpu"))]
+#[cfg(any(feature = "sg2002", feature = "k230-kpu", feature = "vdpu383"))]
 impl Drop for IrqRegistration {
     fn drop(&mut self) {
         let _ = ax_runtime::hal::irq::disable_irq(self.handle);
@@ -100,7 +100,7 @@ impl Drop for IrqRegistration {
     }
 }
 
-#[cfg(any(feature = "sg2002", feature = "k230-kpu"))]
+#[cfg(any(feature = "sg2002", feature = "k230-kpu", feature = "vdpu383"))]
 pub(super) fn request_shared_disabled(
     irq: ax_runtime::hal::irq::IrqId,
     handler: impl FnMut(ax_runtime::hal::irq::IrqContext) -> ax_runtime::hal::irq::IrqReturn
@@ -702,10 +702,10 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
         }
     }
 
-    // /dev/mpp_service — Rockchip MPP-compatible JPEG decoder node. Registered
-    // unconditionally under `jpeg`; the node itself reports an error if the
-    // hardware was not probed.
-    #[cfg(feature = "jpeg")]
+    // /dev/mpp_service — Rockchip MPP-compatible video/JPEG decoder node. Registered
+    // unconditionally when `jpeg` or `vdpu383` is enabled; the node itself reports
+    // probed client bits and errors cleanly if no matching hardware is registered.
+    #[cfg(any(feature = "jpeg", feature = "vdpu383"))]
     {
         root.add(
             "mpp_service",
@@ -721,7 +721,14 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
     // /dev/dma_heap — the real contiguous, DMA-coherent allocator that the
     // accelerators and GPUs share buffers from. Every heap name maps to the
     // same allocator. GPU PRIME import also accepts these direct-domain pages.
-    if ax_gpu::has_gpu() || cfg!(any(feature = "jpeg", feature = "rknpu", feature = "rga")) {
+    if ax_gpu::has_gpu()
+        || cfg!(any(
+            feature = "jpeg",
+            feature = "vdpu383",
+            feature = "rknpu",
+            feature = "rga"
+        ))
+    {
         let mut dma_heap_dir = DirMapping::new();
         for name in dmaheap::HEAP_NAMES {
             dma_heap_dir.add(

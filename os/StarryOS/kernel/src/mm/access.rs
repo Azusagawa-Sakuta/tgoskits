@@ -415,7 +415,7 @@ pub fn vm_load<T: AnyBitPattern>(
 /// # Safety
 ///
 /// Every copied user byte pattern must be a valid initialized `T`.
-#[cfg(feature = "jpeg")]
+#[cfg(any(feature = "jpeg", feature = "vdpu383"))]
 pub unsafe fn vm_load_any<T>(task: &UserTaskRef, ptr: *const T, len: usize) -> VmResult<Vec<T>> {
     unsafe { starry_vm::vm_load_any(&mut UserMemoryProvider::new(task), ptr, len) }
 }
@@ -750,7 +750,7 @@ impl<T> UserConstPtr<T> {
     /// # Safety
     ///
     /// Every possible byte pattern supplied by userspace must be a valid `T`.
-    #[cfg(feature = "jpeg")]
+    #[cfg(any(feature = "jpeg", feature = "vdpu383"))]
     pub unsafe fn read_abi_slice(
         self,
         task: &UserTaskRef,

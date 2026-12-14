@@ -8,7 +8,7 @@
 //! fd is closed first; it is freed only when both the fd and every mmap drop.
 
 use alloc::{borrow::Cow, boxed::Box, sync::Arc};
-#[cfg(any(feature = "jpeg", feature = "rknpu", feature = "rga"))]
+#[cfg(any(feature = "jpeg", feature = "vdpu383", feature = "rknpu", feature = "rga"))]
 use core::ffi::c_int;
 use core::{any::Any, ffi::c_void, mem::size_of, ptr};
 
@@ -139,6 +139,7 @@ impl DmaBufFile {
     /// Physical base address.
     #[cfg(any(
         feature = "jpeg",
+        feature = "vdpu383",
         feature = "rknpu",
         feature = "rga",
         all(test, not(axtest))
@@ -151,7 +152,7 @@ impl DmaBufFile {
     ///
     /// Accelerator import paths use this to bound-check every imported buffer before
     /// an MMU-off DMA (a plane must not address past its buffer).
-    #[cfg(any(feature = "jpeg", feature = "rknpu", feature = "rga"))]
+    #[cfg(any(feature = "jpeg", feature = "vdpu383", feature = "rknpu", feature = "rga"))]
     pub fn size(&self) -> usize {
         self.alloc.size
     }
@@ -323,7 +324,7 @@ impl ContiguousDmaBuf for DmaBufFile {
 ///
 /// This is the single seam every accelerator node uses to turn an fd into a
 /// physical address, so JPU / RGA / NPU all resolve shared buffers identically.
-#[cfg(any(feature = "jpeg", feature = "rknpu", feature = "rga"))]
+#[cfg(any(feature = "jpeg", feature = "vdpu383", feature = "rknpu", feature = "rga"))]
 pub fn resolve_contiguous_dmabuf(fd: c_int) -> Option<Arc<DmaBufFile>> {
     let file = super::get_file_like(fd).ok()?;
     file.downcast_arc::<DmaBufFile>().ok()
@@ -376,6 +377,21 @@ impl FileLike for DmaBufFile {
         // not freed if userspace closes the fd while it is still mapped.
         let retainer: Arc<dyn Any + Send + Sync> = self.alloc.clone();
         Ok(DeviceMmap::Physical(self.phys_range(), Some(retainer)))
+    }
+
+    fn ioctl(
+        &self,
+        _current: &crate::task::UserTaskRef,
+        cmd: u32,
+        _arg: usize,
+    ) -> StarryResult<usize> {
+        // `CoherentArray` already provides uncached/coherent access, so Linux
+        // `DMA_BUF_IOCTL_SYNC` (`_IOW('b', 0, u64)` = 0x40086200) and
+        // `DMA_BUF_SET_NAME` (`_IOW('b', 1/4, u64)`) succeed without cache ops.
+        match cmd {
+            0x4008_6200 | 0x4008_6201 | 0x4008_6204 => Ok(0),
+            _ => Err(StarryError::NotATty),
+        }
     }
 }
 
