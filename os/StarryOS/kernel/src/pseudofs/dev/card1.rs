@@ -11,6 +11,7 @@ use ax_driver::rknpu::{
     RknpuSubmit, RknpuTask, RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK,
 };
 use ax_memory_addr::{PhysAddr, PhysAddrRange};
+use ax_runtime::hal::time::monotonic_time_nanos;
 use axfs_ng_vfs::{DeviceId, NodeFlags, VfsError, VfsResult};
 use axpoll::{IoEvents, Pollable};
 use bytemuck::{AnyBitPattern, NoUninit};
@@ -664,7 +665,9 @@ impl Card1File {
         op: RknpuCmd,
         arg: usize,
     ) -> VfsResult<usize> {
-        info!("rknpu_driver_ioctl: op = {:?}", op);
+        if !matches!(op, RknpuCmd::Submit) {
+            info!("rknpu_driver_ioctl: op = {:?}", op);
+        }
         match op {
             RknpuCmd::Submit => {
                 let mut submit_args = RknpuSubmit::default();
@@ -673,8 +676,16 @@ impl Card1File {
                     bytemuck::bytes_of_mut(&mut submit_args),
                     arg,
                 )?;
-                let submit_result =
-                    with_npu_access(|| self.handle_submit(current, &mut submit_args));
+                let queued = monotonic_time_nanos();
+                let (acquired, finished, submit_result) = with_npu_access(|| {
+                    let acquired = monotonic_time_nanos();
+                    let result = self.handle_submit(current, &mut submit_args);
+                    (acquired, monotonic_time_nanos(), result)
+                });
+                info!(
+                    "rknpu submit mask={:#x} queue_ns={queued} enter_ns={acquired} end_ns={finished}",
+                    submit_args.core_mask
+                );
                 copy_to_user(
                     current,
                     arg,
