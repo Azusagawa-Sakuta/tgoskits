@@ -1,0 +1,7 @@
+{"src": "left1", "original_id": 25, "seq": 56, "box": [0.2499506, 0.709855, 0.3742196, 0.8677767], "capture_ms": 6366814, "detect_ms": 6366878, "score": 0.89478946}
+{"src": "right2", "original_id": 25, "seq": 74, "box": [0.9310592, 0.698572, 0.9998037, 1.0], "capture_ms": 6572973, "detect_ms": 6573078, "score": 0.83018148}
+{"src": "noball1", "original_id": 61, "seq": 195, "box": [0.049983, 0.4412295, 0.0556894, 0.4481989], "capture_ms": 6138130, "detect_ms": 6138236, "score": 8.35e-05}
+{"src": "ball1", "original_id": 103, "seq": 201, "box": [0.3070751, 0.0, 0.7430188, 0.358466], "capture_ms": 5742883, "detect_ms": 5742947, "score": 0.88059187}
+{"seq": 179, "box": [0.4965028, 0.4319625, 0.5834781, 0.5385706], "capture_ms": 1872854, "detect_ms": 1872960, "score": 0.90582335, "src": "center", "original_id": 57, "recording": "linefar5"}
+{"seq": 140, "box": [0.4445635, 0.4280976, 0.5472577, 0.5538837], "capture_ms": 1997158, "detect_ms": 1997265, "score": 0.91670811, "src": "midline", "original_id": 57, "recording": "linemid1"}
+{"seq": 118, "box": [0.3780646, 0.3960265, 0.5446309, 0.6120403], "capture_ms": 1930614, "detect_ms": 1930677, "score": 0.91383046, "src": "closecenter", "original_id": 57, "recording": "linenear1"}
