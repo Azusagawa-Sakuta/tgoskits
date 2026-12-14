@@ -21,12 +21,12 @@ use linux_raw_sys::{
     ioctl::{FIOASYNC, FIONBIO, FS_IOC_FIEMAP},
 };
 
-use super::mutation_credentials;
+use super::{fd_ops::self_fd_number, mutation_credentials};
 use crate::{
     Errno, StarryError, StarryResult,
     file::{
         Directory, FileLike, current_fd_table, fd_is_path, get_file_like, resolve_at,
-        resolve_at_with_boundary_checked, with_fs,
+        resolve_at_with_boundary_checked, resolve_fd, with_fs,
     },
     mm::{VmMutPtr, VmPtr, vm_load_path_string, vm_load_string, vm_write_slice},
     task::UserTaskRef,
@@ -906,7 +906,7 @@ pub fn sys_chmod(current: &UserTaskRef, path: *const c_char, mode: u32) -> Starr
 }
 
 pub fn sys_fchmod(current: &UserTaskRef, fd: i32, mode: u32) -> StarryResult<isize> {
-    if fd < 0 {
+    if fd < 0 || fd_is_path(fd) {
         return Err(StarryError::BadFileDescriptor);
     }
     sys_fchmodat(current, fd, core::ptr::null(), mode, AT_EMPTY_PATH)
@@ -929,33 +929,23 @@ pub fn sys_fchmodat(
         .map(|path| vm_load_path_string(current, path))
         .transpose()?;
 
-    // man 2 open §"O_PATH": "other file operations (e.g., read(2), write(2),
-    // fchmod(2), fchown(2), fgetxattr(2), ioctl(2), mmap(2)) fail with the
-    // error EBADF." Fixes bug-open-path-fchmod-bypass.
-    //
-    // Three paths reach fchmod on a PATH fd; all three must be rejected to
-    // match Linux:
-    //   (1) Direct: SYS_fchmod(fd) — implemented as fchmodat(fd, NULL,
-    //       mode, AT_EMPTY_PATH).
-    //   (2) musl libc fallback: when (1) returns EBADF, musl re-tries
-    //       fchmodat(AT_FDCWD, "/proc/self/fd/<n>", mode, 0). Linux's procfs
-    //       propagates the PATH-handle restriction through the symlink.
-    //   (3) (theoretical) Direct user use of /proc/self/fd/<n>.
-    let path_is_empty = path.as_deref().is_none_or(|s| s.is_empty());
-    if path_is_empty && flags & AT_EMPTY_PATH != 0 && fd_is_path(dirfd) {
-        return Err(StarryError::BadFileDescriptor); // (1)
-    }
-    if let Some(p) = path.as_deref()
-        && let Some(rest) = p.strip_prefix("/proc/self/fd/")
-        && let Ok(n) = rest.parse::<i32>()
-        && fd_is_path(n)
+    // A proc fd link follows the pinned location, even after unlink or rename.
+    // Direct fchmod has its own O_PATH check. An empty-path fchmodat2 is a
+    // pathname operation and may use a path-only descriptor.
+    let target = if flags & AT_SYMLINK_NOFOLLOW == 0
+        && let Some(fd) = path.as_deref().and_then(self_fd_number)
     {
-        return Err(StarryError::BadFileDescriptor); // (2) and (3)
+        resolve_fd(fd).map_err(|err| match err {
+            StarryError::BadFileDescriptor => StarryError::NotFound,
+            other => other,
+        })?
+    } else {
+        resolve_at(dirfd, path.as_deref(), flags)?
+    };
+    let loc = target.into_file().ok_or(StarryError::BadFileDescriptor)?;
+    if loc.node_type() == NodeType::Symlink {
+        return Err(StarryError::OperationNotSupported);
     }
-
-    let loc = resolve_at(dirfd, path.as_deref(), flags)?
-        .into_file()
-        .ok_or(StarryError::BadFileDescriptor)?;
 
     // Only the file owner or a process with CAP_FOWNER may change mode bits.
     let cred = current.as_thread().cred();

@@ -100,7 +100,7 @@ int main(void)
     fd = openat2_beneath_no_symlinks(
         rootfd, "../nix-openat2-escape",
         O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0666);
-    CHECK(fd == -1 && (errno == EXDEV || errno == ELOOP),
+    CHECK(fd == -1 && errno == EXDEV,
           "RESOLVE_BENEATH rejects parent escape");
     if (fd >= 0) {
         close(fd);
@@ -108,6 +108,39 @@ int main(void)
     }
 
     CHECK(symlink("sub", link_path) == 0, "create fixture symlink");
+    struct open_how how = {
+        .flags = O_PATH | O_CLOEXEC | O_NOFOLLOW | O_DIRECTORY,
+        .resolve = RESOLVE_BENEATH,
+    };
+    int dir = syscall(SYS_openat2, rootfd, "sub", &how, sizeof(how));
+    CHECK(dir >= 0, "tar opens a directory beneath its extraction root");
+    if (dir >= 0) {
+        CHECK(!mkdirat(dir, "inner", 0700), "mkdirat uses the O_PATH directory");
+        unlinkat(dir, "inner", AT_REMOVEDIR);
+        close(dir);
+    }
+    how.flags = O_RDONLY;
+    fd = syscall(SYS_openat2, rootfd, "link/../sub/config.guess", &how, sizeof(how));
+    CHECK(fd >= 0, "a relative link and an internal parent traversal stay beneath dirfd");
+    if (fd >= 0)
+        close(fd);
+    CHECK(!symlinkat("../", rootfd, "escape"), "create escaping symlink");
+    CHECK(syscall(SYS_openat2, rootfd, "escape", &how, sizeof(how)) < 0 && errno == EXDEV,
+          "relative symlink cannot leave dirfd");
+    unlinkat(rootfd, "escape", 0);
+    CHECK(!symlinkat("/sub", rootfd, "absolute"), "create absolute symlink");
+    CHECK(syscall(SYS_openat2, rootfd, "absolute", &how, sizeof(how)) < 0 && errno == EXDEV,
+          "absolute symlink is rejected beneath dirfd");
+    how.resolve = 0x10; /* RESOLVE_IN_ROOT */
+    fd = syscall(SYS_openat2, rootfd, "/../absolute/config.guess", &how, sizeof(how));
+    CHECK(fd >= 0, "absolute paths and links are relative to the temporary root");
+    if (fd >= 0)
+        close(fd);
+    unlinkat(rootfd, "absolute", 0);
+    how.resolve = 0x01; /* RESOLVE_NO_XDEV */
+    CHECK(syscall(SYS_openat2, AT_FDCWD, "/proc/self", &how, sizeof(how)) < 0 && errno == EXDEV,
+          "mount crossing fails even before following a link");
+
     errno = 0;
     fd = openat2_beneath_no_symlinks(
         rootfd, "link/via-symlink", O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC,
@@ -129,8 +162,8 @@ int main(void)
     errno = 0;
     fd = openat2_beneath_no_symlinks(
         rootfd, "link", O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0666);
-    CHECK(fd == -1 && errno == ELOOP,
-          "RESOLVE_NO_SYMLINKS takes precedence over O_EXCL for a symlink");
+    CHECK(fd == -1 && errno == EEXIST,
+          "O_EXCL rejects an existing link without following it");
     if (fd >= 0)
         close(fd);
 

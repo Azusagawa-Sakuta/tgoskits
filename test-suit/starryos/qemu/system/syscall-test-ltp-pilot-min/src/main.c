@@ -187,26 +187,18 @@ static void test_openat2_min(void)
     expect_openat2_padded_e2big();
 
     expect_openat2_success("openat2 ordinary path succeeds", dirfd, "basic", O_RDWR, 0);
-    expect_openat2_errno("openat2 unsupported RESOLVE_NO_XDEV -> EOPNOTSUPP",
-                         dirfd, "resolve-xdev",
-                         (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_NO_XDEV },
-                         sizeof(struct open_how), EOPNOTSUPP);
+    expect_openat2_success("openat2 RESOLVE_NO_XDEV creates local file",
+                           dirfd, "resolve-xdev", O_RDWR, RESOLVE_NO_XDEV);
     expect_openat2_errno("openat2 unsupported RESOLVE_NO_MAGICLINKS -> EOPNOTSUPP",
                          dirfd, "resolve-magic",
                          (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_NO_MAGICLINKS },
                          sizeof(struct open_how), EOPNOTSUPP);
-    expect_openat2_errno("openat2 unsupported RESOLVE_NO_SYMLINKS -> EOPNOTSUPP",
-                         dirfd, "resolve-symlink",
-                         (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_NO_SYMLINKS },
-                         sizeof(struct open_how), EOPNOTSUPP);
-    expect_openat2_errno("openat2 unsupported RESOLVE_BENEATH -> EOPNOTSUPP",
-                         dirfd, "resolve-beneath",
-                         (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_BENEATH },
-                         sizeof(struct open_how), EOPNOTSUPP);
-    expect_openat2_errno("openat2 unsupported RESOLVE_IN_ROOT -> EOPNOTSUPP",
-                         dirfd, "resolve-in-root",
-                         (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_IN_ROOT },
-                         sizeof(struct open_how), EOPNOTSUPP);
+    expect_openat2_success("openat2 RESOLVE_NO_SYMLINKS creates local file",
+                           dirfd, "resolve-symlink", O_RDWR, RESOLVE_NO_SYMLINKS);
+    expect_openat2_success("openat2 RESOLVE_BENEATH creates local file",
+                           dirfd, "resolve-beneath", O_RDWR, RESOLVE_BENEATH);
+    expect_openat2_success("openat2 RESOLVE_IN_ROOT creates local file",
+                           dirfd, "resolve-in-root", O_RDWR, RESOLVE_IN_ROOT);
     expect_openat2_errno("openat2 unsupported RESOLVE_CACHED -> EOPNOTSUPP",
                          dirfd, "resolve-cached",
                          (struct open_how){ O_RDWR | O_CREAT, 0600, RESOLVE_CACHED },
