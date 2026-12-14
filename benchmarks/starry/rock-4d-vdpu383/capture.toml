@@ -1,0 +1,11 @@
+# Extra config replaces the preset feature list. Use the integration baseline peripherals.
+features = [
+    "ax-driver/list-pci-devices",
+    "ax-driver/realtek-rtl8125",
+    "ax-driver/rockchip-dwc-xhci",
+    "ax-driver/rockchip-dwmmc",
+    "ax-driver/rockchip-sdhci",
+    "ax-driver/rockchip-soc",
+    "rknpu",
+    "ax-driver/vdpu383-capture",
+]

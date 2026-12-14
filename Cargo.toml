@@ -257,6 +257,7 @@ rdif-vsock = { version = "0.3", path = "drivers/interface/rdif-vsock" }
 rk3588-pci = { version = "0.2", path = "drivers/pci/rk3588-pci" }
 rockchip-npu = { version = "0.7", path = "drivers/npu/rockchip-npu" }
 rockchip-rga = { version = "0.3", path = "drivers/gpu/rockchip-rga" }
+rockchip-vdpu383 = { version = "0.1", path = "drivers/vpu/rockchip-vdpu383" }
 rockchip-jpeg = { version = "0.2", path = "drivers/vpu/rockchip-jpeg" }
 cv181x-clock = { version = "0.1", path = "drivers/soc/cv181x-clock" }
 sg200x-pwm = { version = "0.1", path = "drivers/pwm/sg200x-pwm" }

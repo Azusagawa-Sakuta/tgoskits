@@ -926,6 +926,7 @@ dependencies = [
  "ax-lazyinit",
  "ax-memory-addr",
  "ax-sync",
+ "ax-task",
  "axklib",
  "bitflags 2.13.2",
  "cqhci-host",
@@ -975,12 +976,14 @@ dependencies = [
  "rockchip-pwm",
  "rockchip-rga",
  "rockchip-soc",
+ "rockchip-vdpu383",
  "sdhci-host",
  "sdmmc-host",
  "sdmmc-protocol",
  "sg200x-bsp",
  "sg200x-pwm",
  "sha1 0.11.0",
+ "sha2 0.10.9",
  "smccc",
  "some-serial",
  "starfive-jh7110-dwmmc",
@@ -7172,6 +7175,13 @@ dependencies = [
  "mbarrier",
  "thiserror 2.0.21",
  "tock-registers 0.10.1",
+]
+
+[[package]]
+name = "rockchip-vdpu383"
+version = "0.1.0"
+dependencies = [
+ "dma-api",
 ]
 
 [[package]]

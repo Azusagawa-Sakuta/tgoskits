@@ -1,0 +1,12 @@
+[package]
+authors.workspace = true
+categories = ["embedded", "hardware-support", "no-std"]
+description = "Rockchip VDPU383 H.264 progressive baseline intra decoder"
+edition.workspace = true
+license.workspace = true
+name = "rockchip-vdpu383"
+repository.workspace = true
+version = "0.1.0"
+
+[dependencies]
+dma-api.workspace = true

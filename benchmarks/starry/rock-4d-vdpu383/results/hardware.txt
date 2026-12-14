@@ -1,0 +1,20 @@
+[198.075110 0:4294967296 rdrive::probe::fdt:1491] [rkvdec@27b00000] assigned-clocks apply failed (best-effort, continuing to probe): other error: [rkvdec@27b00000] failed to set rate clock 0x144: InvalidArg { name: "clock_id" }
+[198.077009 0:4294967296 ax_driver::vdpu383:45] VDPU383_PROBE link=0x27b00000
+[198.077853 0:4294967296 ax_driver::vdpu383:83] VDPU383_MMU offset=0x804 state=0x18
+[198.078636 0:4294967296 ax_driver::vdpu383:83] VDPU383_MMU offset=0x904 state=0x18
+[198.082192 0:4294967296 ax_driver::vdpu383:97] VDPU383_INPUT sha256=034eac00768d74ff37d34cd5bf28628972b86b98dcf5a36564eb3364c9e7b5f2
+[198.086088 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=0 width=320 height=192 bytes=92160 irq=0x1 ns=1666086 sha256=26040d5eeec2249bb2a1d98d8bbaf11aac73f2dc9881358f413b4c577b9fe775
+[198.090452 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=1 width=320 height=192 bytes=92160 irq=0x1 ns=1677049 sha256=2596ff005f199173af7ba46e0e8d6fce126255e22292879df17a153c799ecc70
+[198.094812 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=2 width=320 height=192 bytes=92160 irq=0x1 ns=1677808 sha256=bf1d68f5eba1bde7a20d39498b52680d7c79e40745055fe7bf31097d52e2c68b
+[198.099179 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=3 width=320 height=192 bytes=92160 irq=0x1 ns=1684598 sha256=6034d72a9a494600579d4fdc15380e0d202452558a611776e8374a1bbdbffd92
+[198.103540 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=4 width=320 height=192 bytes=92160 irq=0x1 ns=1679189 sha256=5c35f2018b0754cb9e48910a65cad287d0e0e2c09ded5f8cc18c641ef23f3a87
+[198.107903 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=5 width=320 height=192 bytes=92160 irq=0x1 ns=1681651 sha256=194b0287446c5a9c551fea069c276b7b36c5ef944ee86e27aa09110dd12c2363
+[198.112261 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=6 width=320 height=192 bytes=92160 irq=0x1 ns=1677098 sha256=9ecb3d85272a550c9dcef5fb8d08470d7800f26b5e34cd96b100bd607596fd96
+[198.116624 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=7 width=320 height=192 bytes=92160 irq=0x1 ns=1675690 sha256=c9437cb32cb6d5f4b653107b74d40bddce98d29cd13c482d26231b20dac1556f
+[198.120977 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=8 width=320 height=192 bytes=92160 irq=0x1 ns=1672400 sha256=1a0f43a96ce5a193288fc4a3c6e92c267710acc0cfd66d3c71fcdefc06ed7906
+[198.125335 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=9 width=320 height=192 bytes=92160 irq=0x1 ns=1676914 sha256=db89414a5bef0a5ea7229c07bb37e1252ffab7642fdbf7fed60c894ded7a8b6d
+[198.129693 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=10 width=320 height=192 bytes=92160 irq=0x1 ns=1676544 sha256=928c191e6196ac487997f4382acd3ef8a81d189285404edcea63e59f660ea8f9
+[198.134054 0:4294967296 ax_driver::vdpu383:107] VDPU383_FRAME index=11 width=320 height=192 bytes=92160 irq=0x1 ns=1672336 sha256=79119c958f17e8ca64d0bafec9a2c77c3f23283ad5a0dee71f57aa3d98e79415
+[198.135676 0:4294967296 ax_driver::vdpu383:115] VDPU383_DONE frames=12 format=NV12 busy_ns=20117363
+ARCEOS_PANIC_EMERGENCY
+failed to prepare disk root: NoSuchDevice
