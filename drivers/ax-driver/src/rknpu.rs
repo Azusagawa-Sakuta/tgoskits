@@ -19,6 +19,8 @@ use rockchip_npu::{Rknpu, RknpuConfig, RknpuType};
 
 use crate::mmio::iomap;
 
+#[cfg(any(target_arch = "aarch64", test))]
+mod power;
 #[cfg(target_arch = "aarch64")]
 mod rock4d;
 
@@ -59,6 +61,8 @@ crate::model_register!(
 );
 
 struct RknpuDevice {
+    #[cfg(target_arch = "aarch64")]
+    power: Option<rock4d::Power>,
     core: Rknpu,
     resets: Vec<ResetLine>,
     state: DeviceState,
@@ -145,8 +149,14 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
             _ => None,
         })
         .ok_or_else(|| OnProbeError::other("unsupported Rockchip NPU compatible"))?;
+    #[cfg(target_arch = "aarch64")]
+    let mut power = None;
     let resets = match rknpu_type {
-        RknpuType::Rk3576 => prepare_rk3576(&info)?,
+        RknpuType::Rk3576 => prepare_rk3576(
+            &info,
+            #[cfg(target_arch = "aarch64")]
+            &mut power,
+        )?,
         RknpuType::Rk3588 => {
             prepare_resources(&info)?;
             configure_fixed_clock(&info)?;
@@ -192,6 +202,8 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
         info!("RK3576 NPU hardware version {version:#x}");
     }
     let npu = RknpuDevice {
+        #[cfg(target_arch = "aarch64")]
+        power,
         core,
         resets,
         state: DeviceState::Operational,
@@ -201,7 +213,10 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
     Ok(())
 }
 
-fn prepare_rk3576(info: &FdtInfo<'_>) -> Result<Vec<ResetLine>, OnProbeError> {
+fn prepare_rk3576(
+    info: &FdtInfo<'_>,
+    #[cfg(target_arch = "aarch64")] power: &mut Option<rock4d::Power>,
+) -> Result<Vec<ResetLine>, OnProbeError> {
     // The firmware supplies the boot-on rail. Apply the DT's DSU clock and
     // enable the bus clocks before releasing the power domains and resets.
     info.prepare_resources(
@@ -232,7 +247,9 @@ fn prepare_rk3576(info: &FdtInfo<'_>) -> Result<Vec<ResetLine>, OnProbeError> {
     }
     info!("RK3576 NPU startup clock: {rate} Hz ({NPU_CLOCK_NAME})");
     #[cfg(target_arch = "aarch64")]
-    rock4d::configure_fixed_rate(info.node, clock, rate)?;
+    {
+        *power = rock4d::configure_fixed_rate(info.node, clock, rate)?;
+    }
     Ok(resets)
 }
 
@@ -304,8 +321,19 @@ pub fn submit(args: &mut RknpuSubmit, tasks: &mut [RknpuTask]) -> Result<(), Err
     if !npu.core.user_submit_supported() {
         return Err(Error::NotSupported);
     }
+    #[cfg(target_arch = "aarch64")]
+    if npu.power.as_ref().is_some_and(|power| !power.healthy()) {
+        return Err(Error::Quarantined);
+    }
     let mut clock = axklib::time::monotonic_nanos;
-    match npu.core.submit_ioctrl(args, tasks, &mut clock) {
+    #[cfg(target_arch = "aarch64")]
+    let start = clock();
+    let result = npu.core.submit_ioctrl(args, tasks, &mut clock);
+    #[cfg(target_arch = "aarch64")]
+    if let Some(power) = &mut npu.power {
+        power.account(clock().saturating_sub(start));
+    }
+    match result {
         Ok(()) => Ok(()),
         Err(rockchip_npu::RknpuError::Timeout) => {
             npu.recover_timeout()?;
@@ -327,10 +355,21 @@ pub unsafe fn submit_rawio(args: &mut RknpuSubmit, tasks: &mut [RknpuTask]) -> R
         .try_lock()
         .map_err(|_| Error::Busy)?;
     npu.ensure_available()?;
+    #[cfg(target_arch = "aarch64")]
+    if npu.power.as_ref().is_some_and(|power| !power.healthy()) {
+        return Err(Error::Quarantined);
+    }
     let mut clock = axklib::time::monotonic_nanos;
+    #[cfg(target_arch = "aarch64")]
+    let start = clock();
     // SAFETY: authorization and buffer lifetime are the caller's documented
     // contract; this lock serializes the entire submission and recovery.
-    match unsafe { npu.core.submit_rawio(args, tasks, &mut clock) } {
+    let result = unsafe { npu.core.submit_rawio(args, tasks, &mut clock) };
+    #[cfg(target_arch = "aarch64")]
+    if let Some(power) = &mut npu.power {
+        power.account(clock().saturating_sub(start));
+    }
+    match result {
         Ok(()) => Ok(()),
         Err(rockchip_npu::RknpuError::Timeout) => {
             npu.recover_timeout()?;
@@ -415,20 +454,57 @@ pub fn mem_map_offset(handle: u32) -> Result<u64, Error> {
     })
 }
 
+/// Execute a parameterless RKNPU action.
 pub fn action(flags: RknpuAction) -> Result<u32, Error> {
-    with_npu(|npu| npu.action(flags).map_err(|_| Error::InvalidData))
+    action_with_value(flags, 0)
+}
+
+/// Dispatch an ACTION request. The caller must authorize changes to the
+/// shared power policy. A qualified RK3576 accepts only paired OPP rates.
+pub fn action_with_value(flags: RknpuAction, value: u32) -> Result<u32, Error> {
+    #[cfg(not(target_arch = "aarch64"))]
+    let _ = value;
+    with_device(|device| {
+        #[cfg(target_arch = "aarch64")]
+        if let Some(power) = &mut device.power {
+            match flags {
+                RknpuAction::GetFreq => return power.read().map(|p| p.hz),
+                RknpuAction::GetVolt => return power.read().map(|p| p.uv),
+                RknpuAction::SetFreq => return power.request(value),
+                RknpuAction::SetVolt => return Err(Error::NotSupported),
+                _ => {}
+            }
+        }
+        if flags == RknpuAction::SetFreq {
+            return Err(Error::NotSupported);
+        }
+        device.core.action(flags).map_err(|_| Error::InvalidData)
+    })
+}
+
+/// Sample a qualified NPU in task context, serialized with GEM and submit.
+/// A successful frequency request arms the governor.
+pub fn poll_power() -> Result<(), Error> {
+    #[cfg(target_arch = "aarch64")]
+    return with_device(|device| device.power.as_mut().ok_or(Error::NotSupported)?.poll());
+    #[cfg(not(target_arch = "aarch64"))]
+    Err(Error::NotSupported)
 }
 
 fn with_npu<F, R>(f: F) -> Result<R, Error>
 where
     F: FnOnce(&mut Rknpu) -> Result<R, Error>,
 {
+    with_device(|device| f(&mut device.core))
+}
+
+fn with_device<R>(f: impl FnOnce(&mut RknpuDevice) -> Result<R, Error>) -> Result<R, Error> {
     let mut npu = rdrive::get_one::<RknpuDevice>()
         .ok_or(Error::NotFound)?
         .try_lock()
         .map_err(|_| Error::Busy)?;
     npu.ensure_available()?;
-    f(&mut npu.core)
+    f(&mut npu)
 }
 
 #[cfg(test)]

@@ -240,6 +240,30 @@ fn with_npu_access<T>(operation: impl FnOnce() -> T) -> T {
     operation()
 }
 
+// Start a single worker only after a privileged, valid request. An idle
+// system that never opts in retains the initial fixed clock and no worker.
+static GOVERNOR_STARTED: Mutex<bool> = Mutex::new(false);
+
+fn start_governor() -> VfsResult<()> {
+    let mut started = GOVERNOR_STARTED.lock();
+    if !*started {
+        crate::task::kernel_thread_builder("rknpu-governor".into())
+            .spawn(|| loop {
+                crate::task::sleep(core::time::Duration::from_millis(100));
+                let Some(_access) = NPU_ACCESS.try_lock() else {
+                    continue;
+                };
+                if let Err(error) = rknpu::poll_power() {
+                    warn!("rknpu governor stopped: {error:?}");
+                    break;
+                }
+            })
+            .map_err(|_| VfsError::NoMemory)?;
+        *started = true;
+    }
+    Ok(())
+}
+
 struct Card1File {
     base: KernelFile,
     owner: GemOwner,
@@ -763,8 +787,17 @@ impl Card1File {
                     arg,
                 )?;
                 let action_kind = decode_rknpu_action(action.flags)?;
-                action.value = with_npu_access(|| rknpu::action(action_kind))
-                    .map_err(map_rknpu_err)?;
+                let change_rate = action_kind == RknpuAction::SetFreq;
+                if change_rate && !current.as_thread().cred().has_cap_sys_rawio() {
+                    return Err(VfsError::OperationNotPermitted);
+                }
+                action.value = with_npu_access(|| {
+                    rknpu::action_with_value(action_kind, action.value)
+                })
+                .map_err(map_rknpu_err)?;
+                if change_rate {
+                    start_governor()?;
+                }
                 copy_to_user(
                     current,
                     arg,
