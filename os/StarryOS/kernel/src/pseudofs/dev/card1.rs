@@ -1,14 +1,10 @@
 use alloc::{borrow::Cow, collections::btree_map::BTreeMap, sync::Arc, vec::Vec};
-use core::{
-    any::Any,
-    convert::TryFrom,
-    ffi::CStr,
-    mem,
-};
+use core::{any::Any, convert::TryFrom, ffi::CStr, mem};
 
 use ax_driver::rknpu::{
-    self, GemCachePolicy, GemOwner, RknpuAction, RknpuMemCreate, RknpuMemDestroy, RknpuMemMap, RknpuMemSync,
-    RknpuSubmit, RknpuTask, RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK,
+    self, GemCachePolicy, GemOwner, RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK,
+    RknpuAction, RknpuMemCreate, RknpuMemDestroy, RknpuMemMap, RknpuMemSync, RknpuSubmit,
+    RknpuTask,
 };
 use ax_memory_addr::{PhysAddr, PhysAddrRange};
 use axfs_ng_vfs::{DeviceId, NodeFlags, VfsError, VfsResult};
@@ -21,8 +17,9 @@ use crate::{
     StarryError, StarryResult,
     file::{
         File as KernelFile, FileLike, IoDst, IoSrc, Kstat, add_file_like, current_fd_table,
-        dma_buf_seek, release_locks_on_close,
+        dma_buf_seek,
         dmabuf::{ContiguousDmaBuf, resolve_contiguous_dmabuf},
+        release_locks_on_close,
     },
     mm::{vm_load, vm_write_slice},
     pseudofs::{
@@ -30,8 +27,8 @@ use crate::{
         dev::drm::{io_size, ioctl_nr, is_driver_ioctl},
         device::DeviceMmap,
     },
-    task::UserTaskRef,
     sync::Mutex,
+    task::UserTaskRef,
 };
 
 /// Driver name for DRM device
@@ -184,12 +181,7 @@ impl DeviceOps for Card1 {
     }
 
     /// Handles ioctl commands for the device
-    fn ioctl(
-        &self,
-        _current: &UserTaskRef,
-        _cmd: u32,
-        _arg: usize,
-    ) -> VfsResult<usize> {
+    fn ioctl(&self, _current: &UserTaskRef, _cmd: u32, _arg: usize) -> VfsResult<usize> {
         // A bare device node has no per-open GEM namespace. Opens are wrapped
         // by `Card1File` below, which supplies the Linux `file->private_data`
         // equivalent and owns all handles visible to that open.
@@ -229,7 +221,83 @@ pub(crate) fn open_card1_file(
     Ok(Arc::new(Card1File::new(KernelFile::new(file, open_flags))))
 }
 
+// Private read-only diagnostic ioctl: _IOR('N', 0x71, __u64[29]).
+// One independent monitor fd per process. Its lifetime bounds registration;
+// no driver lock is acquired by the reader, even on the single-lock baseline.
+const READ_NPU_STATS: u32 = 0x80e8_4e71;
+type NpuStats = [u64; 29];
+static MONITORS: Mutex<BTreeMap<usize, NpuStats>> = Mutex::new(BTreeMap::new());
+static ACTIVE_MONITORS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+#[derive(Clone, Copy)]
+#[repr(usize)]
+enum Call {
+    Layout  = 0,
+    Lookup  = 2,
+    Submit  = 4,
+    Gem     = 6,
+    Cleanup = 8,
+}
+
+fn record_request(s: &mut NpuStats, args: &RknpuSubmit) {
+    let timeout = u64::from(args.timeout);
+    s[24] |= u64::from(args.flags);
+    s[25] |= u64::from(args.core_mask);
+    s[26] = if s[28] == 0 {
+        timeout
+    } else {
+        s[26].min(timeout)
+    };
+    s[27] = s[27].max(timeout);
+    s[28] += 1;
+}
+
+fn account(
+    stats: &mut NpuStats,
+    op: Call,
+    err: Option<rknpu::Error>,
+    mask: u32,
+    wait: Option<u64>,
+) {
+    stats[op as usize] += 1;
+    if err == Some(rknpu::Error::Busy) {
+        stats[op as usize + 1] += 1;
+    }
+    if matches!(op, Call::Submit) {
+        if err.is_none() {
+            stats[10] += 1;
+            stats[11] |= u64::from(mask);
+        }
+        if let Some(ns) = wait {
+            stats[12] += 1;
+            stats[13] = stats[13].saturating_add(ns);
+        }
+        stats[14] += u64::from(err == Some(rknpu::Error::TimedOut));
+        stats[15] += u64::from(err == Some(rknpu::Error::Quarantined));
+    }
+}
+
+// Count at the first driver return, before card1 filters lookup failures
+// or maps errno. Never hold MONITORS across device operations or user copies.
+fn observed<T>(
+    op: Call,
+    result: Result<T, rknpu::Error>,
+    mask: u32,
+    wait: Option<u64>,
+) -> Result<T, rknpu::Error> {
+    if ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire) != 0
+        && let Ok(Some(task)) = crate::task::try_current_user_task()
+    {
+        let pid = task.as_thread().proc_data.proc.pid().get() as usize;
+        if let Some(stats) = MONITORS.lock().get_mut(&pid) {
+            account(stats, op, result.as_ref().err().copied(), mask, wait);
+        }
+    }
+    result
+}
+
 struct Card1File {
+    monitor_pid: Mutex<Option<usize>>,
     base: KernelFile,
     owner: GemOwner,
     /// Local handles are translated to global driver handles. This prevents a
@@ -242,15 +310,12 @@ struct Card1File {
     operation: Mutex<()>,
 }
 
-const RKNPU_CORE_MASKS: [u32; 3] = [
-    RKNPU_CORE0_MASK,
-    RKNPU_CORE1_MASK,
-    RKNPU_CORE2_MASK,
-];
+const RKNPU_CORE_MASKS: [u32; 3] = [RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK];
 
 impl Card1File {
     fn new(base: KernelFile) -> Self {
         Self {
+            monitor_pid: Mutex::new(None),
             base,
             owner: GemOwner::default(),
             handles: Mutex::new(BTreeMap::new()),
@@ -294,23 +359,33 @@ impl Card1File {
         exported_gem_buffer(global_handle)
     }
 
-    fn find_cpu_range(&self, address: u64, offset: u64, length: u64) -> bool {
+    fn find_cpu_range(&self, address: u64, offset: u64, length: u64) -> VfsResult<bool> {
         let handles: Vec<u32> = self.handles.lock().values().copied().collect();
-        handles.into_iter().any(|global_handle| {
-            let Ok((base, size)) = rknpu::obj_addr_and_size(global_handle) else {
-                return false;
+        for global_handle in handles {
+            let (base, size) = match observed(
+                Call::Lookup,
+                rknpu::obj_addr_and_size(global_handle),
+                0,
+                None,
+            ) {
+                Ok(range) => range,
+                Err(rknpu::Error::NotFound) => continue,
+                Err(err) => return Err(map_rknpu_err(err)),
             };
             let Some(address_offset) = address.checked_sub(base as u64) else {
-                return false;
+                continue;
             };
             if address_offset >= size as u64 {
-                return false;
+                continue;
             }
             let Some(total_offset) = address_offset.checked_add(offset) else {
-                return false;
+                continue;
             };
-            range_contains(0, size, total_offset, length)
-        })
+            if range_contains(0, size, total_offset, length) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn submit_task_span(
@@ -325,7 +400,9 @@ impl Card1File {
                 return Ok(());
             }
             let start = start as usize;
-            let range_end = start.checked_add(number as usize).ok_or(VfsError::InvalidData)?;
+            let range_end = start
+                .checked_add(number as usize)
+                .ok_or(VfsError::InvalidData)?;
             first = first.min(start);
             end = end.max(range_end);
             Ok(())
@@ -394,7 +471,7 @@ impl Card1File {
             return Err(VfsError::BadAddress);
         }
 
-        if !self.find_cpu_range(args.task_obj_addr, byte_offset as u64, byte_len as u64) {
+        if !self.find_cpu_range(args.task_obj_addr, byte_offset as u64, byte_len as u64)? {
             return Err(VfsError::BadAddress);
         }
         // SAFETY: task_addr is within a GEM owned by this open description;
@@ -425,12 +502,18 @@ impl Card1File {
         // Resolve its immutable DMA extents once; every command still receives
         // the same checked containment test against buffers owned by this file.
         let handles: Vec<u32> = self.handles.lock().values().copied().collect();
-        let buffers: Vec<_> = handles
-            .into_iter()
-            .filter_map(|handle| rknpu::buffer_info(handle).ok())
-            .collect();
+        let mut buffers = Vec::with_capacity(handles.len());
+        for handle in handles {
+            match observed(Call::Lookup, rknpu::buffer_info(handle), 0, None) {
+                Ok(info) => buffers.push(info),
+                Err(rknpu::Error::NotFound) => continue,
+                Err(err) => return Err(map_rknpu_err(err)),
+            }
+        }
         let contains = |address, length| {
-            buffers.iter().any(|info| range_contains(info.dma_addr, info.size, address, length))
+            buffers
+                .iter()
+                .any(|info| range_contains(info.dma_addr, info.size, address, length))
         };
         if args.task_base_addr != 0
             && !task_base_addr_is_valid(
@@ -461,7 +544,9 @@ impl Card1File {
         if !current.as_thread().cred().has_cap_sys_rawio() {
             return Err(VfsError::OperationNotPermitted);
         }
-        let (core_mask, max_tasks) = rknpu::submit_layout(args.core_mask).map_err(map_rknpu_err)?;
+        let (core_mask, max_tasks) =
+            observed(Call::Layout, rknpu::submit_layout(args.core_mask), 0, None)
+                .map_err(map_rknpu_err)?;
         let (first, mut tasks) = self.load_tasks(args, core_mask, max_tasks)?;
         let task_bytes = (tasks.len() as u64)
             .checked_mul(mem::size_of::<RknpuTask>() as u64)
@@ -495,26 +580,59 @@ impl Card1File {
                     .ok_or(VfsError::InvalidData)?;
             }
         }
+        let mut admission = rknpu::Admission::default();
         // SAFETY: CAP_SYS_RAWIO above authorizes physical-memory access. The
         // per-open operation mutex pins all owned GEM handles across validation,
         // submission and synchronous completion/recovery; tasks is a snapshot.
-        unsafe { rknpu::submit_rawio(&mut driver_args, &mut tasks) }.map_err(map_rknpu_err)?;
+        let result = unsafe {
+            rknpu::submit_rawio_measured(
+                &mut driver_args,
+                &mut tasks,
+                &mut crate::task::yield_now,
+                &mut admission,
+            )
+        };
+        if (admission.queue_timeout || admission.fault)
+            && ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire) != 0
+        {
+            let pid = current.as_thread().proc_data.proc.pid().get() as usize;
+            if let Some(s) = MONITORS.lock().get_mut(&pid) {
+                s[21] += u64::from(admission.queue_timeout);
+                if admission.fault {
+                    s[22] += 1;
+                    s[23] |= u64::from(core_mask);
+                }
+            }
+        }
+        observed(
+            Call::Submit,
+            result,
+            core_mask,
+            admission.queued.then_some(admission.wait_ns),
+        )
+        .map_err(map_rknpu_err)?;
         args.task_counter = driver_args.task_counter;
         args.hw_elapse_time = driver_args.hw_elapse_time;
 
         let task_addr = (args.task_obj_addr as usize)
-            .checked_add(first.checked_mul(mem::size_of::<RknpuTask>()).ok_or(VfsError::BadAddress)?)
+            .checked_add(
+                first
+                    .checked_mul(mem::size_of::<RknpuTask>())
+                    .ok_or(VfsError::BadAddress)?,
+            )
             .ok_or(VfsError::BadAddress)?;
         // Only interrupt feedback changes. Do not overwrite shared command
         // descriptors with the earlier snapshot after hardware completion.
         for (index, task) in tasks.iter().enumerate() {
-            let offset = index * mem::size_of::<RknpuTask>()
-                + core::mem::offset_of!(RknpuTask, int_status);
+            let offset =
+                index * mem::size_of::<RknpuTask>() + core::mem::offset_of!(RknpuTask, int_status);
             for (byte, value) in task.int_status.to_ne_bytes().into_iter().enumerate() {
                 // SAFETY: load_tasks validated this complete owned GEM span,
                 // and the same operation mutex is still held. Volatile byte
                 // stores do not require aligned/shared Rust references.
-                unsafe { core::ptr::write_volatile((task_addr as *mut u8).add(offset + byte), value) };
+                unsafe {
+                    core::ptr::write_volatile((task_addr as *mut u8).add(offset + byte), value)
+                };
             }
         }
         Ok(())
@@ -559,22 +677,53 @@ impl FileLike for Card1File {
         self.base.path()
     }
 
-    fn ioctl(
-        &self,
-        current: &UserTaskRef,
-        cmd: u32,
-        arg: usize,
-    ) -> StarryResult<usize> {
+    fn ioctl(&self, current: &UserTaskRef, cmd: u32, arg: usize) -> StarryResult<usize> {
         if arg == 0 {
             return Err(StarryError::BadAddress);
         }
         let _operation = self.operation.lock();
+        if cmd == READ_NPU_STATS {
+            if !current.as_thread().cred().has_cap_sys_rawio() {
+                return Err(VfsError::OperationNotPermitted.into());
+            }
+            let pid = current.as_thread().proc_data.proc.pid().get() as usize;
+            let snapshot = {
+                let mut owner = self.monitor_pid.lock();
+                let mut table = MONITORS.lock();
+                if owner.is_none() && !table.contains_key(&pid) {
+                    table.insert(pid, [0; 29]);
+                    *owner = Some(pid);
+                    ACTIVE_MONITORS.fetch_add(1, core::sync::atomic::Ordering::Release);
+                }
+                if *owner != Some(pid) {
+                    return Err(VfsError::ResourceBusy.into());
+                }
+                table[&pid]
+            };
+            copy_to_user(current, arg, bytemuck::bytes_of(&snapshot))?;
+            return Ok(0);
+        }
         retry_deferred_gem_destroys();
         let nr = ioctl_nr(cmd);
-        info!("card1: cmd {cmd:#x}, nr {nr:#x}, arg {arg:#x}");
+        debug!("card1: cmd {cmd:#x}, nr {nr:#x}, arg {arg:#x}");
         if is_driver_ioctl(nr) {
             let op = RknpuCmd::try_from(nr).map_err(|_| StarryError::NotATty)?;
-            return Ok(self.rknpu_driver_ioctl(current, op, arg)?);
+            let is_submit = matches!(op, RknpuCmd::Submit);
+            let result = self.rknpu_driver_ioctl(current, op, arg);
+            if is_submit && ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire) != 0 {
+                let pid = current.as_thread().proc_data.proc.pid().get() as usize;
+                if let Some(s) = MONITORS.lock().get_mut(&pid) {
+                    s[16] += 1;
+                    match &result {
+                        Ok(_) => s[17] += 1,
+                        Err(VfsError::ResourceBusy) => s[18] += 1,
+                        Err(VfsError::AlreadyExists) => s[19] += 1,
+                        Err(VfsError::TimedOut) => s[20] += 1,
+                        _ => {}
+                    }
+                }
+            }
+            return Ok(result?);
         }
 
         if nr > MAX_IOCTL_NR {
@@ -616,7 +765,9 @@ impl FileLike for Card1File {
         let _operation = self.operation.lock();
         retry_deferred_gem_destroys();
         let handle = map_handle_from_offset(offset).ok_or(StarryError::InvalidInput)?;
-        Ok(self.exported_gem_buffer(handle)?.device_mmap_kind_resolved())
+        Ok(self
+            .exported_gem_buffer(handle)?
+            .device_mmap_kind_resolved())
     }
 
     fn open_flags(&self) -> u32 {
@@ -653,31 +804,32 @@ impl Card1File {
         op: RknpuCmd,
         arg: usize,
     ) -> VfsResult<usize> {
-        info!("rknpu_driver_ioctl: op = {:?}", op);
+        debug!("rknpu_driver_ioctl: op = {:?}", op);
         match op {
             RknpuCmd::Submit => {
                 let mut submit_args = RknpuSubmit::default();
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut submit_args),
-                    arg,
-                )?;
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut submit_args), arg)?;
+                // Observe caller values before layout normalization or error mapping.
+                if ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire) != 0 {
+                    let pid = current.as_thread().proc_data.proc.pid().get() as usize;
+                    if let Some(s) = MONITORS.lock().get_mut(&pid) {
+                        record_request(s, &submit_args);
+                    }
+                }
                 let submit_result = self.handle_submit(current, &mut submit_args);
-                copy_to_user(
-                    current,
-                    arg,
-                    bytemuck::bytes_of(&submit_args),
-                )?;
+                copy_to_user(current, arg, bytemuck::bytes_of(&submit_args))?;
                 submit_result?;
             }
             RknpuCmd::MemCreate => {
                 let mut mem_create_args = RknpuMemCreate::default();
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut mem_create_args),
-                    arg,
-                )?;
-                rknpu::mem_create(&self.owner, &mut mem_create_args).map_err(map_rknpu_err)?;
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut mem_create_args), arg)?;
+                observed(
+                    Call::Gem,
+                    rknpu::mem_create(&self.owner, &mut mem_create_args),
+                    0,
+                    None,
+                )
+                .map_err(map_rknpu_err)?;
                 let global_handle = mem_create_args.handle;
                 let local_handle = match self.add_handle(global_handle) {
                     Ok(handle) => handle,
@@ -687,11 +839,8 @@ impl Card1File {
                     }
                 };
                 mem_create_args.handle = local_handle;
-                if let Err(error) = copy_to_user(
-                    current,
-                    arg,
-                    bytemuck::bytes_of(&mem_create_args),
-                ) {
+                if let Err(error) = copy_to_user(current, arg, bytemuck::bytes_of(&mem_create_args))
+                {
                     let global_handle = self.remove_handle(local_handle)?;
                     destroy_gem_or_defer(global_handle);
                     return Err(error);
@@ -699,61 +848,36 @@ impl Card1File {
             }
             RknpuCmd::MemMap => {
                 let mut mem_map = RknpuMemMap::default();
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut mem_map),
-                    arg,
-                )?;
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut mem_map), arg)?;
                 self.global_handle(mem_map.handle)?;
                 mem_map.offset = (mem_map.handle as u64) << PAGE_SHIFT;
-                copy_to_user(
-                    current,
-                    arg,
-                    bytemuck::bytes_of(&mem_map),
-                )?;
+                copy_to_user(current, arg, bytemuck::bytes_of(&mem_map))?;
             }
             RknpuCmd::MemDestroy => {
                 let mut mem_destroy = RknpuMemDestroy::default();
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut mem_destroy),
-                    arg,
-                )?;
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut mem_destroy), arg)?;
                 let global_handle = self.global_handle(mem_destroy.handle)?;
-                rknpu::mem_destroy(global_handle).map_err(map_rknpu_err)?;
+                observed(Call::Gem, rknpu::mem_destroy(global_handle), 0, None)
+                    .map_err(map_rknpu_err)?;
                 self.remove_handle(mem_destroy.handle)?;
             }
             RknpuCmd::MemSync => {
                 let mut mem_sync = RknpuMemSync::default();
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut mem_sync),
-                    arg,
-                )?;
-                if !self.find_cpu_range(mem_sync.obj_addr, mem_sync.offset, mem_sync.size) {
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut mem_sync), arg)?;
+                if !self.find_cpu_range(mem_sync.obj_addr, mem_sync.offset, mem_sync.size)? {
                     return Err(VfsError::InvalidData);
                 }
-                rknpu::mem_sync(&mut mem_sync).map_err(map_rknpu_err)?;
-                copy_to_user(
-                    current,
-                    arg,
-                    bytemuck::bytes_of(&mem_sync),
-                )?;
+                observed(Call::Gem, rknpu::mem_sync(&mut mem_sync), 0, None)
+                    .map_err(map_rknpu_err)?;
+                copy_to_user(current, arg, bytemuck::bytes_of(&mem_sync))?;
             }
             RknpuCmd::Action => {
                 let mut action = RknpuUserAction { flags: 0, value: 0 };
-                copy_from_user(
-                    current,
-                    bytemuck::bytes_of_mut(&mut action),
-                    arg,
-                )?;
+                copy_from_user(current, bytemuck::bytes_of_mut(&mut action), arg)?;
                 let action_kind = decode_rknpu_action(action.flags)?;
-                action.value = rknpu::action(action_kind).map_err(map_rknpu_err)?;
-                copy_to_user(
-                    current,
-                    arg,
-                    bytemuck::bytes_of(&action),
-                )?;
+                action.value = observed(Call::Gem, rknpu::action(action_kind), 0, None)
+                    .map_err(map_rknpu_err)?;
+                copy_to_user(current, arg, bytemuck::bytes_of(&action))?;
             }
         }
         Ok(0)
@@ -773,12 +897,17 @@ impl Card1File {
     fn drm_prime_fd_to_handle_ioctl(&self, data: &mut [u8]) -> VfsResult<PrimeRollback<'_>> {
         let req = unsafe { &mut *(data.as_mut_ptr() as *mut DrmPrimeHande) };
         let buf = resolve_contiguous_dmabuf(req.fd).ok_or(VfsError::InvalidInput)?;
-        let global_handle = rknpu::mem_import(
-            buf.dma_phys_base() as u64,
-            buf.dma_cpu_base().ok_or(VfsError::InvalidInput)?,
-            buf.dma_size(),
+        let global_handle = observed(
+            Call::Gem,
+            rknpu::mem_import(
+                buf.dma_phys_base() as u64,
+                buf.dma_cpu_base().ok_or(VfsError::InvalidInput)?,
+                buf.dma_size(),
+                0,
+                buf.dma_retainer(),
+            ),
             0,
-            buf.dma_retainer(),
+            None,
         )
         .map_err(map_rknpu_err)?;
         req.handle = match self.add_handle(global_handle) {
@@ -888,10 +1017,12 @@ fn close_exported_fd(fd: i32, expected: &Arc<dyn FileLike>) {
 
 impl Drop for Card1File {
     fn drop(&mut self) {
-        let handles = core::mem::take(&mut *self.handles.lock());
-        for global_handle in handles.into_values() {
-            destroy_gem_or_defer(global_handle);
+        if let Some(pid) = self.monitor_pid.lock().take() {
+            MONITORS.lock().remove(&pid);
+            ACTIVE_MONITORS.fetch_sub(1, core::sync::atomic::Ordering::Release);
         }
+        let handles = core::mem::take(&mut *self.handles.lock());
+        destroy_batch(handles.into_values(), destroy_observed, defer_gem_destroy);
     }
 }
 
@@ -905,45 +1036,41 @@ fn defer_gem_destroy(handle: u32) {
     enqueue_deferred_gem_destroy(&mut DEFERRED_GEM_DESTROYS.lock(), handle);
 }
 
+fn destroy_observed(handle: u32) -> Result<(), rknpu::Error> {
+    observed(Call::Cleanup, rknpu::mem_destroy(handle), 0, None)
+}
+
 fn destroy_gem_or_defer(handle: u32) {
-    match rknpu::mem_destroy(handle) {
-        Ok(()) => {}
-        Err(error @ (rknpu::Error::Busy | rknpu::Error::Quarantined)) => {
-            warn!(
-                "rknpu: GEM destroy for handle {} deferred after {:?}",
+    destroy_batch([handle], destroy_observed, defer_gem_destroy);
+}
+
+fn destroy_batch(
+    handles: impl IntoIterator<Item = u32>,
+    mut destroy: impl FnMut(u32) -> Result<(), rknpu::Error>,
+    mut defer: impl FnMut(u32),
+) {
+    for handle in handles {
+        match destroy(handle) {
+            Ok(()) => {}
+            Err(error @ (rknpu::Error::Busy | rknpu::Error::Quarantined)) => {
+                warn!(
+                    "rknpu: GEM destroy for handle {} deferred after {:?}",
+                    handle, error
+                );
+                defer(handle);
+            }
+            Err(error) => warn!(
+                "rknpu: GEM destroy for handle {} failed: {:?}",
                 handle, error
-            );
-            defer_gem_destroy(handle);
-        }
-        Err(error) => {
-            warn!(
-                "rknpu: GEM destroy for handle {} could not be completed: {:?}",
-                handle, error
-            );
+            ),
         }
     }
 }
 
 fn retry_deferred_gem_destroys() {
+    // Retry only the snapshot. Never hold the queue lock across the driver call.
     let pending = core::mem::take(&mut *DEFERRED_GEM_DESTROYS.lock());
-    for handle in pending {
-        match rknpu::mem_destroy(handle) {
-            Ok(()) => {}
-            Err(error @ (rknpu::Error::Busy | rknpu::Error::Quarantined)) => {
-                warn!(
-                    "rknpu: deferred GEM destroy for handle {} still unavailable: {:?}",
-                    handle, error
-                );
-                defer_gem_destroy(handle);
-            }
-            Err(error) => {
-                warn!(
-                    "rknpu: deferred GEM destroy for handle {} was discarded: {:?}",
-                    handle, error
-                );
-            }
-        }
-    }
+    destroy_batch(pending, destroy_observed, defer_gem_destroy);
 }
 
 struct ExportedGemBuffer {
@@ -1042,9 +1169,9 @@ fn map_handle_from_offset(offset: u64) -> Option<u32> {
 }
 
 fn exported_gem_buffer(handle: u32) -> StarryResult<ExportedGemBuffer> {
-    let info = rknpu::buffer_info(handle)
+    let info = observed(Call::Lookup, rknpu::buffer_info(handle), 0, None)
         .map_err(map_rknpu_err)
-        .map_err(|_| StarryError::NotFound)?;
+        .map_err(StarryError::from)?;
     // The NPU runs IOMMU-bypassed, so the GEM buffer's `dma_addr` is its physical
     // base. Use it directly instead of `virt_to_phys(obj_addr)` so imported
     // buffers (whose CPU va is not necessarily in the linear map) map correctly;
@@ -1052,9 +1179,9 @@ fn exported_gem_buffer(handle: u32) -> StarryResult<ExportedGemBuffer> {
     // equivalent.
     // Hold a retainer for the backing allocation so a mapping of this handle
     // survives a concurrent MemDestroy / source-fd close without dangling.
-    let retainer = rknpu::buffer_retainer(handle)
+    let retainer = observed(Call::Lookup, rknpu::buffer_retainer(handle), 0, None)
         .map_err(map_rknpu_err)
-        .map_err(|_| StarryError::NotFound)?;
+        .map_err(StarryError::from)?;
     let paddr = PhysAddr::from(info.dma_addr as usize);
     Ok(ExportedGemBuffer::new(
         PhysAddrRange::from_start_size(paddr, info.size),
@@ -1066,7 +1193,7 @@ fn exported_gem_buffer(handle: u32) -> StarryResult<ExportedGemBuffer> {
 fn map_rknpu_err(err: rknpu::Error) -> VfsError {
     match err {
         rknpu::Error::NotFound => VfsError::NotFound,
-        rknpu::Error::Busy => VfsError::AlreadyExists,
+        rknpu::Error::Busy => VfsError::ResourceBusy,
         rknpu::Error::TimedOut => VfsError::TimedOut,
         rknpu::Error::Quarantined => VfsError::Io,
         rknpu::Error::NoMemory => VfsError::NoMemory,
@@ -1334,8 +1461,45 @@ mod tests {
     }
 
     #[test]
+    fn diagnostic_requests_include_zero_timeout_and_original_mask() {
+        let mut stats = [0; 29];
+        for (flags, timeout, core_mask) in [(1, 15, 2), (4, 0, 1), (1, 10, 2)] {
+            record_request(
+                &mut stats,
+                &RknpuSubmit {
+                    flags,
+                    timeout,
+                    core_mask,
+                    ..Default::default()
+                },
+            );
+        }
+        assert_eq!(&stats[24..], &[5, 3, 0, 15, 3]);
+    }
+
+    #[test]
+    fn diagnostic_counts_driver_results_before_errno_mapping() {
+        let mut stats = [0; 29];
+        account(&mut stats, Call::Lookup, Some(rknpu::Error::Busy), 0, None);
+        account(
+            &mut stats,
+            Call::Submit,
+            Some(rknpu::Error::TimedOut),
+            1,
+            Some(13),
+        );
+        account(&mut stats, Call::Submit, None, 2, None);
+        assert_eq!(
+            &stats[..16],
+            &[0, 0, 1, 1, 2, 0, 0, 0, 0, 0, 1, 2, 1, 13, 1, 0]
+        );
+    }
+
+    #[test]
     fn submit_task_span_rejects_empty_and_unbounded_ranges() {
-        assert!(Card1File::submit_task_span(&RknpuSubmit::default(), RKNPU_CORE0_MASK, 0xfff).is_err());
+        assert!(
+            Card1File::submit_task_span(&RknpuSubmit::default(), RKNPU_CORE0_MASK, 0xfff).is_err()
+        );
 
         let mut args = RknpuSubmit {
             task_start: u32::MAX,
@@ -1395,6 +1559,42 @@ mod tests {
     }
 
     #[test]
+    fn close_during_retry_keeps_quarantined_handles_pending() {
+        extern crate std;
+        use std::{sync::Barrier, thread};
+
+        // Host tests cannot acquire the kernel's sleeping lock without a task.
+        let handles = BTreeMap::from([(1, 9)]);
+        let queue = std::sync::Mutex::new(Vec::from([7]));
+        let snapshot = || core::mem::take(&mut *queue.lock().unwrap());
+        let defer = |handle| enqueue_deferred_gem_destroy(&mut queue.lock().unwrap(), handle);
+        let in_driver = Barrier::new(2);
+        let closed = Barrier::new(2);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                destroy_batch(
+                    snapshot(),
+                    |handle| {
+                        in_driver.wait();
+                        closed.wait();
+                        assert_eq!(handle, 7);
+                        Err(rknpu::Error::Quarantined)
+                    },
+                    defer,
+                );
+            });
+            in_driver.wait();
+            destroy_batch(handles.into_values(), |_| Err(rknpu::Error::Busy), defer);
+            closed.wait();
+        });
+        for _ in 0..2 {
+            assert_eq!(&*queue.lock().unwrap(), &[9, 7]);
+            destroy_batch(snapshot(), |_| Err(rknpu::Error::Quarantined), defer);
+        }
+        assert_eq!(snapshot(), [9, 7]);
+    }
+
+    #[test]
     fn deferred_destroy_queue_keeps_each_handle_once() {
         let mut pending = Vec::new();
         enqueue_deferred_gem_destroy(&mut pending, 7);
@@ -1402,5 +1602,22 @@ mod tests {
         enqueue_deferred_gem_destroy(&mut pending, 9);
 
         assert_eq!(pending.as_slice(), &[7, 9]);
+    }
+
+    #[test]
+    fn map_rknpu_busy_maps_to_resource_busy() {
+        assert_eq!(map_rknpu_err(rknpu::Error::Busy), VfsError::ResourceBusy);
+        assert_eq!(map_rknpu_err(rknpu::Error::NotFound), VfsError::NotFound);
+        assert_eq!(map_rknpu_err(rknpu::Error::TimedOut), VfsError::TimedOut);
+        assert_eq!(map_rknpu_err(rknpu::Error::Quarantined), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::NoMemory), VfsError::NoMemory);
+        assert_eq!(
+            map_rknpu_err(rknpu::Error::InvalidData),
+            VfsError::InvalidData
+        );
+        assert_eq!(
+            map_rknpu_err(rknpu::Error::NotSupported),
+            VfsError::OperationNotSupported
+        );
     }
 }
