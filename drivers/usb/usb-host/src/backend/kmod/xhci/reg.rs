@@ -118,11 +118,8 @@ where
         self.register(index).read_volatile()
     }
 
-    pub fn update_volatile_at<F>(&mut self, index: usize, update: F)
-    where
-        F: FnOnce(&mut PortStatusAndControlRegister),
-    {
-        self.register(index).update_volatile(update);
+    pub fn write_volatile_at(&mut self, index: usize, value: PortStatusAndControlRegister) {
+        self.register(index).write_volatile(value);
     }
 
     fn register(&self, index: usize) -> single::ReadWrite<PortStatusAndControlRegister, M> {
@@ -290,9 +287,9 @@ mod tests {
         let mut portsc =
             unsafe { PortStatusRegisters::new(registers.as_mut_ptr() as usize, 2, mapper) };
 
-        portsc.update_volatile_at(0, |register| {
-            register.set_port_power();
-        });
+        let mut first_port = portsc.read_volatile_at(0);
+        first_port.set_port_power();
+        portsc.write_volatile_at(0, first_port);
         let second_port = portsc.read_volatile_at(1);
 
         assert_eq!(registers[0], 1 << 9);

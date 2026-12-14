@@ -36,6 +36,11 @@ use crate::{
 
 fn endpoint_address_dci(address: u8) -> u8 {
     let endpoint_number = address & 0x0f;
+    // EP0 is bidirectional. Its completion route is registered under DCI 1
+    // even though the default control address has a clear direction bit.
+    if endpoint_number == 0 {
+        return Dci::CTRL.as_u8();
+    }
     endpoint_number * 2 + u8::from(address & 0x80 != 0)
 }
 
@@ -1089,5 +1094,21 @@ impl DeviceOp for Device {
 
     fn update_hub(&mut self, params: HubParams) -> BoxFuture<'_, Result<()>> {
         self.update_hub_inner(params).boxed()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disconnect_uses_the_same_route_as_control_endpoint_registration() {
+        let control = EndpointInfo::control();
+        assert_eq!(
+            endpoint_address_dci(control.address.raw()),
+            Dci::CTRL.as_u8()
+        );
+        assert_eq!(endpoint_address_dci(0x01), 2);
+        assert_eq!(endpoint_address_dci(0x81), 3);
     }
 }
