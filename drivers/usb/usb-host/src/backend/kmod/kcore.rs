@@ -96,7 +96,7 @@ impl Core {
     }
 
     async fn _probe_devices(&mut self) -> Result<(bool, ProbeChangesOp), USBError> {
-        let mut is_have_new_hub = false;
+        let mut rescan = false;
         let mut connected = Vec::new();
         let mut disconnected = Vec::new();
 
@@ -109,7 +109,9 @@ impl Core {
                     PortEvent::Connected(info) => {
                         let (device, added_hub) = self.connect_port(id, info).await?;
                         connected.push(device);
-                        is_have_new_hub |= added_hub;
+                        // An external hub yields only one new device per pass
+                        // to keep default address zero exclusive until now.
+                        rescan |= added_hub || self.root_hub != Some(id);
                     }
                     PortEvent::Disconnected { port_id } => {
                         disconnected.extend(self.disconnect_port(id, port_id).await?);
@@ -119,7 +121,7 @@ impl Core {
         }
 
         Ok((
-            is_have_new_hub,
+            rescan,
             ProbeChangesOp {
                 connected,
                 disconnected,
@@ -257,10 +259,10 @@ impl Core {
         };
 
         loop {
-            let (is_have_new_hub, mut changes) = self._probe_devices().await?;
+            let (rescan, mut changes) = self._probe_devices().await?;
             result.connected.append(&mut changes.connected);
             result.disconnected.append(&mut changes.disconnected);
-            if !is_have_new_hub {
+            if !rescan {
                 break;
             }
         }
@@ -405,14 +407,21 @@ mod tests {
             Box::new(TestRootHub {
                 calls: self.calls.clone(),
                 fail_init: self.fail_root_hub,
+                connections: vec![],
             })
         }
 
         fn new_addressed_device<'a>(
             &'a mut self,
-            _addr: DeviceAddressInfo,
+            addr: DeviceAddressInfo,
         ) -> BoxFuture<'a, Result<Box<dyn DeviceOp>, USBError>> {
-            async { Err(USBError::NotSupported) }.boxed()
+            self.calls.lock().unwrap().push(match addr.port_id {
+                1 => "address-1",
+                4 => "address-4",
+                _ => panic!("unexpected child port"),
+            });
+            let device: Box<dyn DeviceOp> = Box::new(crate::device::tests::TestDevice::new(None));
+            async { Ok(device) }.boxed()
         }
 
         fn create_event_handler(&mut self) -> Box<dyn EventHandlerOp> {
@@ -437,6 +446,7 @@ mod tests {
     struct TestRootHub {
         calls: Arc<Mutex<Vec<&'static str>>>,
         fail_init: bool,
+        connections: Vec<PortChangeInfo>,
     }
 
     impl HubOp for TestRootHub {
@@ -453,7 +463,16 @@ mod tests {
         }
 
         fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>, USBError>> {
-            async { Ok(Vec::new()) }.boxed()
+            let mut events = Vec::new();
+            if let Some(port) = self.connections.pop() {
+                self.calls.lock().unwrap().push(match port.port_id {
+                    1 => "reset-1",
+                    4 => "reset-4",
+                    _ => panic!("unexpected reset"),
+                });
+                events.push(PortEvent::Connected(port));
+            }
+            async move { Ok(events) }.boxed()
         }
 
         fn slot_id(&self) -> u8 {
@@ -510,6 +529,48 @@ mod tests {
         assert_eq!(
             *calls.lock().unwrap(),
             vec!["prepare", "enable", "root-hub-init"]
+        );
+    }
+
+    #[test]
+    fn external_hub_addresses_one_child_before_the_next_reset() {
+        use usb_if::host::hub::Speed;
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: false,
+        });
+        block_on_ready(core.init()).unwrap();
+        let port = |port_id, port_speed| PortChangeInfo {
+            root_port_id: 1,
+            port_id,
+            port_speed,
+        };
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls: calls.clone(),
+                fail_init: false,
+                connections: vec![port(4, Speed::High), port(1, Speed::Full)],
+            }),
+            &core.hub_infos(),
+            1,
+            core.root_hub,
+        );
+        let id = core.allocate_hub_id();
+        core.hubs.insert(id, hub);
+        calls.lock().unwrap().clear();
+        let events = block_on_ready(core.device_list()).unwrap();
+        assert_eq!(events.connected.len(), 2);
+        assert!(events.disconnected.is_empty());
+        assert!(
+            block_on_ready(core.device_list())
+                .unwrap()
+                .connected
+                .is_empty()
+        );
+        assert_eq!(
+            *calls.lock().unwrap(),
+            vec!["reset-1", "address-1", "reset-4", "address-4"]
         );
     }
 
