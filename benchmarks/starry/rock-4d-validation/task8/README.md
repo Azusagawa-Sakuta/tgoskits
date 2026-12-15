@@ -30,12 +30,13 @@
 
 ### 2.1 构建与环境
 
-负载工具采用任务 7 提交 `d93f11889` 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。在存放工具源码和本目录 C 文件的主机目录编译。
+负载工具采用任务 7 提交 `8c2352ea0` 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。该版本兼容原板运行库的 `strtol` 接口。在存放工具源码和本目录 C 文件的主机目录编译并核对所需 GLIBC 版本，原板不提供 GLIBC_2.38。
 
 ```sh
 aarch64-linux-gnu-gcc -O2 -std=gnu11 -rdynamic -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench
 aarch64-linux-gnu-gcc -O2 -std=gnu11 opp.c -o opp
 aarch64-linux-gnu-gcc -O2 -std=gnu11 guard.c -o guard
+aarch64-linux-gnu-readelf --version-info bench opp guard | grep GLIBC_
 ```
 
 板端将三个程序、`compare.sh` 和 [RK3576 MobileNet V1](https://github.com/airockchip/rknn-toolkit2/blob/42aa1d426c0a9e0869b6374edba009f7208a1926/rknpu2/examples/rknn_api_demo/model/RK3576/mobilenet_v1.rknn) 放在同一目录，模型命名为 `mobile.rknn`。A 使用 `/opt/rk3576-npu-demo/tennis-rk3576-heads-fp16.rknn`，两个模型共用该目录的 `input.ppm` 和 `librknnrt.so`。
