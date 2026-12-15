@@ -89,7 +89,7 @@ def compare(directory, software_only):
             runs[kind], hashes[kind] = read_log(directory / f"{kind}.log", kind,
                                                 w, h, warmup, measured, digest)
             streams[kind] = files.enter_context((directory / f"{kind}.nv12").open("rb"))
-        command = ["ffmpeg", "-v", "error", "-xerror", "-i", str(directory / "clip.h264"),
+        command = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(directory / "clip.h264"),
                    "-pix_fmt", "nv12", "-f", "rawvideo", "-"]
         with subprocess.Popen(command, stdout=subprocess.PIPE) as ffmpeg:
             try:

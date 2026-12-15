@@ -45,7 +45,7 @@ def generate(directory, warmup, measured):
     directory.mkdir(parents=True, exist_ok=False)
     # Restart the GOP at the measurement boundary without recreating either decoder.
     subprocess.run([
-        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={w}x{h}:rate=24",
+        "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={w}x{h}:rate=24",
         "-frames:v", str(count), "-c:v", "libx264", "-profile:v", "baseline",
         "-preset", "veryfast", "-tune", "zerolatency", "-threads:v", "1", "-refs", "1",
         "-bf", "0", "-g", "1" if mode == "idr" else str(count), "-qp", "26",

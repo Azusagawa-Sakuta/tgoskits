@@ -1,6 +1,6 @@
 # ROCK 4D 上的 H.264 解码基准与像素回归
 
-在 ROCK 4D 的 ChenlongOS 临时组合镜像上，OpenH264 和 Rockchip MPP 解码同一份 Annex B 码流，**六组共 168 帧的紧密 NV12 均与主机 FFmpeg 逐字节一致**。本次使用 [#45](https://github.com/MF-B/tgoskits/pull/45) 的合并前接口。[实测记录](#4-合并前实测) 可离线复核，待 #45 合并后仍需同步 `rk3576/integration` 并复测。
+在 ROCK 4D 的 ChenlongOS 临时组合镜像上，OpenH264 和 Rockchip MPP 解码同一份 Annex B 码流，**六组共 168 帧的紧密 NV12 均与主机 FFmpeg 逐字节一致**。[实测记录](#4-合并前实测) 对应 [#45](https://github.com/MF-B/tgoskits/pull/45) 的 `6f018f89f`。当前测试程序还支持 `7931fee00` 新增的两项健康状态，复测时需保留对应版本的程序摘要与原始快照。
 
 ## 1. 测试条件
 
@@ -40,7 +40,9 @@ B="$PWD/benchmarks/starry/rock-4d-vdpu383"
 D=$(mktemp -d)
 ffmpeg -version | head -1
 python3 -B "$B/make_clip.py" "$D/cases"
-(cd "$B" && python3 -B -m unittest -v test_compare)
+(cd "$B" && python3 -B -m unittest -v test_compare test_counters)
+g++ -std=c++17 -Wall -Wextra -Werror "$B/test_snapshot.cpp" -o "$D/test_snapshot"
+"$D/test_snapshot"
 ```
 
 ### 2.2 软件回归
@@ -60,9 +62,13 @@ done
 
 [test_compare.py](test_compare.py) 在主机上检查阶段混入、错误计数、帧序、尺寸、CPU 采样和像素损坏的拒绝路径。它使用合成日志验证判定规则，实际中断、DMA 和硬件输出均需板上验证。
 
+[test_snapshot.cpp](test_snapshot.cpp) 直接测试板端使用的快照读取函数。[test_counters.py](test_counters.py) 另检查主机能否拒绝缺少字段、设备故障、DMA 缓冲区未释放、组间计数变化及日志与快照不符的结果。
+
 ## 3. ChenlongOS 实板验证
 
-以下步骤依赖 #45 提供的 `/dev/mpp_service`、`/dev/dma_heap`、`/proc/device-tree/compatible` 和 `/proc/vdpu383`。接口依据 #45 的 `6f018f89f`，合并后应复核计数器字段和 `rock-4d` 预设中的 `vdpu383` 功能。
+以下步骤依赖 #45 提供的 `/dev/mpp_service`、`/dev/dma_heap`、`/proc/device-tree/compatible` 和 `/proc/vdpu383`。合并后应同步 `rk3576/integration`，复核 `rock-4d` 预设中的 `vdpu383` 功能并复测。
+
+[bench.h](bench.h) 在每阶段计时前、结束后按字段名读取 `/proc/vdpu383`。两版都要求 `available: true` 和五项非负计数。旧版 `6f018f89f` 只报告这六项。新版 `7931fee00` 增加 `faulted` 与 `retained_dma`，只有前者为 `false`、后者为 `0` 才能继续。重复、未知或不完整的字段均使程序非零退出。旧程序按行序读取，遇到新版第二行的 `faulted` 会在计时前退出，复测前需按下节重新编译。
 
 ### 3.1 构建用户程序
 
@@ -130,7 +136,7 @@ python3 -B "$B/compare.py" --complete "$D"/cases/*
 
 内核基于 `rk3576/integration` 的 `4cfe86690`，临时组合 #9、#11、#41、#43、#45 及本地修改。VDPU383 和 MPP 内核接口来自 #45 的 `6f018f89f`。本地组合快照提交为 `bf69c9c04d816bcbca5acb6dece8cde38bb12788`，源码树为 `19a5302ef23d701827d9319345922b98763c6025`。两者仅用于标识这次本地构建，未发布为集成分支提交。镜像 SHA-256 为 `57bdd742d3b765fd5dc15830af86844209ef6fab1c5400dbab1e6314857340cd`。
 
-用户程序和生成器取自本分支 `a8aa10709`。板端使用第 3 节的 OpenH264 2.6.0 和 MPP 版本，主机使用 FFmpeg 7.1.6。板端包装脚本逐组调用 `run.sh`，在每组两条路径的计时结束后无损压缩输出。包装和压缩工具只用于回收数据，在[输入清单](results/inputs.sha256)中分别记作 `run9.sh` 和 `pack9`。
+本节数据使用本分支 `a8aa10709` 的用户程序和生成器，记录保存于 `abd1d93c0`。这次实测只采集到六个字段，无法追溯当时的 `faulted` 或 `retained_dma`。板端使用第 3 节的 OpenH264 2.6.0 和 MPP 版本，主机使用 FFmpeg 7.1.6。板端包装脚本逐组调用 `run.sh`，在每组两条路径的计时结束后无损压缩输出。包装和压缩工具只用于回收数据，在[输入清单](results/inputs.sha256)中分别记作 `run9.sh` 和 `pack9`。
 
 ### 4.2 正式测量
 
@@ -169,3 +175,38 @@ python3 -B "$B/replay.py" --cases "$D/cases"
 ```
 
 若再生成的码流摘要不符，先核对 FFmpeg 与 libx264 版本。离线复核能检查存档统计和整段像素摘要。重新进行板端逐帧字节比对需按第 3 节采集完整输出。
+
+### 4.5 新版接口的离线复核
+
+将每轮文本结果单独保存。复核新版接口时，在原有 `inputs.sha256`、`verification.txt` 和各组日志之外，另存整轮和每组的 `before`、`after` 文件，共 14 份原始 `/proc/vdpu383` 快照。采集顺序依次为 320 × 192、1280 × 720、1920 × 1080，每种分辨率先全 IDR，再 I/P。每组预热 4 帧、正式 24 帧。每份快照与对应日志保存在同一组目录，整轮快照放在结果目录根部。
+
+```sh
+python3 -B "$B/replay.py" --results "$RESULTS" --cases "$D/cases" --require-health
+```
+
+其中 `RESULTS` 指向这次复测的文本结果目录。[counters.py](counters.py) 逐组核对阶段增量，组间计数必须连续。指定 `--require-health` 后，缺少任一快照或健康字段都会使复核失败。第 4.4 节的历史归档只含控制台摘录，仍可使用默认模式复核原日志。
+
+## 5. 更新驱动后的合并前实测
+
+2026-12-15 在 ROCK 4D 上对 [MPP 接口 7931fee00](https://github.com/MF-B/tgoskits/commit/7931fee007450a0f7c8f4d4aaad713902aee1616) 复测。第 4 节的旧版结果与本次独立归档。临时组合内核以 `4cfe86690` 为基础，直接从调试串口加载到内存，CRC32 为 `766709c9`。本次解包、运行和原始输出均在 `/tmp` 内存文件系统中。
+
+| 核对对象 | SHA-256 |
+| --- | --- |
+| 组合内核 | `17a532c69138cc4ea77b4110d3ad618d6dafa6e57a720617474efdbbc78a7cf9` |
+| 输入归档 | `ea58e02a3446e22909dd4ab63efb1b3b7ad1cb1cf64c37ea1ef1ee587481f808` |
+| 板端输出归档 | `831287fa6b4852f987283384c5388ce6ee0c0b9074955704df701178f80ad333` |
+
+按第 3 节生成固定输入。每组预热 4 帧，另计正式 24 帧。下表是正式阶段的平均延迟和 P95，单位为毫秒，均包含复制，不包含文件写入。各阶段的吞吐量、进程 CPU 时间、解码、复制和写入用时见[完整核验表](results-7931fee00/verification.txt)。
+
+| 码流 | 软解平均 | 软解 P95 | 硬解平均 | 硬解 P95 | 加速比 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320x192-idr | 1.306 | 1.347 | 0.706 | 0.743 | 1.850× |
+| 320x192-ip | 0.755 | 0.898 | 0.662 | 0.696 | 1.141× |
+| 1280x720-idr | 14.549 | 14.673 | 3.144 | 3.195 | 4.627× |
+| 1280x720-ip | 9.173 | 9.222 | 3.044 | 3.095 | 3.014× |
+| 1920x1080-idr | 31.674 | 31.890 | 6.501 | 6.607 | 4.872× |
+| 1920x1080-ip | 20.061 | 20.312 | 6.420 | 6.548 | 3.125× |
+
+三条路径的 168 帧 NV12 输出均逐字节一致。14 份快照显示硬件提交、完成和中断处理各增加 168，未新增硬件错误或超时，`faulted=false`，`retained_dma=0`。中断计数从 1 开始，以增量为准。
+
+对照 [原始输入清单](results-7931fee00/inputs.sha256)，使用第 4.5 节的命令，将 `RESULTS` 设为 `$B/results-7931fee00`。离线回放检查日志、计数和 FFmpeg 摘要。完整 NV12 归档保留在本地，重新执行逐字节比对需要原始帧或再次采集。

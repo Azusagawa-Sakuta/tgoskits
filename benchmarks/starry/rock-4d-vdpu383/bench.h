@@ -1,10 +1,12 @@
 // Common timing and output contract for the two single-stream decoders.
 #pragma once
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <time.h>
@@ -31,18 +33,44 @@ struct Counters {
     long long submitted, completed, irq, errors, timeouts;
 };
 
+// Older kernels report six fields. The new ABI adds both health indicators.
+// Snapshot parsing and health checks stay outside the timed decode loop.
+inline Counters parse_snapshot(std::istream &input) {
+    std::map<std::string, std::string> fields;
+    for (std::string line; std::getline(input, line);) {
+        const auto separator = line.find(": ");
+        check(separator != std::string::npos && separator != 0, "malformed VDPU383 field");
+        check(fields.emplace(line.substr(0, separator), line.substr(separator + 2)).second,
+              "duplicate VDPU383 field");
+    }
+    check(input.eof() && !input.bad(), "cannot read /proc/vdpu383");
+    auto field = [&](const char *key) -> const std::string & {
+        auto it = fields.find(key);
+        check(it != fields.end(), "missing VDPU383 field");
+        return it->second;
+    };
+    auto counter = [&](const char *key) {
+        const auto &s = field(key);
+        long long value = 0;
+        const auto end = s.data() + s.size();
+        const auto parsed = std::from_chars(s.data(), end, value);
+        check(parsed.ec == std::errc{} && parsed.ptr == end && s.front() != '-',
+              "invalid VDPU383 counter");
+        return value;
+    };
+    check(field("available") == "true", "VDPU383 unavailable");
+    check(fields.size() == 6 || fields.size() == 8, "incompatible /proc/vdpu383");
+    if (fields.size() == 8) {
+        check(field("faulted") == "false", "VDPU383 faulted");
+        check(counter("retained_dma") == 0, "VDPU383 retained DMA buffers");
+    }
+    return {counter("submitted"), counter("completed"), counter("irq_handled"),
+            counter("hw_errors"), counter("timeouts")};
+}
+
 inline Counters snapshot() {
     std::ifstream proc("/proc/vdpu383");
-    std::string key, available;
-    Counters result{};
-    check(proc >> key >> available && key == "available:" && available == "true"
-          && proc >> key >> result.submitted && key == "submitted:"
-          && proc >> key >> result.completed && key == "completed:"
-          && proc >> key >> result.irq && key == "irq_handled:"
-          && proc >> key >> result.errors && key == "hw_errors:"
-          && proc >> key >> result.timeouts && key == "timeouts:",
-          "missing, unavailable or incompatible /proc/vdpu383");
-    return result;
+    return parse_snapshot(proc);
 }
 
 template<class Decoder>
