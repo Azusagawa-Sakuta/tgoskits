@@ -1,7 +1,9 @@
 ROCK 4D / RK3576 / ChenlongOS, 2026-12-15, live15.bin, local pre-merge RAM trial
 local all15 commit bf69c9c04d816bcbca5acb6dece8cde38bb12788
 local all15 tree 19a5302ef23d701827d9319345922b98763c6025
-rk3576/integration base 62ecd851684228c990bfbb2d05ba9d8dbf5b7cb7
+original branch base 62ecd851684228c990bfbb2d05ba9d8dbf5b7cb7
+rk3576/integration content synchronized by diff to 4cfe86690c8cbe62bbd56c91a71d40c9e35adf18 before candidate overlays
+integration diff SHA256 a20bf5b53de6c3c49c2820d08be4050916acb3cea40f495299650eb14ce7604d
 local #29 source 853804bd42aac8fb06d7d4a6c9a0166c42707092
 local #30 source b69a64f208de8a62e0d81e222fb29849f4726558
 candidate #9 head e4e525828518d90472ca33b3ce67440019e4558c
