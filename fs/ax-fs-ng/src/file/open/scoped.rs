@@ -55,7 +55,13 @@ impl OpenOptions {
         }
         let anchor = fs.current_dir();
         let confined = flags.intersects(ResolveFlags::BENEATH | ResolveFlags::IN_ROOT);
-        let mut dir = anchor.clone();
+        // A leading slash chooses the starting point. Only later absolute
+        // symlink targets can cross from the current mount back to the root.
+        let mut dir = if path.starts_with('/') && !confined {
+            fs.root_dir().clone()
+        } else {
+            anchor.clone()
+        };
         // Pop previously traversed locations rather than trusting parent()
         // after a concurrent rename to a directory outside the anchor.
         let mut parents = Vec::new();
@@ -108,19 +114,23 @@ impl OpenOptions {
                 Ok(loc) => loc,
                 Err(VfsError::NotFound) if last && (self.create || self.create_new) => {
                     fs.check_mutation_parent_with_search(&dir, &[], cred)?;
-                    // Never follow an entry raced into place after lookup.
+                    // A non-exclusive creator may lose to another creator.
+                    // A winning entry still needs the normal mount and link checks.
                     let (loc, created) = dir.open_file_with_status(
                         &name,
                         &axfs_ng_vfs::OpenOptions {
                             create: true,
-                            create_new: true,
+                            create_new: self.create_new,
                             node_type: self.node_type,
                             permission: NodePermission::from_bits_truncate(self.mode as _),
                             user: self.user,
                         },
                     )?;
-                    check_mount(&dir, &loc)?;
-                    return self._open(loc, cred, created);
+                    if created {
+                        check_mount(&dir, &loc)?;
+                        return self._open(loc, cred, true);
+                    }
+                    loc
                 }
                 Err(err) => return Err(err),
             };

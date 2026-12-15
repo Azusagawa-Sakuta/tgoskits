@@ -21,7 +21,7 @@ use crate::{
         add_file_like, close_file_like, get_file_like, memfd::Memfd, with_fs,
     },
     mm::{VmMutPtr, VmPtr, vm_load, vm_load_path_string},
-    pseudofs::{Device, dev::tty},
+    pseudofs::{Device, dev::tty, proc::self_fd_number},
     sync::RawSpinRwLock,
     task::{
         TgidNumber, TidNumber, current_pid_view, get_user_process_data_by_number,
@@ -237,14 +237,6 @@ fn mount_table_namespace(
     let task = get_user_task_by_number(tid).ok()?;
     let fs_context = task.as_thread().clone_scope_item(&FS_CONTEXT)?;
     Some(fs_context.lock().mount_namespace().clone())
-}
-
-pub(super) fn self_fd_number(path: &str) -> Option<c_int> {
-    ["/proc/self/fd/", "/dev/fd/"]
-        .into_iter()
-        .find_map(|prefix| path.strip_prefix(prefix))?
-        .parse()
-        .ok()
 }
 
 /// Reopens anonymous pipe endpoints reached through the current process's

@@ -21,7 +21,7 @@ use linux_raw_sys::{
     ioctl::{FIOASYNC, FIONBIO, FS_IOC_FIEMAP},
 };
 
-use super::{fd_ops::self_fd_number, mutation_credentials};
+use super::mutation_credentials;
 use crate::{
     Errno, StarryError, StarryResult,
     file::{
@@ -29,6 +29,7 @@ use crate::{
         resolve_at_with_boundary_checked, resolve_fd, with_fs,
     },
     mm::{VmMutPtr, VmPtr, vm_load_path_string, vm_load_string, vm_write_slice},
+    pseudofs::proc::self_fd_number,
     task::UserTaskRef,
     time::TimeValueLike,
 };

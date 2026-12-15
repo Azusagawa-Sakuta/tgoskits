@@ -34,3 +34,34 @@ tar -cf modes.tar outer
 ```
 
 将归档传到板端另一个空的可写 ext4 目录，运行 `tar -xpf modes.tar` 后立即记录 `echo $?`，再执行 `stat -c '%a %n' outer outer/inner`。使用 GNU tar 1.34 对照 Linux。单独执行 `./probe` 检查固定描述符改权限和拒绝跟随符号链接的行为。
+
+## 3. 2026-12-15 审阅回归
+
+同一份 C 测试先在 Linux x86_64 下运行，再静态交叉编译为 AArch64 程序，在 ROCK 4D 的原卡默认内核与内存试启动内核各执行一次。[对照记录](review.txt)保留测试输出、板端返回码和 SHA-256。逐行比较两个成功环境的 `PASS` 断言，任何一行缺失都会使 `verify.py` 退出失败。
+
+### 3.1 创建竞争和路径解析
+
+[openat2 用例](../../../../test-suit/starryos/qemu/system/bugfix-nix-openat2-resolve/src/main.c)用双向管道让父子进程同时创建文件。每轮核对两个打开对象和目录项的设备号及 inode，删除文件后再开始下一轮。旧内核第 1 轮子进程得到 `EEXIST`。修复后 12 轮全部一致，`O_EXCL` 仍拒绝已有文件和链接。用例能复现竞争，具体交错取决于调度。
+
+当工作目录和 dirfd 都在 procfs 上时，`RESOLVE_NO_XDEV` 打开绝对路径 `/` 从进程根开始，成功。相对路径 `..` 确实离开 procfs，返回 `EXDEV`。保留 `BENEATH`、`IN_ROOT` 和中间链接的范围检查。
+
+### 3.2 文件描述符和普通目录
+
+[描述符用例](../../../../test-suit/starryos/qemu/system/bugfix-bug-open-path-fchmod-bypass/src/main.c)在独立子进程里切换根目录并建立普通的 `/dev/fd/3`，确认按普通路径重新打开、改权时只改变该文件。真实 procfs 链接和对应的 `/dev/fd/3` 别名仍能定位已删除的原 inode。非规范编号 `+3` 和 `03` 经 `openat`、`readlinkat`、`fchmodat` 和 `execve` 均得到 `ENOENT`。
+
+### 3.3 复现方式
+
+在仓库根目录以下列命令构建。Linux 对照执行描述符用例需要能在子进程中执行 `chroot`。先确认 `/proc` 和 `/dev/fd` 可用，并从没有继承多余文件描述符的终端运行。将两份 AArch64 程序和本目录的 `probe.c` 编译产物传到板端，依次执行并保留退出码。
+
+```sh
+cases=test-suit/starryos/qemu/system
+for case in bugfix-nix-openat2-resolve bugfix-bug-open-path-fchmod-bypass
+do
+    gcc -Wall -Wextra -Werror -O2 "$cases/$case/src/main.c" -o "/tmp/$case"
+    "/tmp/$case" || exit 1
+    aarch64-linux-gnu-gcc -Wall -Wextra -Werror -O2 -static \
+        "$cases/$case/src/main.c" -o "/tmp/$case.arm64"
+done
+```
+
+本次内存试启动基于 `3b41ef2ee` 加本次文件系统修正，同时包含独立的 TCP 预验改动及上游 #41 的候选代码。默认启动文件未改。使用同一个 `modes.tar` 重新解包，GNU tar 1.34 返回 0，外层 0750、内层 0700。板上时钟早于归档时间，出现两条文件时间在未来的提示。记录仅摘取版本、退出码和权限，未验证时间戳还原。

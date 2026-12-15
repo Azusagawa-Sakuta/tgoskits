@@ -1,0 +1,144 @@
+ROCK 4D / ChenlongOS, RAM trial, 2026-12-15
+default kernel sha256 70392d793f4fe4bc177c76ce16e578b5d71dd1eab12d1b6e1e9450748f460d04
+trial kernel sha256 8b855f6c9a1fea748949fe3f90bc8df0a5886d495bd9ba4b79964a298928170a
+open1 sha256 4e9c13833928f10c1f66a095b1ec867d7ceebd23baa0397814af3e02df861b12
+fd1 sha256 95497fb04509d28a5451b02f4714a183543fcf24f2d0d374001328c7870b8ebc
+probe1 sha256 655454867b90d37833dac4a3a170e7b923d83908fc2dc882f01c05c97980fcf6
+
+[linux open1]
+PASS: create fixture root
+PASS: create fixture subdirectory
+PASS: open fixture root directory
+PASS: fork a second creator
+PASS: both O_CREAT callers open the named inode in all 12 rounds
+PASS: O_EXCL rejects the existing regular file
+PASS: place both cwd and dirfd on procfs
+PASS: NO_XDEV starts an absolute path at the process root
+PASS: NO_XDEV rejects leaving procfs through a relative parent
+PASS: restore cwd
+PASS: open filesystem root directory
+PASS: RESOLVE_BENEATH opens root directory dot path
+PASS: Nix openat2 RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS file creation
+PASS: write restored NAR file
+PASS: RESOLVE_BENEATH rejects parent escape
+PASS: create fixture symlink
+PASS: tar opens a directory beneath its extraction root
+PASS: mkdirat uses the O_PATH directory
+PASS: a relative link and an internal parent traversal stay beneath dirfd
+PASS: create escaping symlink
+PASS: relative symlink cannot leave dirfd
+PASS: create absolute symlink
+PASS: absolute symlink is rejected beneath dirfd
+PASS: absolute paths and links are relative to the temporary root
+PASS: mount crossing fails even before following a link
+PASS: RESOLVE_NO_SYMLINKS rejects an intermediate symlink
+PASS: RESOLVE_NO_SYMLINKS rejects a final symlink
+PASS: O_EXCL rejects an existing link without following it
+NIX_OPENAT2_RESOLVE_PASSED
+
+[linux fd1]
+PASS: fchmod(O_PATH fd) -> -1 EBADF
+PASS: /proc/self/fd/+3 -> ENOENT
+PASS: /proc/self/fd/03 -> ENOENT
+PASS: proc fd chmod updates the original inode
+PASS: real /dev/fd/3 reopens and updates the unlinked inode
+PASS: ordinary /dev/fd/3 changes only the named file
+
+[before open1]
+PASS: create fixture root
+PASS: create fixture subdirectory
+PASS: open fixture root directory
+PASS: fork a second creator
+FAIL: O_CREAT round 1: parent errno=0 child errno=17
+FAIL: both O_CREAT callers open the named inode in all 12 rounds: errno=2 (No such file or directory)
+PASS: O_EXCL rejects the existing regular file
+PASS: place both cwd and dirfd on procfs
+FAIL: NO_XDEV starts an absolute path at the process root: errno=18 (Invalid cross-device link)
+PASS: NO_XDEV rejects leaving procfs through a relative parent
+PASS: restore cwd
+PASS: open filesystem root directory
+PASS: RESOLVE_BENEATH opens root directory dot path
+PASS: Nix openat2 RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS file creation
+PASS: write restored NAR file
+PASS: RESOLVE_BENEATH rejects parent escape
+PASS: create fixture symlink
+PASS: tar opens a directory beneath its extraction root
+PASS: mkdirat uses the O_PATH directory
+PASS: a relative link and an internal parent traversal stay beneath dirfd
+PASS: create escaping symlink
+PASS: relative symlink cannot leave dirfd
+PASS: create absolute symlink
+PASS: absolute symlink is rejected beneath dirfd
+PASS: absolute paths and links are relative to the temporary root
+PASS: mount crossing fails even before following a link
+PASS: RESOLVE_NO_SYMLINKS rejects an intermediate symlink
+PASS: RESOLVE_NO_SYMLINKS rejects a final symlink
+PASS: O_EXCL rejects an existing link without following it
+NIX_OPENAT2_RESOLVE_FAILED: 2 failure(s)
+CMD_DONE1
+
+[before fd1]
+PASS: fchmod(O_PATH fd) -> -1 EBADF
+FAIL: /proc/self/fd/+3 must be absent (open=4 errno=9)
+FAIL: /proc/self/fd/03 must be absent (open=4 errno=9)
+PASS: proc fd chmod updates the original inode
+PASS: real /dev/fd/3 reopens and updates the unlinked inode
+FAIL: chroot child wait status=768
+FAIL: ordinary /dev/fd/3 changes only the named file
+CMD_DONE1
+
+[trial open1]
+PASS: create fixture root
+PASS: create fixture subdirectory
+PASS: open fixture root directory
+PASS: fork a second creator
+PASS: both O_CREAT callers open the named inode in all 12 rounds
+PASS: O_EXCL rejects the existing regular file
+PASS: place both cwd and dirfd on procfs
+PASS: NO_XDEV starts an absolute path at the process root
+PASS: NO_XDEV rejects leaving procfs through a relative parent
+PASS: restore cwd
+PASS: open filesystem root directory
+PASS: RESOLVE_BENEATH opens root directory dot path
+PASS: Nix openat2 RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS file creation
+PASS: write restored NAR file
+PASS: RESOLVE_BENEATH rejects parent escape
+PASS: create fixture symlink
+PASS: tar opens a directory beneath its extraction root
+PASS: mkdirat uses the O_PATH directory
+PASS: a relative link and an internal parent traversal stay beneath dirfd
+PASS: create escaping symlink
+PASS: relative symlink cannot leave dirfd
+PASS: create absolute symlink
+PASS: absolute symlink is rejected beneath dirfd
+PASS: absolute paths and links are relative to the temporary root
+PASS: mount crossing fails even before following a link
+PASS: RESOLVE_NO_SYMLINKS rejects an intermediate symlink
+PASS: RESOLVE_NO_SYMLINKS rejects a final symlink
+PASS: O_EXCL rejects an existing link without following it
+NIX_OPENAT2_RESOLVE_PASSED
+CMD_DONE0
+
+[trial fd1]
+PASS: fchmod(O_PATH fd) -> -1 EBADF
+PASS: /proc/self/fd/+3 -> ENOENT
+PASS: /proc/self/fd/03 -> ENOENT
+PASS: proc fd chmod updates the original inode
+PASS: real /dev/fd/3 reopens and updates the unlinked inode
+PASS: ordinary /dev/fd/3 changes only the named file
+CMD_DONE0
+
+[trial probe1]
+PASS mkdir("mnt",0700)==0
+PASS syscall(SYS_fchmodat2,fd,"",0711,AT_EMPTY_PATH)==0 && mode("mnt")==0711
+PASS symlink("mnt","link")==0
+PASS syscall(SYS_fchmodat2,AT_FDCWD,"link",0700,AT_SYMLINK_NOFOLLOW)==-1 && errno==EOPNOTSUPP
+EXTRA_ABI_FAILURES=0
+CMD_DONE0
+
+[trial tar]
+tar (GNU tar) 1.34
+rc=0
+750 outer
+700 outer/inner
+CMD_DONE0
