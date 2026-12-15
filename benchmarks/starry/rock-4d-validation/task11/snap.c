@@ -6,6 +6,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "jpeg_check.h"
 #include <libuvc/libuvc.h>
 
 static long long ms(void) {
@@ -79,7 +80,10 @@ int main(int argc, char **argv) {
             continue;
         }
         while (n>3 && (p[n-2]!=0xff || p[n-1]!=0xd9)) --n;
-        if (n<4) { printf("missing EOI sequence=%u bytes=%zu\n", f->sequence,f->data_bytes); continue; }
+        if (!valid_mjpeg(p, n, w, h)) {
+            fprintf(stderr, "invalid JPEG or dimensions, sequence=%u\n", f->sequence);
+            goto cleanup;
+        }
         long long now = ms();
         FILE *fp = fopen(path, "wbx");
         if (!fp) { perror(path); goto cleanup; }

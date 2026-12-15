@@ -1,27 +1,40 @@
 # ROCK 4D UVC 首帧对照
 
-USB 枚举成功不能保证相机已交付可解码的新图像。需要对同一只 UVC 摄像头保留板端首帧和 Linux 对照，排除重复帧或静态缓存。
+上层 USB 接口使用 [PR #8](https://github.com/MF-B/tgoskits/pull/8) 的时钟支持。这里验证 Suyin `1e45:8022` 在 640 × 480 下交付的实际画面。
 
-## 1. 验证结果
+## 采集与复核
 
-实测使用 RK3576 上的 ChenlongOS。以下记录采自当时的板端环境，离线程序只读取归档文件。
+板端与 Linux 对照工具共用 [JPEG 检查](jpeg_check.h)。先读取 JPEG 的实际尺寸，与请求值匹配后分配 RGB 缓冲区，完整解码所有扫描行。警告、损坏、截断或尺寸不符时返回失败，不写出该帧。
 
-### 1.1 实测记录
+在本目录执行以下命令。交叉编译依赖 aarch64-linux-gnu-gcc、仓库内的 ARM64 TurboJPEG 静态库、libusb1-sys 0.7.0 和 norm-uvc-src 0.3.0-nc 源码。可分别用 JPEG_DIR、US、UV 指定依赖目录。主机对照与回归测试需要 TurboJPEG 开发包、Pillow 和 NumPy。
 
-两张实板图像和一张 Linux 图像均为 640 × 480。换景前后 67.25% 的像素平均绝对差大于 20，同场景与 Linux 对照为 0.95%。本次记录仅覆盖该相机和分辨率。
+```sh
+bash build.sh arm64
+bash build.sh linux
+gcc -O2 -Wall -Wextra -Werror v4l2.c -o v4l2 -lturbojpeg
+python3 -B test_frames.py
+```
 
-### 1.2 离线复核
+将 snap-arm64 传到 ChenlongOS，赋予执行权限。相机接在 USB 3.0 组上层口，第一张拍桌面，第二张让白纸覆盖大半画面。保持第二个场景，用同一台相机在 Linux 采集第三张。请先核实 V4L2 节点。
 
-进入本目录执行 `python3 -B verify.py`，可核对[实测数据](verify.txt)。记录按 RGB 三通道平均绝对差大于 20 统计变化率。复核脚本检查三张图的摘要、分辨率、像素总数和比率。原始室内图像未公开，无法直接由摘要重算像素差。
+```sh
+# ChenlongOS
+./snap-arm64 1e45 8022 640 480 30 first.jpg
+./snap-arm64 1e45 8022 640 480 30 changed.jpg
+# Linux
+./v4l2 /dev/video0 linux1.jpg
+```
 
-## 2. 实板复现
+仅运行 `python3 -B verify.py` 可检查[归档](verify.txt)的结构、哈希唯一性、计数和比例。持有当时三张原图时按顺序传入本地路径。程序会重新计算每张图的字节数、SHA-256、解码尺寸、两组像素平均绝对差和变化比例，逐项与归档比对。新拍图像应另行归档，不能与旧图哈希混用。原始室内照片不上传。
 
-在启用 USB Host 的实板上用 libusb 与 UVC 采集工具保存 MJPEG 首帧。换景后再次采集，用 Linux V4L2 作对照，记录尺寸、摘要和像素差。改动范围限于复测工具与证据。
+```sh
+python3 -B verify.py --images first.jpg changed.jpg linux1.jpg
+```
 
-### 2.1 环境准备
+## 结果与反例
 
-本次复测依赖 Pnofd 的 [USB 时钟支持](https://github.com/MF-B/tgoskits/pull/8)。将 Suyin `1e45:8022` 接到 USB 3.0 组上层口。主机用 `bash build.sh arm64`，依赖 aarch64-linux-musl-gcc、libusb1-sys 0.7.0 和 norm-uvc-src 0.3.0-nc 的源码。可用 US、UV 指定两个 crate 根目录。
+原始两次板端开流至首帧分别为 74、46 ms。重新读取三张留存原图后，所有指标均与归档一致。按每像素 RGB 三通道平均绝对差大于 20 统计，换景变化率为 67.25%，与同场景 Linux 对照的变化率为 0.95%。本组要求换景超过 50%，同场景低于 5%。
 
-### 2.2 操作步骤
+2026-12-15 使用新工具在 ROCK 4D 上复测一次，序号 1，11548 字节，解码为 640 × 480，从开流到验证完成 89 ms。该次独立取帧不替换上面的三张原图。
 
-将 `snap-arm64` 传到板端并命名为 `snap`。执行 `./snap 1e45 8022 640 480 30 first.jpg`，换景后改用 `changed.jpg`。两次开流至首帧为 74 和 46 ms。Linux 主机对照使用 `gcc -O2 v4l2.c -o v4l2`，确认同一摄像头的设备节点后执行 `./v4l2 /dev/video0 linux1.jpg`。
+旧检查接受了只有起止标记的四字节输入、伪造结束标志的半张图片及 320 × 240 图片。回归测试覆盖有效 JPEG、仅有标记、损坏、两种截断、错误尺寸、重复换景图及归档哈希和差异值被改写。

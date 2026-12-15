@@ -5,8 +5,13 @@ UV=${UV:-$(echo "$HOME"/.cargo/registry/src/*/norm-uvc-src-0.3.0-nc)}
 US=${US:-$(echo "$HOME"/.cargo/registry/src/*/libusb1-sys-0.7.0)}
 arch=${1:-arm64}
 case "$arch" in
-  arm64) cc=aarch64-linux-musl-gcc; flags=(-static -idirafter /usr/aarch64-linux-gnu/include);;
-  linux) cc=gcc; flags=();;
+  arm64)
+    jpeg=${JPEG_DIR:-"$srcdir/../../orangepi-5-plus-uvc-rknn/rknn-yolov8-image/3rdparty/jpeg_turbo"}
+    cc=aarch64-linux-gnu-gcc
+    flags=(-static -I"$jpeg/include")
+    lib=("$jpeg/Linux/aarch64/libturbojpeg.a")
+    ;;
+  linux) cc=gcc; flags=(); lib=(-lturbojpeg);;
   *) echo "Use arm64 or linux"; exit 2;;
 esac
 work=$(mktemp -d)
@@ -32,6 +37,6 @@ cat >config.h <<'EOF'
 EOF
 common=("${flags[@]}" -std=gnu11 -Os -D_GNU_SOURCE -I. -I"$usb" -I"$uvc/include" -I"$uvc/include/libuvc" -pthread -ffunction-sections -fdata-sections)
 "$cc" "${common[@]}" -c "$usb"/{core,descriptor,hotplug,io,strerror,sync}.c "$usb"/os/{linux_netlink,linux_usbfs,events_posix,threads_posix}.c "$uvc"/src/{ctrl,ctrl-gen,device,diag,frame,init,stream,misc}.c
-"$cc" "${common[@]}" -Wall -Wextra -Werror -Wl,--gc-sections -o "$srcdir/snap-$arch" -s "$srcdir/snap.c" ./*.o -lm
+"$cc" "${common[@]}" -Wall -Wextra -Werror -Wl,--gc-sections -o "$srcdir/snap-$arch" -s "$srcdir/snap.c" ./*.o "${lib[@]}" -lm
 readelf -h "$srcdir/snap-$arch" | grep Machine
 sha256sum "$srcdir/snap-$arch"

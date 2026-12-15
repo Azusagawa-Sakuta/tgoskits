@@ -8,6 +8,7 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include "jpeg_check.h"
 
 static void fail(const char *s) { perror(s); exit(1); }
 #define CALL(x,v) do { if (ioctl(fd,x,&(v))<0) fail(#x); } while(0)
@@ -61,7 +62,11 @@ int main(int argc,char **argv) {
         size_t n=b.bytesused;
         printf("sequence=%u bytes=%zu error=%d\n",b.sequence,n,!!(b.flags & V4L2_BUF_FLAG_ERROR));
         while (n>3 && (data[n-2]!=255 || data[n-1]!=217)) --n;
-        if (n>=4 && data[0]==255 && data[1]==216 && !(b.flags & V4L2_BUF_FLAG_ERROR)) {
+        if (!(b.flags & V4L2_BUF_FLAG_ERROR)) {
+            if (!valid_mjpeg(data, n, 640, 480)) {
+                fprintf(stderr, "invalid JPEG or dimensions, sequence=%u\n", b.sequence);
+                break;
+            }
             FILE *f=fopen(argv[2],"wbx");
             if (!f) fail("open output");
             if (fwrite(data,1,n,f)!=n || fclose(f)) fail("write output");
