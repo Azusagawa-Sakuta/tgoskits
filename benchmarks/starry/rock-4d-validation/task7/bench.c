@@ -90,6 +90,12 @@ static void *close_gem(void *unused)
     char byte;
     if (read(trigger[0], &byte, 1) != 1)
         die("close trigger");
+    /* The trigger precedes ioctl entry. Give the submitter time to reach
+     * the start register. Only the independent device trace can establish
+     * that the last close actually fell inside the observed interval. */
+    U earliest = now() + 500000ULL;
+    while (now() < earliest)
+        atomic_signal_fence(memory_order_acq_rel);
     close_start = now();
     checked_close(victim);
     close_end = now();

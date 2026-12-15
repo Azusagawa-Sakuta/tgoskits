@@ -109,32 +109,58 @@ def inspect(root, tag, model, mask, target, mode="run", reference=None):
     return runs, frames, close
 
 
+def check_overlap(tag, first, second):
+    """Bound overlap after dispatch using independent status observations."""
+    lower = []
+    upper = []
+    for jobs in (first, second):
+        # Completion at the very first status poll provides only an upper
+        # bound. A positive lower bound must come from a pending observation.
+        lower.append([(a, b) for a, b, done in jobs if b])
+        upper.append([(a, done) for a, b, done in jobs])
+    observed = overlap(*lower)
+    possible = overlap(*upper)
+    print(f"{tag} confirmed_inflight_overlap_ms={observed / 1e6:.6f} "
+          f"dispatch_to_completion_overlap_ms={possible / 1e6:.6f}")
+    check(0 <= observed <= possible, f"{tag} inconsistent overlap bounds")
+    if tag == "same":
+        check(possible == 0, "same-core dispatches overlap")
+    else:
+        check(observed > 0, "no confirmed overlap between distinct cores")
+
+
 def hardware(root, expected, close):
     """Require independent start/completion observations for device conclusions."""
     windows = {tag: [] for tag in expected}
     with (root / "hardware.csv").open(encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            tag = row["tag"]
+        rows = csv.reader(f)
+        check(next(rows, None) == ["tag", "frame", "mask", "start_ns", "end_ns", "done_ns"],
+              "hardware capture header")
+        for row in rows:
+            check(len(row) == 6, "malformed hardware record")
+            tag = row[0]
             check(tag in expected, f"unexpected hardware tag {tag}")
-            windows[tag].append(tuple(int(row[k]) for k in ("frame", "mask", "start_ns", "end_ns")))
+            windows[tag].append(tuple(map(int, row[1:])))
     for tag, (mask, frames) in expected.items():
         jobs = windows[tag]
         offset = previous = 0
         for k, (start, end, n) in enumerate(frames):
-            for frame, core, a, b in jobs[offset:offset + n]:
-                check(frame == k and core == mask and max(start, previous) <= a < b <= end,
+            for frame, core, a, b, done in jobs[offset:offset + n]:
+                check(frame == k and core == mask and max(start, previous) <= a < done <= end
+                      and (b == 0 or a < b <= done),
                       f"{tag} invalid hardware window {k}")
-                previous = b
+                previous = done
             offset += n
         check(len(jobs) == offset, f"{tag} incomplete hardware capture")
-        windows[tag] = [(a, b) for _, _, a, b in jobs]
+        windows[tag] = [(a, b, done) for _, _, a, b, done in jobs]
+        instant = sum(b == 0 for a, b, done in windows[tag])
+        print(f"{tag} first_poll_complete={instant}/{len(jobs)}")
     for tag in ("same", "split"):
-        ns = overlap(windows[tag + "a"], windows[tag + "b"])
-        print(f"{tag} hardware_overlap_ms={ns / 1e6:.3f}")
-        check(ns == 0 if tag == "same" else ns > 0, f"{tag} unexpected core overlap")
-    _, left, right, _, sampled, _ = close
-    start, end = windows["busy"][0]
-    check(start <= left <= right < end, "last close missed hardware activity")
+        check_overlap(tag, windows[tag + "a"], windows[tag + "b"])
+    enter, left, right, leave, sampled, _ = close
+    start, end, done = windows["busy"][0]
+    check(enter <= start <= left <= right < end <= done <= leave,
+          "last close missed hardware activity")
     with (root / "reclaim.csv").open(encoding="utf-8") as f:
         row, = csv.DictReader(f)
     refs, freed, requests, size = (int(row[k]) for k in
