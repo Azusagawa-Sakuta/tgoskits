@@ -22,6 +22,8 @@ use crate::mmio::iomap;
 #[cfg(any(target_arch = "aarch64", test))]
 mod power;
 #[cfg(target_arch = "aarch64")]
+pub use power::GovernorWorker;
+#[cfg(target_arch = "aarch64")]
 mod rock4d;
 
 const NPU_CLOCK_NAME: &str = "clk_npu";
@@ -62,7 +64,7 @@ crate::model_register!(
 
 struct RknpuDevice {
     #[cfg(target_arch = "aarch64")]
-    power: Option<rock4d::Power>,
+    meter: Option<Arc<power::Meter>>,
     core: Rknpu,
     resets: Vec<ResetLine>,
     state: DeviceState,
@@ -89,8 +91,27 @@ impl RknpuDevice {
         self.state.ensure_operational()
     }
 
+    // Resolve AUTO once so the meter and hardware use the same core. The
+    // caller retains its original ABI mask when this operation returns.
+    #[cfg(target_arch = "aarch64")]
+    fn begin_execution(
+        &mut self,
+        args: &mut RknpuSubmit,
+    ) -> Result<Option<power::Execution>, Error> {
+        let Some(meter) = &self.meter else {
+            return Ok(None);
+        };
+        let mask = self
+            .core
+            .normalize_core_mask(args.core_mask)
+            .map_err(|_| Error::InvalidData)?;
+        let execution = meter.begin(mask)?;
+        args.core_mask = mask;
+        Ok(Some(execution))
+    }
+
     fn recover_timeout(&mut self) -> Result<(), Error> {
-        recover_after_timeout(&mut self.state, || {
+        let result = recover_after_timeout(&mut self.state, || {
             for reset in &self.resets {
                 reset.reset().map_err(|err| {
                     log::error!(
@@ -103,7 +124,14 @@ impl RknpuDevice {
             }
             self.core.restore_register_state();
             Ok(())
-        })
+        });
+        #[cfg(target_arch = "aarch64")]
+        if result.is_err()
+            && let Some(meter) = &self.meter
+        {
+            meter.quarantine();
+        }
+        result
     }
 
     fn destroy_gem(&mut self, handle: u32) -> Result<(), Error> {
@@ -203,11 +231,15 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
     }
     let npu = RknpuDevice {
         #[cfg(target_arch = "aarch64")]
-        power,
+        meter: power.as_ref().map(|control| Arc::clone(&control.meter)),
         core,
         resets,
         state: DeviceState::Operational,
     };
+    #[cfg(target_arch = "aarch64")]
+    if let Some(control) = power {
+        plat_dev.register(control);
+    }
     plat_dev.register(npu);
     info!("NPU registered successfully");
     Ok(())
@@ -321,18 +353,12 @@ pub fn submit(args: &mut RknpuSubmit, tasks: &mut [RknpuTask]) -> Result<(), Err
     if !npu.core.user_submit_supported() {
         return Err(Error::NotSupported);
     }
-    #[cfg(target_arch = "aarch64")]
-    if npu.power.as_ref().is_some_and(|power| !power.healthy()) {
-        return Err(Error::Quarantined);
-    }
     let mut clock = axklib::time::monotonic_nanos;
+    let original = args.core_mask;
     #[cfg(target_arch = "aarch64")]
-    let start = clock();
+    let _execution = npu.begin_execution(args)?;
     let result = npu.core.submit_ioctrl(args, tasks, &mut clock);
-    #[cfg(target_arch = "aarch64")]
-    if let Some(power) = &mut npu.power {
-        power.account(clock().saturating_sub(start));
-    }
+    args.core_mask = original;
     match result {
         Ok(()) => Ok(()),
         Err(rockchip_npu::RknpuError::Timeout) => {
@@ -355,20 +381,14 @@ pub unsafe fn submit_rawio(args: &mut RknpuSubmit, tasks: &mut [RknpuTask]) -> R
         .try_lock()
         .map_err(|_| Error::Busy)?;
     npu.ensure_available()?;
-    #[cfg(target_arch = "aarch64")]
-    if npu.power.as_ref().is_some_and(|power| !power.healthy()) {
-        return Err(Error::Quarantined);
-    }
     let mut clock = axklib::time::monotonic_nanos;
+    let original = args.core_mask;
     #[cfg(target_arch = "aarch64")]
-    let start = clock();
+    let _execution = npu.begin_execution(args)?;
     // SAFETY: authorization and buffer lifetime are the caller's documented
     // contract; this lock serializes the entire submission and recovery.
     let result = unsafe { npu.core.submit_rawio(args, tasks, &mut clock) };
-    #[cfg(target_arch = "aarch64")]
-    if let Some(power) = &mut npu.power {
-        power.account(clock().saturating_sub(start));
-    }
+    args.core_mask = original;
     match result {
         Ok(()) => Ok(()),
         Err(rockchip_npu::RknpuError::Timeout) => {
@@ -454,57 +474,61 @@ pub fn mem_map_offset(handle: u32) -> Result<u64, Error> {
     })
 }
 
-/// Execute a parameterless RKNPU action.
+/// Execute an ACTION request. Direct voltage writes bypass paired OPP checks
+/// and are not supported. Frequency changes require a governor worker.
 pub fn action(flags: RknpuAction) -> Result<u32, Error> {
-    action_with_value(flags, 0)
-}
-
-/// Dispatch an ACTION request. The caller must authorize changes to the
-/// shared power policy. A qualified RK3576 accepts only paired OPP rates.
-pub fn action_with_value(flags: RknpuAction, value: u32) -> Result<u32, Error> {
-    #[cfg(not(target_arch = "aarch64"))]
-    let _ = value;
-    with_device(|device| {
-        #[cfg(target_arch = "aarch64")]
-        if let Some(power) = &mut device.power {
-            match flags {
-                RknpuAction::GetFreq => return power.read().map(|p| p.hz),
-                RknpuAction::GetVolt => return power.read().map(|p| p.uv),
-                RknpuAction::SetFreq => return power.request(value),
-                RknpuAction::SetVolt => return Err(Error::NotSupported),
-                _ => {}
-            }
-        }
-        if flags == RknpuAction::SetFreq {
-            return Err(Error::NotSupported);
-        }
-        device.core.action(flags).map_err(|_| Error::InvalidData)
-    })
-}
-
-/// Sample a qualified NPU in task context, serialized with GEM and submit.
-/// A successful frequency request arms the governor.
-pub fn poll_power() -> Result<(), Error> {
+    if matches!(flags, RknpuAction::SetFreq | RknpuAction::SetVolt) {
+        return Err(Error::NotSupported);
+    }
     #[cfg(target_arch = "aarch64")]
-    return with_device(|device| device.power.as_mut().ok_or(Error::NotSupported)?.poll());
-    #[cfg(not(target_arch = "aarch64"))]
-    Err(Error::NotSupported)
+    if matches!(flags, RknpuAction::GetFreq | RknpuAction::GetVolt)
+        && let Some(control) = rdrive::get_one::<rock4d::Power>()
+    {
+        let point = control.lock().map_err(|_| Error::NotFound)?.read()?;
+        return Ok(if flags == RknpuAction::GetFreq {
+            point.hz
+        } else {
+            point.uv
+        });
+    }
+    with_npu(|npu| npu.action(flags).map_err(|_| Error::InvalidData))
+}
+
+/// Enable or reconfigure paired voltage and frequency scaling in task context.
+/// The authorized caller must start an asynchronous worker that owns the token
+/// until it exits. A failed spawn must not leave a runnable task.
+#[cfg(target_arch = "aarch64")]
+pub fn request_power(
+    hz: u32,
+    spawn: impl FnOnce(GovernorWorker) -> Result<(), Error>,
+) -> Result<u32, Error> {
+    rdrive::get_one::<rock4d::Power>()
+        .ok_or(Error::NotSupported)?
+        .lock()
+        .map_err(|_| Error::NotFound)?
+        .request(hz, spawn)
+}
+
+/// Sample in task context. Stop and drop the worker token on any error.
+#[cfg(target_arch = "aarch64")]
+pub fn poll_power(worker: &GovernorWorker) -> Result<(), Error> {
+    rdrive::get_one::<rock4d::Power>()
+        .ok_or(Error::NotFound)?
+        .lock()
+        .map_err(|_| Error::NotFound)?
+        .poll(worker)
 }
 
 fn with_npu<F, R>(f: F) -> Result<R, Error>
 where
     F: FnOnce(&mut Rknpu) -> Result<R, Error>,
 {
-    with_device(|device| f(&mut device.core))
-}
-
-fn with_device<R>(f: impl FnOnce(&mut RknpuDevice) -> Result<R, Error>) -> Result<R, Error> {
     let mut npu = rdrive::get_one::<RknpuDevice>()
         .ok_or(Error::NotFound)?
         .try_lock()
         .map_err(|_| Error::Busy)?;
     npu.ensure_available()?;
-    f(&mut npu)
+    f(&mut npu.core)
 }
 
 #[cfg(test)]

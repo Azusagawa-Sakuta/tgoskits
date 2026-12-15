@@ -14,7 +14,7 @@ use rdrive::probe::{
 
 use super::{
     Error, NPU_SUPPLY,
-    power::{ACTIVE, Hardware, IDLE, Load, Point, transition},
+    power::{ACTIVE, Governor, Hardware, IDLE, Point},
 };
 use crate::soc::rockchip::polled_i2c::Rk3xI2c;
 
@@ -166,17 +166,14 @@ fn prepare_working_point(
         && supports_pair(table, rail, calibration)
     {
         info!("rknpu qualified OPPs 700 MHz/775 mV and 800 MHz/800 mV");
-        Some(Power {
-            hw: Board {
+        Some(Governor::new(
+            Board {
                 clock: clock.clone(),
                 i2c,
                 grf,
             },
-            point: ACTIVE,
-            load: Load::default(),
-            last_ns: None,
-            failed: false,
-        })
+            axklib::time::monotonic_nanos,
+        ))
     } else {
         None
     };
@@ -420,17 +417,17 @@ const RK806_BUCK2_CONTROL: u8 = 0x64;
 const STEP_UV: u32 = 6_250;
 const BASE_UV: u32 = 500_000;
 
-/// The same device guard protects both NPU cores and this dedicated I2C1
-/// controller. Never reconfigure the bus or acquire pinctrl while running.
-pub(super) struct Power {
-    hw: Board,
-    point: Point,
-    load: Load,
-    last_ns: Option<u64>,
-    failed: bool,
+// This control endpoint owns the shared RK806 rail and I2C1. The NPU
+// submission endpoint shares only the short-lived per-core load meter.
+pub(super) type Power = Governor<Board>;
+
+impl rdrive::DriverGeneric for Power {
+    fn name(&self) -> &str {
+        "rock4d-npu-power"
+    }
 }
 
-struct Board {
+pub(super) struct Board {
     clock: ClockLine,
     i2c: Rk3xI2c,
     grf: MmioRaw,
@@ -482,72 +479,6 @@ impl Hardware for Board {
         self.clock
             .set_rate(u64::from(hz))
             .map_err(|_| Error::InvalidData)
-    }
-}
-
-impl Power {
-    pub(super) fn account(&mut self, duration: u64) {
-        if self.last_ns.is_some() {
-            self.load.account(duration);
-        }
-    }
-
-    pub(super) fn healthy(&self) -> bool {
-        !self.failed
-    }
-
-    fn switch(&mut self, hz: u32) -> Result<(), Error> {
-        Point::for_rate(hz)?;
-        if self.failed {
-            return Err(Error::Quarantined);
-        }
-        match transition(&mut self.hw, hz) {
-            Ok(point) => {
-                self.point = point;
-                Ok(())
-            }
-            Err(err) => {
-                self.last_ns = None;
-                self.failed = true;
-                warn!("rknpu opp verification failed: {err:?}; submissions suspended");
-                Err(err)
-            }
-        }
-    }
-
-    pub(super) fn request(&mut self, hz: u32) -> Result<u32, Error> {
-        self.switch(hz)?;
-        self.load = Load::default();
-        self.last_ns = Some(axklib::time::monotonic_nanos());
-        info!("rknpu governor enabled hz={hz} uv={}", self.point.uv);
-        Ok(hz)
-    }
-
-    pub(super) fn read(&mut self) -> Result<Point, Error> {
-        self.hw.read()
-    }
-
-    pub(super) fn poll(&mut self) -> Result<(), Error> {
-        let Some(previous) = self.last_ns else {
-            return Ok(());
-        };
-        let now = axklib::time::monotonic_nanos();
-        let elapsed = now.saturating_sub(previous);
-        if elapsed < 100_000_000 {
-            return Ok(());
-        }
-        self.last_ns = Some(now);
-        let busy = self.load.busy_ns;
-        if let Some(point) = self.load.sample(elapsed)
-            && point != self.point
-        {
-            info!(
-                "rknpu load t_ns={now} busy_ns={busy} window_ns={elapsed} target_hz={}",
-                point.hz
-            );
-            self.switch(point.hz)?;
-        }
-        Ok(())
     }
 }
 
