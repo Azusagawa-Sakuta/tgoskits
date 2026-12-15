@@ -40,14 +40,21 @@ def packet(seq, direction, size):
 
 
 def send_packets(sock, profile):
-    start = time.monotonic()
+    start = time.perf_counter()
     tx = 0
     for seq in range(profile.count):
         data = packet(seq, 17, profile.size)
-        wait = start + seq * profile.interval_us / 1_000_000 - time.monotonic()
+        due = start + seq * profile.interval_us / 1_000_000
+        wait = due - time.perf_counter()
         if wait > 0:
-            time.sleep(wait)
-        if profile.timed and time.monotonic() >= start + STREAM_SECONDS:
+            if profile.timed:
+                # Windows sleep can overshoot a 192 us period by several ms.
+                # Pace against the original clock without extending the test.
+                while time.perf_counter() < due:
+                    pass
+            else:
+                time.sleep(wait)
+        if profile.timed and time.perf_counter() >= start + STREAM_SECONDS:
             break
         if sock.send(data) != profile.size:
             raise OSError("short UDP send")
@@ -59,9 +66,9 @@ def receive_packets(sock, profile):
     seen = bytearray(profile.count)
     rx = dup = bad = late = 0
     start = None
-    deadline = time.monotonic() + FIRST_WAIT
+    deadline = time.perf_counter() + FIRST_WAIT
     while True:
-        remaining = deadline - time.monotonic()
+        remaining = deadline - time.perf_counter()
         if remaining <= 0:
             break
         sock.settimeout(remaining)
@@ -69,7 +76,7 @@ def receive_packets(sock, profile):
             buf = sock.recv(65535)
         except socket.timeout:
             break
-        now = time.monotonic()
+        now = time.perf_counter()
         if now >= deadline:
             break
         if start is None:
