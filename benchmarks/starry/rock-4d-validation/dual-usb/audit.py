@@ -6,8 +6,29 @@ import re
 from verify import check
 
 
+def parse_frames(frames):
+    lines = frames.splitlines()
+    track = bool(lines and lines[0] == "TRACK_REJECTS 1")
+    samples = []
+    rejected = missing = prev = prev_time = 0
+    for line in (lines[1:-1] if track else lines):
+        bad = line.startswith("REJECT ")
+        check(not bad or track, "unexpected rejection")
+        seq, at, value = map(int, line.split()[1:] if bad else line.split())
+        check(seq > prev and at > prev_time and value > 0, "invalid observation")
+        missing += seq - prev - 1
+        prev, prev_time = seq, at
+        if bad:
+            rejected += 1
+        else:
+            samples.append((seq, at, value))
+    if track:
+        check(lines[-1] == f"REJECTED {rejected}", "wrong rejection count")
+    return samples, rejected, missing
+
+
 def audit(log, frames):
-    samples = [tuple(map(int, line.split())) for line in frames.splitlines()]
+    samples, _, _ = parse_frames(frames)
     last_seq = last_ms = 0
     times = []
     for seq, at, rgb in samples:
@@ -49,6 +70,7 @@ def audit(log, frames):
             enum, new = event("ENUM", i)
             check(old == addr and new != old, "unexpected or stale ESP address")
             check(removed - unplug <= 20000 and enum - insert <= 20000, "enumeration timeout")
+            check(insert - removed >= 1000, "ESP absence shorter than one second")
             check(any(removed < t < insert for t in times), "no frame while ESP absent")
             addr = new
         query, device = event("QUERY", i)
@@ -87,7 +109,10 @@ if __name__ == "__main__":
     parser.add_argument("frames", type=Path)
     args = parser.parse_args()
     try:
-        count, gap = audit(args.events.read_text(), args.frames.read_text())
+        text = args.frames.read_text()
+        count, gap = audit(args.events.read_text(), text)
+        _, dropped, skipped = parse_frames(text)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    print(f"PASS frames={count} max_gap_ms={gap} reattachments=3 stationary_replies=4")
+    print(f"PASS frames={count} max_gap_ms={gap} reattachments=3 stationary_replies=4 "
+          f"decode_rejects={dropped} sequence_gaps={skipped}")

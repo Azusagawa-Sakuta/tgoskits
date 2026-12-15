@@ -179,7 +179,7 @@ impl HostRefreshState {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(axtest)))]
 mod tests {
     use super::{HostRefreshState, take_device_number};
 

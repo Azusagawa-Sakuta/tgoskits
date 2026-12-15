@@ -26,6 +26,23 @@ def capture():
 
 
 class TestConcurrent(unittest.TestCase):
+    def test_report_rejects_without_counting_them_as_frames(self):
+        events = "\n".join(capture())
+        frames = [f"{i} {i*50} 123456" for i in range(1, 241)]
+        frames[49] = "REJECT 50 2500 21744"
+        raw = "\n".join(["TRACK_REJECTS 1"] + frames + ["REJECTED 1"])
+        one_less = events.replace("DUAL_DONE 240", "DUAL_DONE 239")
+        self.assertEqual(audit(one_less, raw), (239, 100))
+        with self.assertRaises(ValueError):
+            audit(events, raw)
+        with self.assertRaises(ValueError):
+            audit(one_less, raw.replace("REJECTED 1", "REJECTED 0"))
+        for i in range(50, 73):
+            frames[i-1] = f"REJECT {i} {i*50} 16000"
+        raw = "\n".join(["TRACK_REJECTS 1"] + frames + ["REJECTED 23"])
+        with self.assertRaisesRegex(ValueError, "gap"):
+            audit(events.replace("DUAL_DONE 240", "DUAL_DONE 217"), raw)
+
     def test_stream_must_cover_three_reconnects_and_stationary_replies(self):
         events = "\n".join(capture())
         frames = [f"{i} {i*50} 123456" for i in range(1, 241)]
@@ -38,3 +55,11 @@ class TestConcurrent(unittest.TestCase):
                 audit(events.replace(old, new), raw)
         with self.assertRaisesRegex(ValueError, "gap"):
             audit(events, "\n".join(frames[:50] + frames[71:]))
+
+    def test_short_disconnect_or_missing_tail_is_not_a_completed_run(self):
+        events = "\n".join(capture())
+        frames = [f"{i} {i*50} 123456" for i in range(1, 241)]
+        with self.assertRaisesRegex(ValueError, "absence shorter"):
+            audit(events.replace("INSERT 1 3500", "INSERT 1 3499"), "\n".join(frames))
+        with self.assertRaisesRegex(ValueError, "before final status"):
+            audit(events.replace("DUAL_DONE 240", "DUAL_DONE 211"), "\n".join(frames[:211]))
