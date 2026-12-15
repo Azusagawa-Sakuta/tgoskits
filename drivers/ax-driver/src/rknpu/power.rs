@@ -36,7 +36,8 @@ pub(super) trait Hardware {
     fn set_rate(&mut self, hz: u32) -> Result<(), Error>;
 }
 
-fn verify(hw: &mut impl Hardware, expected: Point) -> Result<(), Error> {
+fn verify(hw: &mut impl Hardware, expected: Point, meter: &Meter) -> Result<(), Error> {
+    meter.check_online()?;
     let actual = hw.read()?;
     log::info!("rknpu opp readback hz={} uv={}", actual.hz, actual.uv);
     if actual == expected {
@@ -48,8 +49,9 @@ fn verify(hw: &mut impl Hardware, expected: Point) -> Result<(), Error> {
 
 /// Never advance past an unconfirmed write. Both intermediate states
 /// keep the slower clock on the higher voltage.
-pub(super) fn transition(hw: &mut impl Hardware, hz: u32) -> Result<Point, Error> {
+fn transition(hw: &mut impl Hardware, hz: u32, meter: &Meter) -> Result<Point, Error> {
     let target = Point::for_rate(hz)?;
+    meter.check_online()?;
     let current = hw.read()?;
     let safe = Point {
         hz: IDLE.hz,
@@ -64,19 +66,21 @@ pub(super) fn transition(hw: &mut impl Hardware, hz: u32) -> Result<Point, Error
         if current != Point::for_rate(current.hz)? {
             return Err(Error::InvalidData);
         }
+        meter.check_online()?;
         if target == ACTIVE {
             hw.set_voltage(target.uv)?;
         } else {
             hw.set_rate(target.hz)?;
         }
-        verify(hw, safe)?;
+        verify(hw, safe, meter)?;
     }
+    meter.check_online()?;
     if target == ACTIVE {
         hw.set_rate(target.hz)?;
     } else {
         hw.set_voltage(target.uv)?;
     }
-    verify(hw, target)?;
+    verify(hw, target, meter)?;
     Ok(target)
 }
 
@@ -125,6 +129,15 @@ impl Drop for Execution {
 }
 
 impl Meter {
+    // Admit one operation at a time. Quarantine cannot cancel in-flight I/O
+    // and never waits for a clock or regulator transaction to complete.
+    fn check_online(&self) -> Result<(), Error> {
+        if self.activity.lock().quarantined {
+            return Err(Error::Quarantined);
+        }
+        Ok(())
+    }
+
     pub(super) fn begin(self: &Arc<Self>, mask: u32) -> Result<Execution, Error> {
         let mut activity = self.activity.lock();
         if activity.quarantined {
@@ -181,21 +194,31 @@ impl<H: Hardware> Governor<H> {
         self.hw.read()
     }
 
-    fn switch(&mut self, target: Point) -> Result<(), Error> {
-        if self.meter.activity.lock().quarantined {
+    fn switch(&mut self, target: Point, new_worker: bool) -> Result<(), Error> {
+        let result = transition(&mut self.hw, target.hz, &self.meter);
+        // Commit under the same short lock as quarantine, after all I/O.
+        let mut activity = self.meter.activity.lock();
+        if activity.quarantined {
             self.worker = Weak::new();
             return Err(Error::Quarantined);
         }
-        match transition(&mut self.hw, target.hz) {
+        match result {
             Ok(point) => {
                 self.point = point;
-                self.meter.activity.lock().suspended = false;
+                activity.suspended = false;
+                // Repeated SetFreq calls must not starve an active window.
+                if new_worker {
+                    self.previous_ns = (self.meter.clock)();
+                    activity.advance(self.previous_ns);
+                    activity.busy_ns = [0; 2];
+                    self.quiet = 0;
+                }
                 Ok(())
             }
             Err(error) => {
                 // Leave the last confirmed safe ordering intact. Do not issue
                 // another write blindly or admit work until a validated request.
-                self.meter.activity.lock().suspended = true;
+                activity.suspended = true;
                 self.worker = Weak::new();
                 Err(error)
             }
@@ -208,13 +231,12 @@ impl<H: Hardware> Governor<H> {
         spawn: impl FnOnce(GovernorWorker) -> Result<(), Error>,
     ) -> Result<u32, Error> {
         let target = Point::for_rate(hz)?;
-        if self.meter.activity.lock().quarantined {
-            return Err(Error::Quarantined);
-        }
+        self.meter.check_online()?;
         // The controller is exclusively borrowed until commit. A new task
         // cannot sample an incomplete policy. Allocation/publication failure
         // precedes the first hardware write and cannot change the old window.
-        if self.worker.strong_count() == 0 {
+        let new_worker = self.worker.strong_count() == 0;
+        if new_worker {
             let token = Arc::new(());
             let registration = Arc::downgrade(&token);
             spawn(GovernorWorker(token))?;
@@ -223,12 +245,7 @@ impl<H: Hardware> Governor<H> {
             }
             self.worker = registration;
         }
-        self.switch(target)?;
-        let mut activity = self.meter.activity.lock();
-        self.previous_ns = (self.meter.clock)();
-        activity.advance(self.previous_ns);
-        activity.busy_ns = [0; 2];
-        self.quiet = 0;
+        self.switch(target, new_worker)?;
         Ok(hz)
     }
 
@@ -269,7 +286,7 @@ impl<H: Hardware> Governor<H> {
                 "rknpu load t_ns={now} core_busy_ns={busy:?} window_ns={elapsed} target_hz={}",
                 point.hz
             );
-            self.switch(point)?;
+            self.switch(point, false)?;
         }
         Ok(())
     }
@@ -281,38 +298,57 @@ mod tests {
 
     use super::*;
 
+    enum Fault {
+        SecondWrite,
+        FinalRead,
+        QuarantineOnReadback(usize, Arc<Meter>),
+    }
+
     struct Sequence {
         at: Point,
         writes: Vec<Point>,
         stale: bool,
+        fault: Option<Fault>,
+    }
+
+    impl Sequence {
+        fn write(&mut self, next: Point) -> Result<(), Error> {
+            self.writes.push(next);
+            if self.writes.len() == 2 && matches!(self.fault, Some(Fault::SecondWrite)) {
+                return Err(Error::InvalidData);
+            }
+            if !self.stale {
+                self.at = next;
+            }
+            Ok(())
+        }
     }
 
     impl Hardware for Sequence {
         fn read(&mut self) -> Result<Point, Error> {
+            if self.writes.len() == 2 && matches!(self.fault, Some(Fault::FinalRead)) {
+                return Err(Error::InvalidData);
+            }
+            if let Some(Fault::QuarantineOnReadback(n, meter)) = &self.fault
+                && self.writes.len() == *n
+            {
+                meter.quarantine();
+            }
             Ok(self.at)
         }
 
         fn set_voltage(&mut self, uv: u32) -> Result<(), Error> {
-            let next = Point { uv, ..self.at };
-            self.writes.push(next);
-            if !self.stale {
-                self.at = next;
-            }
-            Ok(())
+            self.write(Point { uv, ..self.at })
         }
 
         fn set_rate(&mut self, hz: u32) -> Result<(), Error> {
-            let next = Point { hz, ..self.at };
-            self.writes.push(next);
-            if !self.stale {
-                self.at = next;
-            }
-            Ok(())
+            self.write(Point { hz, ..self.at })
         }
     }
 
     #[test]
     fn both_directions_require_confirmed_headroom_before_the_second_write() {
+        let meter = governor().meter;
         let mid = Point {
             hz: IDLE.hz,
             uv: ACTIVE.uv,
@@ -322,19 +358,26 @@ mod tests {
                 at: from,
                 writes: Vec::new(),
                 stale: false,
+                fault: None,
             };
-            assert_eq!(transition(&mut seq, 750_000_000), Err(Error::InvalidData));
+            assert_eq!(
+                transition(&mut seq, 750_000_000, &meter),
+                Err(Error::InvalidData)
+            );
             assert!(seq.writes.is_empty());
-            assert_eq!(transition(&mut seq, to.hz), Ok(to));
+            assert_eq!(transition(&mut seq, to.hz, &meter), Ok(to));
             assert_eq!(seq.writes, [mid, to]);
             seq.stale = true;
             seq.writes.clear();
-            assert_eq!(transition(&mut seq, from.hz), Err(Error::InvalidData));
+            assert_eq!(
+                transition(&mut seq, from.hz, &meter),
+                Err(Error::InvalidData)
+            );
             assert_eq!(seq.writes, [mid]);
             seq.at = mid;
             seq.stale = false;
             seq.writes.clear();
-            assert_eq!(transition(&mut seq, from.hz), Ok(from));
+            assert_eq!(transition(&mut seq, from.hz, &meter), Ok(from));
             assert_eq!(seq.writes, [from]);
         }
     }
@@ -356,6 +399,7 @@ mod tests {
                 at: ACTIVE,
                 writes: Vec::new(),
                 stale: false,
+                fault: None,
             },
             clock,
         )
@@ -406,6 +450,81 @@ mod tests {
             NOW.set(window * WINDOW_NS);
             control.poll(&worker).unwrap();
             assert_eq!(control.read(), Ok(if window == 13 { IDLE } else { ACTIVE }));
+        }
+    }
+
+    #[test]
+    fn repeated_requests_preserve_busy_time_and_the_sample_deadline() {
+        let mut control = governor();
+        let worker = start(&mut control, IDLE);
+        let _running = control.meter.begin(2).unwrap();
+        for tick in 1..=6 {
+            NOW.set(tick * WINDOW_NS / 2);
+            control
+                .request(IDLE.hz, |_| panic!("duplicate worker"))
+                .unwrap();
+            if tick % 2 == 0 {
+                control.poll(&worker).unwrap();
+                assert_eq!(control.previous_ns, clock());
+                assert_eq!(control.read(), Ok(ACTIVE));
+            }
+        }
+    }
+
+    #[test]
+    fn quarantine_during_either_readback_stops_the_transition_and_retires_the_worker() {
+        for (from, to) in [(IDLE, ACTIVE), (ACTIVE, IDLE)] {
+            for n in [1, 2] {
+                let mut control = governor();
+                let old = start(&mut control, from);
+                control.hw.writes.clear();
+                control.hw.fault = Some(Fault::QuarantineOnReadback(n, Arc::clone(&control.meter)));
+                assert_eq!(
+                    control.request(to.hz, |_| panic!("duplicate worker")),
+                    Err(Error::Quarantined)
+                );
+                assert_eq!(control.hw.writes.len(), n);
+                assert_eq!(control.point, from);
+                assert_eq!(control.poll(&old), Err(Error::NotFound));
+                assert!(matches!(control.meter.begin(1), Err(Error::Quarantined)));
+            }
+        }
+    }
+
+    #[test]
+    fn failed_second_write_or_final_read_requires_a_fresh_verified_restart() {
+        let mid = Point {
+            hz: IDLE.hz,
+            uv: ACTIVE.uv,
+        };
+        for (from, to) in [(IDLE, ACTIVE), (ACTIVE, IDLE)] {
+            for (failure, actual) in [(Fault::SecondWrite, mid), (Fault::FinalRead, to)] {
+                let mut control = governor();
+                let old = start(&mut control, from);
+                control.hw.writes.clear();
+                control.hw.fault = Some(failure);
+                assert_eq!(
+                    control.request(to.hz, |_| panic!("duplicate worker")),
+                    Err(Error::InvalidData)
+                );
+                assert_eq!(control.hw.writes, [mid, to]);
+                assert_eq!(control.hw.at, actual);
+                assert_eq!(control.point, from);
+                assert!(matches!(control.meter.begin(1), Err(Error::InvalidData)));
+                assert_eq!(control.poll(&old), Err(Error::NotFound));
+
+                control.hw.fault = None;
+                control.hw.writes.clear();
+                let worker = start(&mut control, to);
+                if actual == mid {
+                    assert_eq!(control.hw.writes, [to]);
+                } else {
+                    assert!(control.hw.writes.is_empty());
+                }
+                assert_eq!(control.read(), Ok(to));
+                drop(control.meter.begin(3).unwrap());
+                control.poll(&worker).unwrap();
+            }
         }
     }
 
