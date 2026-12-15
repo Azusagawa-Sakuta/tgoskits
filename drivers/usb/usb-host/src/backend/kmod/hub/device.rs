@@ -16,7 +16,7 @@ use usb_if::{
     transfer::{Recipient, Request, RequestType},
 };
 
-use super::{HubOp, PortEvent};
+use super::{HubOp, PortEvent, PortState, port::PortAction};
 use crate::{
     Device, InterfaceSession,
     backend::kmod::hub::{HubInfo, PortChangeInfo},
@@ -89,6 +89,10 @@ impl HubOp for HubDevice {
 
     fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>, USBError>> {
         self.changed_ports().boxed()
+    }
+
+    fn port_addressed(&mut self, port_id: u8) {
+        self.data.ports[usize::from(port_id - 1)].state.addressed();
     }
 
     fn disconnect(&mut self) -> BoxFuture<'_, Result<(), USBError>> {
@@ -177,28 +181,23 @@ impl HubDevice {
                     .await?;
             }
 
-            if !status.connected && self.data.ports[port_idx as usize].state == PortState::Probed {
-                self.data.ports[port_idx as usize].state = PortState::Uninit;
-                changed_ports.push(PortEvent::Disconnected { port_id });
-                continue;
-            }
-
-            if status.connected && self.data.ports[port_idx as usize].state == PortState::Uninit {
-                info!(
-                    "Port {} connection changed: connected={}, enabled={}",
-                    port_id, status.connected, status.enabled
-                );
-
-                // 执行端口验证流程（参考 xHCI Root Hub）
-                let validation_result = self.handle_port_connection(port_id, &status).await?;
-
-                self.data.ports[port_idx as usize].state = PortState::Probed;
-
-                // Each reset leaves its device at USB address zero. Return to
-                // Core to assign an address before resetting another port.
-                // The next pass also acknowledges any new port changes.
-                changed_ports.push(PortEvent::Connected(validation_result));
-                break;
+            let port = &mut self.data.ports[usize::from(port_idx)];
+            match port
+                .state
+                .observe(status.connected, change.connection_changed)
+            {
+                PortAction::Disconnect => {
+                    // Deliver the removal before another port can fail or reset.
+                    changed_ports.push(PortEvent::Disconnected { port_id });
+                    break;
+                }
+                PortAction::Enumerate => {
+                    // Address zero must remain exclusive until Core commits this child.
+                    let candidate = self.handle_port_connection(port_id, &status).await?;
+                    changed_ports.push(PortEvent::Connected(candidate));
+                    break;
+                }
+                PortAction::None => {}
             }
 
             if change.enabled_changed {
@@ -469,7 +468,8 @@ impl HubDevice {
     ) -> Result<(PortStatus, PortStatusChange), USBError> {
         let mut buffer = vec![0u8; 4]; // wPortStatus (2字节) + wPortChange (2字节)
 
-        self.data
+        let n = self
+            .data
             .dev
             .ctrl_ep_mut()
             .control_in(
@@ -484,6 +484,9 @@ impl HubDevice {
             )
             .await?;
 
+        if n != buffer.len() {
+            return Err(USBError::InterfaceBroken);
+        }
         // 解析端口状态和变化
         let status_raw = u16::from_le_bytes([buffer[0], buffer[1]]);
         let change_raw = u16::from_le_bytes([buffer[2], buffer[3]]);
@@ -816,14 +819,6 @@ impl Port {
             state: PortState::Uninit,
         }
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PortState {
-    #[default]
-    Uninit,
-    Reseted,
-    Probed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

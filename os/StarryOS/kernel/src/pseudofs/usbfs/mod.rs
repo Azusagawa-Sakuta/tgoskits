@@ -104,6 +104,11 @@ pub(crate) fn new_usbfs() -> StarryResult<Option<Filesystem>> {
         .spawn(move || manager::usbfs_refresh_task(refresh_manager.clone()))
         .expect("failed to spawn kernel thread");
 
+    let hub_manager = manager.clone();
+    crate::task::kernel_thread_builder("usbfs-hubs".to_owned())
+        .spawn(move || manager::hub_poll_task(hub_manager.clone()))
+        .expect("failed to spawn hub poll thread");
+
     Ok(Some(create_filesystem(manager)))
 }
 

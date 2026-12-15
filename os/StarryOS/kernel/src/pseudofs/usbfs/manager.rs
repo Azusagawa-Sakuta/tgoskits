@@ -4,6 +4,7 @@ use core::{
     future::poll_fn,
     sync::atomic::{AtomicU64, Ordering},
     task::{Context, Poll},
+    time::Duration,
 };
 
 use ax_std::os::arceos::task::sync::WaitQueue;
@@ -65,6 +66,8 @@ struct UsbFsState {
     hosts: Vec<UsbHostState>,
     devices: BTreeMap<UsbStableId, UsbDeviceRecord>,
     refresh_cursor: HostRefreshCursor,
+    // A failed hardware teardown must not free still-owned DMA buffers.
+    quarantined: Vec<Arc<LiveDeviceState>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -90,6 +93,12 @@ struct LiveInterfaceSession {
     owner: u64,
     driver_name: Option<&'static str>,
     session: InterfaceSession,
+}
+
+impl UsbDeviceRecord {
+    fn is_external_hub(&self) -> bool {
+        self.present && !self.synthetic && !self.openable
+    }
 }
 
 fn check_control_access(
@@ -278,6 +287,7 @@ pub(super) struct UsbFsManager {
     open_lock: Mutex<()>,
     usb_activity: UsbActivity,
     irq_notify: IrqNotify,
+    hub_ready: WaitQueue,
     next_connect_generation: AtomicU64,
 }
 
@@ -494,10 +504,12 @@ impl UsbFsManager {
                 hosts,
                 devices,
                 refresh_cursor: HostRefreshCursor::default(),
+                quarantined: Vec::new(),
             }),
             open_lock: Mutex::new(()),
             usb_activity: UsbActivity::new(),
             irq_notify: IrqNotify::new(),
+            hub_ready: WaitQueue::new(),
             next_connect_generation: AtomicU64::new(1),
         }
     }
@@ -548,19 +560,13 @@ impl UsbFsManager {
         let mut state = self.state.lock_irqsave();
         let UsbFsState {
             hosts,
-            devices,
             refresh_cursor,
+            ..
         } = &mut *state;
-        let host_index = refresh_cursor.claim_next(hosts.len(), |host_index| {
-            let device_id = hosts[host_index].device_id;
-            let host_is_open = devices
-                .values()
-                .any(|record| record.host_device_id == device_id && record.open_count > 0);
-            if host_is_open {
-                return false;
-            }
-            hosts[host_index].refresh.begin_probe()
-        })?;
+        // open_lock serializes topology and lease creation. Waiting for all
+        // leases to close would hide removal from an active stream forever.
+        let host_index =
+            refresh_cursor.claim_next(hosts.len(), |i| hosts[i].refresh.begin_probe())?;
         let host = &hosts[host_index];
         Some((host.device_id, host.bus_num))
     }
@@ -624,13 +630,7 @@ impl UsbFsManager {
 
     fn has_runnable_refresh(&self) -> bool {
         let state = self.state.lock_irqsave();
-        state.hosts.iter().any(|host| {
-            host.refresh.is_queued()
-                && !state
-                    .devices
-                    .values()
-                    .any(|record| record.host_device_id == host.device_id && record.open_count > 0)
-        })
+        state.hosts.iter().any(|host| host.refresh.is_queued())
     }
 
     fn queue_host_refresh(&self, device_id: RDriveDeviceId) {
@@ -659,7 +659,10 @@ impl UsbFsManager {
             .iter_mut()
             .find(|host| host.device_id == device_id)
         {
-            debug_assert!(host.refresh.begin_probe());
+            // This transition must run in release builds too. A host left
+            // Queued after bootstrap cannot accept an idle hub poll.
+            let started = host.refresh.begin_probe();
+            debug_assert!(started);
         }
     }
 
@@ -967,20 +970,29 @@ impl UsbFsManager {
             return;
         };
 
+        let added_hub = devices
+            .iter()
+            .any(|device| device.as_device_info().is_none());
         let updates = {
             let host_state = &mut state.hosts[host_index];
+            for id in &disconnected {
+                host_state.stable_id_to_device_num.remove(id);
+            }
             let mut updates = Vec::new();
             for device in devices {
                 let stable_id = UsbStableId {
                     host_device_id: device_id,
                     device_id: device.id(),
                 };
-                let snapshot = snapshot_probed_device(
+                let Some(snapshot) = snapshot_probed_device(
                     bus_num,
                     &mut host_state.next_device_num,
                     &mut host_state.stable_id_to_device_num,
                     &device,
-                );
+                ) else {
+                    warn!("usbfs: bus {bus_num} has no free device number");
+                    continue;
+                };
                 let unopened_info = device.into_device_info();
                 let openable = unopened_info.is_some();
                 updates.push((stable_id, snapshot, unopened_info, openable));
@@ -998,7 +1010,11 @@ impl UsbFsManager {
                 let record = state.devices.get_mut(&stable_id)?;
                 record.present = false;
                 record.unopened_info = None;
-                record.live_device.take()
+                let live = record.live_device.take();
+                if record.open_count == 0 {
+                    state.devices.remove(&stable_id);
+                }
+                live
             })
             .collect::<Vec<_>>();
 
@@ -1029,11 +1045,19 @@ impl UsbFsManager {
         }
         drop(state);
 
+        if added_hub {
+            self.hub_ready.notify_all();
+        }
+        let wake_workers = !disconnected_devices.is_empty();
         for live_device in disconnected_devices {
-            let mut device = live_device.device.lock();
-            if let Err(err) = crate::task::future::block_on(device.disconnect()) {
+            let result = crate::task::future::block_on(live_device.device.lock().disconnect());
+            if let Err(err) = result {
                 warn!("usbfs: failed to quiesce disconnected USB device: {err:?}");
+                self.state.lock_irqsave().quarantined.push(live_device);
             }
+        }
+        if wake_workers {
+            self.notify_urb_workers();
         }
     }
 
@@ -1641,6 +1665,36 @@ fn snapshot_config_blob(snapshot: &UsbDeviceSnapshot, index: usize) -> Option<&[
         cursor = end;
     }
     None
+}
+
+/// External hubs do not generate root-port IRQs for child changes. Until
+/// the hub interrupt endpoint is serviced, queue only hosts with a live hub.
+/// The existing refresh worker remains the sole owner of probing and teardown.
+pub(super) fn hub_poll_task(manager: Arc<UsbFsManager>) {
+    loop {
+        manager.hub_ready.wait_until(|| {
+            manager
+                .state
+                .lock_irqsave()
+                .devices
+                .values()
+                .any(UsbDeviceRecord::is_external_hub)
+        });
+        crate::task::sleep(Duration::from_millis(250));
+        let mut state = manager.state.lock_irqsave();
+        let UsbFsState { hosts, devices, .. } = &mut *state;
+        let mut queued = false;
+        for host in hosts {
+            let has_hub = devices
+                .values()
+                .any(|record| record.host_device_id == host.device_id && record.is_external_hub());
+            queued |= host.refresh.queue_hub_poll(has_hub);
+        }
+        drop(state);
+        if queued {
+            manager.notify_refresh();
+        }
+    }
 }
 
 pub(super) fn usbfs_refresh_task(manager: Arc<UsbFsManager>) {

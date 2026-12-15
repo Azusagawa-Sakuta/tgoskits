@@ -68,7 +68,20 @@ impl Device {
             if is_64 { "64-bit" } else { "32-bit" }
         );
         let dma = host.kernel.clone();
-        let ctx = host.dev_mut()?.new_ctx(slot_id, is_64, &dma)?;
+        let ctx = match host
+            .dev_mut()
+            .and_then(|list| list.new_ctx(slot_id, is_64, &dma))
+        {
+            Ok(ctx) => ctx,
+            Err(err) => {
+                host.cmd
+                    .cmd_request(command::Allowed::DisableSlot(
+                        *command::DisableSlot::default().set_slot_id(slot_id.into()),
+                    ))
+                    .await?;
+                return Err(err);
+            }
+        };
         let bell = host.new_slot_bell(slot_id);
         let bell = Arc::new(RawSpinLock::new(bell));
         // let port_speed = host.port_speed(port);
