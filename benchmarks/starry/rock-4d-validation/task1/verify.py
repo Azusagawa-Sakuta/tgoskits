@@ -20,8 +20,8 @@ def abi():
     print("PASS task 1: checked archived results")
 
 
-def reviewed():
-    chunks = read("review.txt").strip().split("\n\n")
+def reviewed(filename):
+    chunks = read(filename).strip().split("\n\n")
     records = dict(section.split("\n", 1) for section in chunks[1:])
     check(len(chunks) == 9 and len(records) == 8, "expected eight distinct sections")
     opens = [
@@ -53,9 +53,10 @@ def reviewed():
     check(records["[trial tar]"].splitlines() == [
         "tar (GNU tar) 1.34", "rc=0", "750 outer", "700 outer/inner", "CMD_DONE0",
     ], "GNU tar extraction")
-    print("PASS task 1: Linux, prior failure, RAM trial and GNU tar")
+    print(f"PASS task 1 ({filename}): Linux, prior failure, RAM trial and GNU tar")
 
 
 if __name__ == "__main__":
     abi()
-    reviewed()
+    reviewed("review.txt")
+    reviewed("live15.txt")
