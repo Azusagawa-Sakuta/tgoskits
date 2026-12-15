@@ -1,6 +1,6 @@
 # ROCK 4D NPU 负载调频调压
 
-本分支为通过板级校验的 RK3576 增加两档共享供电控制，保留未启用策略时的固定频率。调度由 #43 负责。**合并后的固定频率与动态调频实板对照仍待执行**。本目录原有文本来自旧版设备锁环境，执行 `python3 -B verify.py` 只复核历史数据。
+本分支为通过板级校验的 RK3576 增加两档共享供电控制，保留未启用策略时的固定频率。调度由 #43 负责。[组合镜像实测记录](board-a/README.md) 覆盖两组各 60 秒的异核双模型对照、被拒请求后的恢复和三轮单核升降档。合并后仍需同步集成分支正式复测。执行 `python3 -B verify.py` 只复核旧版设备锁环境的历史数据。
 
 ## 1. 调频策略
 
@@ -22,7 +22,7 @@
 
 ### 1.3 调度集成
 
-当前基线只有同步提交接口，计量采用实际解析后的核心掩码。待 #43 合并后同步 `rk3576/integration`，在 `RknpuRuntime::submit_measured` 取得 `CoreLease` 后用 `acquired_mask` 开始计量，先结束计量再归还核心。排队时间不计入负载，准入、故障隔离和回收沿用 #43。确认新版本的 `telemetry_snapshot` 是否已包含在途区间，再决定能否直接复用。该分支没有合并前置调度实现。
+当前独立分支只有同步提交接口，计量采用实际解析后的核心掩码。组合镜像在 #43 的 `RknpuRuntime::submit_measured` 取得 `CoreLease` 后用 `acquired_mask` 开始计量，先结束计量再归还核心。排队时间不计入负载，准入、故障隔离和回收沿用 #43。该分支没有合并前置调度实现。待 #43 合并后同步 `rk3576/integration`，再按届时接口核对计量范围和回归结果。
 
 ## 2. 实板对照
 
@@ -48,3 +48,15 @@ aarch64-linux-gnu-readelf --version-info bench opp guard | grep GLIBC_
 板端运行 `sh compare.sh trial-01` 并保留控制台与内核日志。固定和动态两组分别让 A、B 绑定核心掩码 1、2 并发运行 60 秒。每帧对照同一组单跑参考，检查运行前后文件摘要。固定组应全程为 800 MHz / 800 mV。动态组应从空闲低档升至高档，停止推理后回到低档。脚本还检查 750 MHz、直接写电压和降权后的频率请求被拒绝。随后用 A 模型再推理 30 帧，逐帧与单跑基准对照，并确认返回空闲低档。保留 invalid.opp、guard.log、recovery.log 和 recovery-after.opp。
 
 复制结果目录回主机，运行 `python3 -B verify.py trial-01`，核对三次负载期读数的时间严格递增且均在两个进程的测量区间内，记录各模型帧数、吞吐量、P95 和读回值。另核对内核 `rknpu opp write`、`rknpu opp readback` 顺序与工作点，保留内核提交、板卡信息和 `inputs.sha256`。两个进程的测量窗口重叠不能单独证明异核硬件并行。
+
+### 2.3 连续升降档
+
+要复现组合镜像的完整对照，在尚未启用调频的一次启动中采用以下命令代替上一节的单次运行。板端需有 `timeout`、`tar` 和原板的动态加载器。`cycle.sh` 复用前一阶段的输入和参考，每轮让模型 A 在掩码 1 上运行 60 帧，核对空闲、负载中及停止后的读回。两段测试的控制台从启动调频前开始连续保留。
+
+```sh
+mkdir trial-01
+sh compare.sh trial-01/eight
+sh cycle.sh trial-01
+```
+
+把 `trial-01/eight` 中的日志、`.opp`、`inputs.sha256` 和 `complete` 复制回主机。运行 `python3 -B check_board.py trial-01/eight --console console.txt`，同时核对逐帧结果、驱动统计、三轮采样时序和内核切换次序。若三轮数据在独立目录，另传 `--repeat 目录`。仅核对本次已发布的 55 条内核记录时运行 `python3 -B check_board.py`。

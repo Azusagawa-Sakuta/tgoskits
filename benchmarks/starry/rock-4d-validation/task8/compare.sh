@@ -47,7 +47,8 @@ sha256sum A.ref B.ref >>inputs.sha256
 readback fixed-before 800000000,800000
 pair fixed
 readback fixed-after 800000000,800000
-launch "$bin/opp" start
+launch "$bin/opp" start >start.opp
+cat start.opp
 sleep 1
 readback dynamic-before 700000000,775000
 pair dynamic

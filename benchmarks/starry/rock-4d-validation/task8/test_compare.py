@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import check_board
 import verify
 
 
@@ -48,6 +49,39 @@ class ReadbackTest(unittest.TestCase):
 
     def test_valid_capture(self):
         self.check()
+
+    def test_cycle_requires_in_run_sample_and_all_successful_submits(self):
+        self.trace("single1", 210, 3588000, 60)
+        self.point("idle1", 205, verify.LOW)
+        self.point("active1", 215, verify.HIGH)
+        self.point("final1", 272, verify.LOW)
+        body = (self.root / "single1.log").read_text()
+        stats = [0] * 29
+        for index in (4, 10, 16, 17, 28):
+            stats[index] = 60
+        stats[11] = 1
+        prefix = "META single1 77 A 1 60 run\nSTATS begin" + " 0" * 29 + "\n"
+        with redirect_stdout(StringIO()):
+            for faults in (0, 1):
+                stats[22] = faults
+                self.save("single1.log", prefix + "STATS end " + " ".join(map(str, stats)) + "\n" + body)
+                if faults:
+                    with self.assertRaisesRegex(ValueError, "errors"):
+                        check_board.cycle(self.root, 1, 200 * 10**9)
+                else:
+                    check_board.cycle(self.root, 1, 200 * 10**9)
+                    self.point("active1", 208, verify.HIGH)
+                    with self.assertRaisesRegex(ValueError, "timing"):
+                        check_board.cycle(self.root, 1, 200 * 10**9)
+                    self.point("active1", 215, verify.HIGH)
+
+    def test_rejects_missing_voltage_headroom_and_inconsistent_load(self):
+        saved = check_board.transitions([verify.ROOT / "board-a" / "transitions.txt"])
+        for old, new in (("hz=700000000 uv=800000", "hz=700000000 uv=775000"),
+                         ("core_busy_ns=[0, 0]", "core_busy_ns=[0, 1]")):
+            self.save("console", "\n".join(saved).replace(old, new, 1))
+            with self.assertRaises(ValueError):
+                check_board.transitions([self.root / "console"])
 
     def test_corruption_is_rejected(self):
         cases = [
