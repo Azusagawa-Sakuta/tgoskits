@@ -1,31 +1,70 @@
-"""Create a local Annex B IDR sequence from twelve distinct, synthetic I420 frames."""
-from pathlib import Path
+"""Generate deterministic, progressive H.264 Annex B fixtures for both decoders."""
+
+import argparse
 import hashlib
-import subprocess
+import json
+from pathlib import Path
 import re
+import subprocess
 
-width, height, count = 320, 192, 12
-raw = bytearray()
-for f in range(count):
-    for y in range(height):
-        for x in range(width):
-            inside = (x - 26 - f * 23)**2 + (y - 90)**2 < 20**2
-            raw.append(232 if inside else 16 + ((x//8 + y//8*2 + f*3)*7 % 180))
-    for bias in (24, 128):
-        for y in range(height//2):
-            raw.extend(bytes(32 + (x//16*17 + y//8*11 + bias + 7*f) % 192
-                             for x in range(width//2)))
+CASES = {f"{w}x{h}-{mode}": (w, h, mode)
+         for w, h in [(320, 192), (1280, 720), (1920, 1080)] for mode in ("idr", "ip")}
 
-cmd = ["x264","--input-csp","i420","--input-res","320x192","--fps","24",
-       "--frames",str(count),"--threads","1","--cpu-independent","--no-asm",
-       "--profile","baseline","--preset","veryfast","--keyint","1","--no-cabac",
-       "--slices","1","--qp","26","--no-psy","--no-deblock",
-       "--output","-","-"]
-# x264 emits repeated parameter sets for Annex B by default.
-encoded = subprocess.run(cmd,input=raw,stdout=subprocess.PIPE,check=True).stdout
-nals = [n for n in re.split(b'\\x00\\x00\\x00?\\x01',encoded) if n and (n[0]&31)!=6]
-assert [n[0]&31 for n in nals] == [7,8,5]*count
-assert all(nals[i:i+2] == nals[:2] for i in range(0,len(nals),3))
-clip=b"".join(b"\0\0\0\1"+n for n in nals)
-Path("clip.h264").write_bytes(clip)
-print("SPS",nals[0].hex(),"PPS",nals[1].hex(),"bytes",len(clip),"sha256",hashlib.sha256(clip).hexdigest())
+
+def probe(directory):
+    width, height, mode = CASES[directory.name]
+    params = (directory / "params").read_text().split()
+    w, h, warmup, measured = map(int, params)
+    if (w, h) != (width, height) or min(warmup, measured) < 2:
+        raise ValueError("invalid dimensions or phase length")
+    path = directory / "clip.h264"
+    data = path.read_bytes()
+    # An I picture alone does not prove that the stream contains an IDR.
+    types = [n[0] & 31 for n in re.split(rb"\x00\x00\x00?\x01", data) if n]
+    slices = [kind for kind in types if 1 <= kind <= 5]
+    count = warmup + measured
+    info = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries",
+        "stream=profile:frame=width,height,pix_fmt,pict_type,key_frame",
+        "-of", "json", str(path)]))
+    if (info["streams"][0]["profile"] not in ("Constrained Baseline", "Baseline")
+            or len(info["frames"]) != count or types.count(9) != count or len(slices) != count):
+        raise ValueError("expected one Baseline picture, AUD and slice per access unit")
+    for i, frame in enumerate(info["frames"]):
+        key = mode == "idr" or i in (0, warmup)
+        if ((frame["width"], frame["height"], frame["pix_fmt"]) != (w, h, "yuv420p")
+                or frame["key_frame"] != int(key) or frame["pict_type"] != ("I" if key else "P")
+                or slices[i] != (5 if key else 1)):
+            raise ValueError(f"unexpected input picture at frame {i}")
+    return w, h, warmup, measured, hashlib.sha256(data).hexdigest()
+
+
+def generate(directory, warmup, measured):
+    w, h, mode = CASES[directory.name]
+    count = warmup + measured
+    directory.mkdir(parents=True, exist_ok=False)
+    # Restart the GOP at the measurement boundary without recreating either decoder.
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc2=size={w}x{h}:rate=24",
+        "-frames:v", str(count), "-c:v", "libx264", "-profile:v", "baseline",
+        "-preset", "veryfast", "-tune", "zerolatency", "-threads:v", "1", "-refs", "1",
+        "-bf", "0", "-g", "1" if mode == "idr" else str(count), "-qp", "26",
+        "-force_key_frames", f"expr:eq(n,{warmup})", "-x264-params",
+        "aud=1:repeat-headers=1:scenecut=0:slices=1:asm=0:cpu-independent=1",
+        "-f", "h264", str(directory / "clip.h264")], check=True)
+    (directory / "params").write_text(f"{w} {h} {warmup} {measured}\n")
+    digest = probe(directory)[-1]
+    print(f"{directory.name} warmup={warmup} measured={measured} sha256={digest}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--case", choices=CASES, help="generate just one fixture")
+    parser.add_argument("--warmup", type=int, default=4)
+    parser.add_argument("--frames", type=int, default=24, help="measured frames")
+    args = parser.parse_args()
+    if min(args.warmup, args.frames) < 2:
+        parser.error("each phase needs at least two pictures for I/P")
+    for case in [args.case] if args.case else CASES:
+        generate(args.root / case, args.warmup, args.frames)

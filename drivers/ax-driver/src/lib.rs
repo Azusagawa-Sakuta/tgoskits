@@ -103,8 +103,6 @@ pub mod soc;
 pub mod time;
 #[cfg(feature = "usb")]
 pub mod usb;
-#[cfg(feature = "vdpu383-selftest")]
-mod vdpu383;
 #[cfg(virtio_dev)]
 pub mod virtio;
 

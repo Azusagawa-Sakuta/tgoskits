@@ -20,12 +20,6 @@ const PCLK_NPUTOP_ROOT: ClkId = ClkId::new(239);
 const PCLK_OTPC_NS: ClkId = ClkId::new(545);
 const CLK_OTPC_NS: ClkId = ClkId::new(548);
 
-// RK3576 vendor DT clock IDs. Mainline numbers are different.
-const ACLK_RKVDEC_ROOT: ClkId = ClkId::new(324);
-const HCLK_RKVDEC: ClkId = ClkId::new(325);
-const CLK_RKVDEC_HEVC_CA: ClkId = ClkId::new(326);
-const CLK_RKVDEC_CORE: ClkId = ClkId::new(327);
-const ACLK_RKVDEC_ROOT_BAK: ClkId = ClkId::new(553);
 const ACLK_RKNN0: ClkId = ClkId::new(235);
 const ACLK_RKNN1: ClkId = ClkId::new(236);
 const HCLK_RKNN_ROOT: ClkId = ClkId::new(237);
@@ -105,11 +99,6 @@ impl Cru {
             CLK_OTPC_NS => Some((SECURE_NS_GATE_INDEX, 1 << 9)),
             CCLK_SRC_SDMMC0 => Some((SDMMC_GATE_INDEX, CCLK_SDMMC_GATE)),
             HCLK_SDMMC0 => Some((SDMMC_GATE_INDEX, HCLK_SDMMC_GATE)),
-            ACLK_RKVDEC_ROOT => Some((45, 1 << 1)),
-            ACLK_RKVDEC_ROOT_BAK => Some((45, 1 << 2)),
-            HCLK_RKVDEC => Some((45, 1 << 3)),
-            CLK_RKVDEC_HEVC_CA => Some((45, 1 << 8)),
-            CLK_RKVDEC_CORE => Some((45, 1 << 9)),
             ACLK_RKNN0 => Some((28, 1 << 9)),
             ACLK_RKNN1 => Some((29, 1 << 0)),
             HCLK_RKNN_ROOT => Some(RKNN_HCLK_ROOT_GATE),
@@ -125,8 +114,6 @@ impl Cru {
         // The NPU uses shared parent clocks. Leave them on when an individual
         // child gate is disabled so the other core and CBUF can keep running.
         let parent = match id {
-            HCLK_RKVDEC => Some((45, 1)),
-            CLK_RKVDEC_CORE => Some((45, 1 << 1)),
             ACLK_RKNN0 | ACLK_RKNN1 | ACLK_RKNN_CBUF => Some(RKNN_DSU0_GATE),
             HCLK_RKNN_CBUF => Some(RKNN_HCLK_ROOT_GATE),
             _ => None,

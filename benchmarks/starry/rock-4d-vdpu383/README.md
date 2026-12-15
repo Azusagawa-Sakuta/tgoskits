@@ -1,133 +1,120 @@
-# ROCK 4D 上的 H.264 硬件解码
+# ROCK 4D 上的 H.264 解码基准与像素回归
 
-2026-12-14 在同一台 RK3576、同一次 ChenlongOS 启动中，VDPU383 和 OpenH264 2.6.0 对同一段 H.264 片源的 **12 帧均一致**。硬件输出按帧号 0 至 11 排列，分辨率为 320 × 192，格式为 NV12。串口回收的 1,105,920 字节与板上软件输出和主机 FFmpeg 7.1.6 的结果逐字节相同。默认内核不运行此项自测。独立分支的构建配置使用集成基线已有的外设，省去实测组合内核额外启用的网卡特性 `ax-driver/rk-gmac`。解码输入、驱动和对照数据保持不变。
+本目录用 OpenH264 和 Rockchip MPP 解码同一份 Annex B 码流，再用主机 FFmpeg 逐帧核对两份紧密排列的 NV12。**ChenlongOS 实板验证待做。** 待 [#45](https://github.com/MF-B/tgoskits/pull/45) 合并后同步 `rk3576/integration`，在同一块板上跑完六组。旧内核自测的像素与耗时无法证明新接口的结果。
 
-## 1. 实板结果
+## 1. 测试条件
 
-### 1.1 解码与计时
+两条路径都逐帧提交，每次得到一帧后再提交下一帧。这个基准测量单路同步解码延迟和对应吞吐量。异步流水线的峰值吞吐量、B 帧重排和设备功耗不在测试范围内。
 
-两条路径都以输出紧密排列的 NV12 为终点。以 24 fps 播放这 12 帧需要 0.5 秒。最后一列用这段相同的时长折算单核 CPU 占比，便于比较。
+### 1.1 码流矩阵
 
-| 路径 | 正式帧数 | 解码墙钟时间 | CPU 时间 | 解码期间单核占比 | 24 fps 折算 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [板端 OpenH264](results/software-after.txt) | 12 | 15.187 ms | 15.201 ms | 100.09% | 3.040% |
-| [板端 VDPU383](results/hardware-after.txt) | 12 | 21.454 ms | 21.434 ms | 99.91% | 4.287% |
+[make_clip.py](make_clip.py) 用 FFmpeg 的 `testsrc2` 和单线程 libx264 生成 24 fps、逐行、8 位 4:2:0、单切片 Baseline 码流。每个目录包含一份 `clip.h264` 和记录宽、高、预热帧数及正式帧数的 `params`。
 
-驱动记录一次预热成功，构造和预热合计 2.237 ms。随后 12 次正式任务的完成状态均为 `irq=0x1`。这里的 `irq` 是轮询读出的状态寄存器值，驱动未使用中断休眠等待。当前硬解路径在这段短片上消耗了更多 CPU 时间。时钟 `0x144` 的设频请求仍返回 `InvalidArg`，实际频率未确认。本次验证了解码正确性，没有证明加速、长期稳定性或节能收益。
+| 分辨率 | 全 IDR | I/P |
+| --- | --- | --- |
+| 320 × 192 | `320x192-idr` | `320x192-ip` |
+| 1280 × 720 | `1280x720-idr` | `1280x720-ip` |
+| 1920 × 1080 | `1920x1080-idr` | `1920x1080-ip` |
 
-### 1.2 离线复核
+默认每组连续解码 4 帧预热和 24 帧正式样本。I/P 组每个阶段以 IDR 开始，其余均为 P 帧。生成和验收都会用 `ffprobe` 核对每帧尺寸、帧型和关键帧标记，并检查 NAL 单元类型。不同编码器版本可能生成不同字节，保留同一批文件及 SHA-256。
 
-[压缩的驱动记录](results/capture-after.log.gz) 保留同一次启动的预热、逐帧状态、计时、全部 8,640 段合成像素和设备时钟告警，已去掉终端颜色及其他启动信息。可在仓库根目录使用 Python 3、gzip 和 FFmpeg 复核，不需要连接板子。若只核对摘要，可单独使用第二条 `compare.py` 命令及前面的变量定义。
+### 1.2 计时口径
 
-```sh
-set -eu
-B=benchmarks/starry/rock-4d-vdpu383
-H=drivers/ax-driver/src/vdpu383/clip.h264
-D=$(mktemp -d)
-gzip -dc "$B/results/capture-after.log.gz" > "$D/capture.log"
-ffmpeg -v error -i "$H" -pix_fmt nv12 -f rawvideo "$D/reference.nv12"
-sha256sum "$H" "$D/reference.nv12"
-python3 -B "$B/compare.py" "$H" "$D/reference.nv12" "$B/results/software-after.txt" "$D/capture.log"
-python3 -B "$B/inspect_pixels.py" "$D/reference.nv12" "$D/capture.log"
-python3 -B "$B/compare.py" "$H" - "$B/results/software-after.txt" "$B/results/hardware-after.txt"
-(cd "$B" && python3 -B -m unittest -v test_compare)
-```
+[bench.h](bench.h) 预先读入码流，按 AUD 分帧并分配输出缓冲区。每组只初始化一次解码器，预热后保留上下文。两个阶段都用 `CLOCK_MONOTONIC` 分别记录解码与输出复制纳秒数，另用 `CLOCK_PROCESS_CPUTIME_ID` 采集整个解码循环的进程 CPU 时间，含进程内工作线程。文件读取、初始化、输出写入和摘要计算均在循环外。
 
-预期结果为 `completed=12 equal=12`、`PASS`，并且 `inspect_pixels.py` 报告全部 NV12 字节相同。片源 SHA-256 为 `034eac00768d74ff37d34cd5bf28628972b86b98dcf5a36564eb3364c9e7b5f2`，完整输出为 `7cb688c102a9a1de98e8591e2711559fe5a1be600fcd3b4d350d4af77ff0311d`。
+每帧延迟是解码与复制之和。平均延迟取算术平均，P95 取升序第 `ceil(0.95 × N)` 项，吞吐量为帧数除以总延迟秒数。正式加速比为软件总延迟除以硬件总延迟。每阶段另报解码、复制、CPU 和文件写入总毫秒数，写入包含刷新用户态缓冲区，不保证持久化。默认正式样本只有 24 帧，尾延迟容易受调度影响。
 
-## 2. 解码路径
+[software.cpp](software.cpp) 通过 OpenH264 的 `DecodeFrameNoDelay` 取出 I420，复制时交错 U、V。[hardware.cpp](hardware.cpp) 通过 `decode_put_packet` 和 `decode_get_frame` 提交并等待，解码时间包含库内部的解析、数据传递和同步。复制时间包含按水平和垂直步幅裁去填充、结束缓冲区读访问及释放帧。两端都校验输出时间戳、像素格式和可见尺寸。
 
-### 2.1 测试范围
+## 2. 主机复现
 
-[片源](../../../drivers/ax-driver/src/vdpu383/clip.h264) 是 49,353 字节的 Annex B 文件。12 帧包含不同的合成图案，每帧都有独立的 SPS、PPS 和一个 IDR 切片。输入为 8 位逐行 4:2:0 Baseline，使用 CAVLC，禁用去块滤波。输出按显示顺序存放，每帧 92,160 字节，其中 61,440 字节为亮度，30,720 字节为交错的 UV。
+在仓库根目录使用 Linux、Python 3、FFmpeg 与 ffprobe、C++17 编译器和 OpenH264 开发库。以下命令共用临时目录，交叉构建另需 CMake、curl、dpkg-deb 及 AArch64 GNU 工具链。
 
-现有 JPEG 解码器的寄存器和参数不同。本验证通过可选的内核自测将固定文件放入镜像，保持现有 JPEG 路径和默认启动配置。没有新增用户态 MPP H.264 接口，也没有验证 CABAC、P/B 帧、隔行视频或更高分辨率。不能把这个结果推广到任意视频文件。
+### 2.1 生成素材
 
-### 2.2 上电初始化
-
-[旧记录](results/hardware.txt) 中每帧都报告完成，12 个摘要却全部与 [软件基线](results/software.txt) 不符。再次冷启动后，串口收全并通过摘要校验的前 10 帧均在每组 8 行中的第 5 行出现差异，每帧 11,520 字节。另两帧的串口数据不全，未用于统计。这个特征与 [RK3576 H.264 上电问题的独立分析](https://github.com/gregordinary/device-ref/blob/main/rk3576/h264-power-up-erratum.md) 一致。
-
-[Decoder::new](../../../drivers/vpu/rockchip-vdpu383/src/lib.rs) 在提交正式片源之前调用 [prime](../../../drivers/vpu/rockchip-vdpu383/src/warmup.rs)。它依据 [Rockchip 的 RK3576 初始化任务](https://github.com/rockchip-linux/kernel/blob/develop-6.1/drivers/video/rockchip/mpp/hack/mpp_hack_rk3576.c)，用私有 DMA 页提交一次 32×32 的预热任务，逐字节核对 1,024 个亮度样本是否均为 `0x51`。这张图不计入 12 帧或解码时间。预热失败会阻止正式提交。固定数据的授权见 [NOTICE-RK3576](../../../drivers/vpu/rockchip-vdpu383/NOTICE-RK3576)。
-
-### 2.3 正式解码
-
-[probe](../../../drivers/ax-driver/src/vdpu383/mod.rs) 读取设备树并检查两个硬件窗口、时钟、复位、电源域和两路 MMU 状态。仅在设备独占、允许直接 DMA 时提交任务。[Decoder::decode](../../../drivers/vpu/rockchip-vdpu383/src/lib.rs) 解析码流，填写参数表并提交寄存器。轮询限时 100 毫秒，仅完成位有效且无错误时才复制输出。已提交的任务超时或返回错误时，驱动隔离仍可能由硬件访问的工作区，需复位后重新初始化。
-
-寄存器和参数包参考 [Linux VDPU383 H.264 驱动](https://github.com/torvalds/linux/blob/master/drivers/media/platform/rockchip/rkvdec/rkvdec-vdpu383-h264.c)、[寄存器定义](https://github.com/torvalds/linux/blob/master/drivers/media/platform/rockchip/rkvdec/rkvdec-vdpu383-regs.h)、[Rockchip MPP HAL](https://github.com/rockchip-linux/mpp/blob/develop/mpp/hal/rkdec/h264d/hal_h264d_vdpu383.c) 及 [BSP 时钟定义](https://github.com/rockchip-linux/kernel/blob/develop-6.1/drivers/clk/rockchip/clk-rk3576.c)。本板沿用厂商设备树的时钟编号。
-
-## 3. 实板复跑
-
-### 3.1 板端软件解码
-
-Linux 主机准备 Python 3、curl、dpkg-deb 和 AArch64 C++ 交叉编译器。可选的重新编码还需要 x264。在仓库根目录执行以下命令。仓库中固定了实际送入硬件的 [Annex B 文件](../../../drivers/ax-driver/src/vdpu383/clip.h264)，换用其他版本 x264 可能产生不同字节。两条解码路径务必使用同一份输入。
+默认生成六组，指定 `--case 1920x1080-ip` 可单独生成一组。使用 `--warmup` 和 `--frames` 调整两个阶段的长度，每阶段至少两帧。重新生成时选择新的目标目录，避免混用旧输出。
 
 ```sh
 set -eu
 B="$PWD/benchmarks/starry/rock-4d-vdpu383"
-H="$PWD/drivers/ax-driver/src/vdpu383/clip.h264"
 D=$(mktemp -d)
-cd "$D"
-cp "$H" clip.h264
-echo '034eac00768d74ff37d34cd5bf28628972b86b98dcf5a36564eb3364c9e7b5f2  clip.h264' | sha256sum -c -
-# Optional regeneration in a separate directory.
-# mkdir regen
-# (cd regen && python3 "$B/make_clip.py")
-# cmp clip.h264 regen/clip.h264
-deb=libopenh264-dev_2.6.0+dfsg-2_arm64.deb
-curl -fLO "https://deb.debian.org/debian/pool/main/o/openh264/$deb"
-echo "6adcd1be26c5accec68671f6cefb0c923d421351aec41feff4a8dfd1340cd8bd  $deb" | sha256sum -c -
-dpkg-deb -x "$deb" arm64
-aarch64-linux-gnu-g++ -static -O2 -Wall -Wextra -Werror -Iarm64/usr/include \
-    "$B/software.cpp" arm64/usr/lib/aarch64-linux-gnu/libopenh264.a -pthread -s -o software
+ffmpeg -version | head -1
+python3 -B "$B/make_clip.py" "$D/cases"
+(cd "$B" && python3 -B -m unittest -v test_compare)
 ```
 
-将 `software` 和 `clip.h264` 传入板端临时目录，在该目录中执行以下命令。保留输出文件，重启前将 `sw.log` 和 `sw.nv12` 取回主机。
+### 2.2 软件回归
+
+主机已安装 `libopenh264-dev` 时可直接编译。每次只保存一组原始像素。主机使用 OpenH264 2.6.0 与 FFmpeg 7.1.6 复核时，六组共 168 帧逐字节相同。这里的 `--software-only` 只验证软件和参考解码器。
 
 ```sh
-set -e
-chmod +x software
-./software clip.h264 sw.nv12 > sw.log
-sha256sum sw.nv12 clip.h264 >> sw.log
-i=0
-while [ "$i" -lt 12 ]; do
-    printf 'SW_HASH %s ' "$i" >> sw.log
-    dd if=sw.nv12 bs=92160 skip="$i" count=1 2>/dev/null | sha256sum >> sw.log
-    i=$((i+1))
+mkdir "$D/host"
+cp "$B/run.sh" "$D/host/"
+g++ -std=c++17 -O2 -Wall -Wextra -Werror "$B/software.cpp" -lopenh264 -pthread -o "$D/host/software"
+for c in "$D"/cases/*; do
+    sh "$D/host/run.sh" --software-only "$c"
+    python3 -B "$B/compare.py" --software-only "$c"
+    rm "$c/sw.nv12"
 done
-cat sw.log
 ```
 
-### 3.2 板端硬解码
+[test_compare.py](test_compare.py) 在主机上检查阶段混入、错误计数、帧序、尺寸、CPU 采样和像素损坏的拒绝路径。它使用合成日志验证判定规则，实际中断、DMA 和硬件输出均需板上验证。
 
-在仓库根目录用项目工具构建。本次使用 [capture.toml](capture.toml) 以便导出完整像素。仅需摘要和计时可换用 [build.toml](build.toml)。正式片源由 `include_bytes!` 嵌入，修改片源后需要重新编译并同步更新软件测试输入。
+## 3. ChenlongOS 实板验证
+
+以下步骤依赖 #45 提供的 `/dev/mpp_service`、`/dev/dma_heap`、`/proc/device-tree/compatible` 和 `/proc/vdpu383`。接口依据 #45 的 `6f018f89f`，合并后应复核计数器字段和 `rock-4d` 预设中的 `vdpu383` 功能。
+
+### 3.1 构建用户程序
+
+两端都使用 AArch64 静态链接。OpenH264 选用 Debian 的 2.6.0 开发包，硬件程序使用 [Rockchip MPP](https://github.com/rockchip-linux/mpp/tree/9b56348cc61393c84662e6d6dd78feae67773a36) 的用户态库。以下命令在主机执行，构建产物留在临时目录。
 
 ```sh
-B=benchmarks/starry/rock-4d-vdpu383
-cargo xtask starry build --preset rock-4d -c "$B/capture.toml"
-sha256sum target/aarch64-unknown-none-softfloat/release/starryos.bin
+mkdir "$D/board" "$D/mpp"
+cp "$B/run.sh" "$D/board/"
+deb=libopenh264-dev_2.6.0+dfsg-2_arm64.deb
+curl -fsSL "https://deb.debian.org/debian/pool/main/o/openh264/$deb" -o "$D/$deb"
+echo "6adcd1be26c5accec68671f6cefb0c923d421351aec41feff4a8dfd1340cd8bd  $D/$deb" | sha256sum -c -
+dpkg-deb -x "$D/$deb" "$D/arm64"
+aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -I"$D/arm64/usr/include" \
+    "$B/software.cpp" "$D/arm64/usr/lib/aarch64-linux-gnu/libopenh264.a" \
+    -static -pthread -s -o "$D/board/software"
 ```
 
-用 ROCK 4D 的调试串口以 1500000 8N1 从冷启动前开始录制 `hw.log`。设备树须启用 `rockchip,rkv-decoder-rk3576`。将已校验镜像、匹配的设备树和入口装入内存，用原板支持的启动方法试运行一次，保留原卡默认内核。自测在 `PostKernel` 阶段自动执行，不需要摄像头或用户态指令。等待 `VDPU383_DONE` 和系统提示符。只分析同一次启动，保留错误行。
-
-本轮从内存启动的镜像大小为 10,997,760 字节，SHA-256 为 `7b4ec9c91c82c6a92c07f4a3c70cc8b018b5ca5920b435be302c0241e2d47ead`。该摘要用于标识本次实测。复建时应核对本地文件与传输到板上的内容，构建环境不同可能改变镜像摘要。
-
-在仓库根目录准备好同一轮的 `sw.nv12`、`sw.log`、`hw.log`。最后一条检查只适用于导出完整像素的镜像。
+MPP 的静态库由固定提交的源码构建。应用只调用库接口，驱动、时钟和中断处理由内核提供。
 
 ```sh
-B=benchmarks/starry/rock-4d-vdpu383
-H=drivers/ax-driver/src/vdpu383/clip.h264
-python3 -B "$B/compare.py" "$H" sw.nv12 sw.log hw.log
-python3 -B "$B/inspect_pixels.py" sw.nv12 hw.log
+rev=9b56348cc61393c84662e6d6dd78feae67773a36
+curl -fsSL "https://codeload.github.com/rockchip-linux/mpp/tar.gz/$rev" -o "$D/mpp.tar.gz"
+echo "a606079e982cca6d25a00fb3f6684f925b5944f30d88921bb9ab9f8482ee8c68  $D/mpp.tar.gz" | sha256sum -c -
+tar xzf "$D/mpp.tar.gz" -C "$D/mpp" --strip-components=1
+cmake -S "$D/mpp" -B "$D/build" -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+    -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+    -DBUILD_TEST=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build "$D/build" --target rockchip_mpp_static -j2
+aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -I"$D/mpp/inc" \
+    "$B/hardware.cpp" "$D/build/mpp/librockchip_mpp.a" \
+    -static -pthread -ldl -s -o "$D/board/hardware"
 ```
 
-[compare.py](compare.py) 校验预热、输入摘要、帧号、分辨率、大小、完成位、像素摘要和 CPU 采样。[inspect_pixels.py](inspect_pixels.py) 对每帧的 720 个 128 字节片段逐个检查偏移与顺序，重新计算摘要，再分别比较 Y、U、V。任何丢段都要求重新采集，不能用参考像素补齐。
+### 3.2 运行与验收
 
-### 3.3 计时口径
+同步包含 #45 的集成分支后，在仓库根目录用 `cargo xtask starry build --preset rock-4d` 构建并按板卡流程启动一次。将 `$D/board` 中的三个文件与各组的 `clip.h264`、`params` 放入板端临时目录，保留 `cases/<组名>/` 结构。记录内核提交、用户程序摘要、调度策略及频率条件。保持同一次启动、默认调度、独占解码器，避免其他任务影响全局计数。
 
-[software.cpp](software.cpp) 用进程 CPU 时钟统计解码和 I420 转 NV12，另记单调时钟与 `getrusage`。硬件路径的 `run_clip` 通过 [调度器快照](../../../components/ax-task/src/sched/system/task_system/thread_api.rs) 读取同一线程在每次调用前后的 CPU 时间，包含解析、提交、同步轮询和 DMA 输出复制。每帧的墙钟时间包住两次采样。两条路径都排除文件读写、摘要校验和打印。硬件单独记录构造和预热的耗时 `setup_ns`，最后才批量导出合成视频的像素。
+在板端临时目录执行 [run.sh](run.sh)。默认每组依次跑软件和硬件。空间有限时将通配符换成一个组目录，例如 `cases/1920x1080-ip`，逐组取回结果。1080p 默认每条路径写出 87,091,200 字节，单组需预留两份输出和解码工作内存。
 
-`busy_percent` 是 CPU 时间与对应解码墙钟之比。两个时钟的采样位置略有差异，短片软件读数可能略超 100%。`24fps one_core_estimate` 按相同的 0.5 秒播放时长折算单核占比，不能当作全系统实测利用率或持续播放性能。单次短片数据只用于对照。
+```sh
+set -eu
+chmod +x software hardware
+cat /proc/vdpu383
+sh run.sh cases/*
+```
 
-### 3.4 回归检查
+将同一轮的 `sw.log`、`hw.log`、`sw.nv12` 和 `hw.nv12` 按组放回主机对应的原始素材目录。在主机上执行完整验收，保留每组摘要和分阶段测量值。
 
-原集成环境中的验证包含涉及的 21 个包的标准库测试、`ax-driver` 的 61 项静态检查、`rockchip-vdpu383` 的静态检查及 5 个离线日志测试。[test_compare.py](test_compare.py) 在缺少预热、丢段、乱序、摘要损坏或 CPU 数据无效时要求校验失败，并保留修复前样本作为反例。
+```sh
+python3 -B "$B/compare.py" "$D"/cases/*
+```
+
+[compare.py](compare.py) 检查输入与输出 SHA-256、帧号、尺寸、时间采样和两阶段计数，随后逐帧比较 FFmpeg、软件与硬件的 NV12 字节。任何缺帧、额外数据或不同像素都会导致非零退出。六组均须出现 `SW+HW+FFmpeg PASS`，才能报告完整回归通过。
+
+`COUNTERS` 记录各阶段前后 `submitted`、`completed`、`irq_handled`、`hw_errors`、`timeouts` 的差值。提交和完成数必须等于该阶段帧数，错误和超时必须为零。#45 允许轮询完成，故中断数可以低于完成数，此时应保留实际差值并核查中断注册及内核日志，不能据此声称所有帧均由中断完成。
