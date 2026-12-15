@@ -56,6 +56,7 @@ pub struct Core {
     // topology. Retain both the notification and any unquiesced ownership.
     changes: ProbeChangesOp,
     retiring: Vec<Retiring>,
+    quarantined: Option<Retiring>,
     next_hub_id: usize,
     next_device_id: usize,
 }
@@ -82,6 +83,7 @@ impl Core {
             inited_devices: BTreeMap::new(),
             changes: ProbeChangesOp::default(),
             retiring: Vec::new(),
+            quarantined: None,
             next_hub_id: 1,
             next_device_id: 1,
         }
@@ -275,11 +277,20 @@ impl Core {
     }
 
     async fn finish_removals(&mut self) -> Result<(), USBError> {
+        if self.quarantined.is_some() {
+            return Err(USBError::InterfaceBroken);
+        }
         while let Some(retiring) = self.retiring.last_mut() {
-            match retiring {
-                Retiring::Hub(hub) => hub.disconnect().await?,
-                Retiring::Device(device) => device.disconnect().await?,
+            let result = match retiring {
+                Retiring::Hub(hub) => hub.disconnect().await,
+                Retiring::Device(device) => device.disconnect().await,
+            };
+            if matches!(result, Err(USBError::InterfaceBroken)) {
+                // Disable Slot may already have succeeded. Keep the owner alive
+                // but never submit another teardown against this slot.
+                self.quarantined = self.retiring.pop();
             }
+            result?;
             self.retiring.pop();
         }
         Ok(())
@@ -432,6 +443,7 @@ mod tests {
             Box::new(TestRootHub {
                 calls: self.calls.clone(),
                 fail_init: self.fail_root_hub,
+                fail_disconnect: false,
                 events: vec![],
             })
         }
@@ -474,6 +486,7 @@ mod tests {
     struct TestRootHub {
         calls: Arc<Mutex<Vec<&'static str>>>,
         fail_init: bool,
+        fail_disconnect: bool,
         events: Vec<PortEvent>,
     }
 
@@ -507,6 +520,19 @@ mod tests {
 
         fn port_addressed(&mut self, _port_id: u8) {
             self.calls.lock().unwrap().push("commit");
+        }
+
+        fn disconnect(&mut self) -> BoxFuture<'_, Result<(), USBError>> {
+            self.calls.lock().unwrap().push("disconnect");
+            let failed = self.fail_disconnect;
+            async move {
+                if failed {
+                    Err(USBError::InterfaceBroken)
+                } else {
+                    Ok(())
+                }
+            }
+            .boxed()
         }
 
         fn slot_id(&self) -> u8 {
@@ -588,6 +614,7 @@ mod tests {
             Box::new(TestRootHub {
                 calls: calls.clone(),
                 fail_init: false,
+                fail_disconnect: false,
                 events: vec![
                     port(4, Speed::High),
                     port(4, Speed::High),
@@ -649,6 +676,7 @@ mod tests {
         core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
             calls,
             fail_init: false,
+            fail_disconnect: false,
             events: vec![PortEvent::Disconnected { port_id: 1 }],
         });
         let removed = block_on_ready(core.device_list()).unwrap();
@@ -660,6 +688,32 @@ mod tests {
                 .disconnected
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn failed_removal_keeps_ownership_without_resubmitting_disconnect() {
+        let mut core = Core::new(TestCore {
+            calls: Arc::default(),
+            fail_root_hub: false,
+            fail_address_once: false,
+        });
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let retained = Arc::downgrade(&calls);
+        core.retiring.push(Retiring::Hub(Box::new(TestRootHub {
+            calls,
+            fail_init: false,
+            fail_disconnect: true,
+            events: vec![],
+        })));
+        for _ in 0..3 {
+            assert!(matches!(
+                block_on_ready(core.device_list()),
+                Err(USBError::InterfaceBroken)
+            ));
+        }
+        assert_eq!(*retained.upgrade().unwrap().lock().unwrap(), ["disconnect"]);
+        drop(core);
+        assert!(retained.upgrade().is_none());
     }
 
     #[test]
