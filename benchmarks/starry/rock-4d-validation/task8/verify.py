@@ -51,22 +51,43 @@ def dvfs():
     print("Historical serial-device logs: 8 transitions, 240/240 equal frames, 2 rejected invalid settings, 840 regression frames")
 
 
+LOW = "700000000,775000"
+HIGH = "800000000,800000"
+
+
+def workload(root, tag, size):
+    lines = (root / f"{tag}.log").read_text(encoding="utf-8").splitlines()
+    rows = [tuple(map(int, line.split()[1:])) for line in lines if line.startswith("R ")]
+    check(len(rows) > 2 and all(len(r) == 9 for r in rows), f"invalid records {tag}")
+    check([r[0] for r in rows] == list(range(-2, len(rows) - 2)), f"frame order {tag}")
+    check(all(r[1] <= r[2] < r[3] <= r[4] and r[5] == size and r[6] == 1 and r[7] > 0
+              for r in rows), f"reference mismatch {tag}")
+    check(all(a[4] <= b[1] for a, b in zip(rows, rows[1:])), f"time order {tag}")
+    check(lines[-1] == f"END 0 0 {len(rows) - 2}", f"incomplete {tag}")
+    return lines, rows[2:]
+
+
+def point(root, name, expected, invalid=False):
+    data = (root / f"{name}.opp").read_text(encoding="utf-8").strip()
+    operation, rc = ("invalid", -22) if invalid else ("get", 0)
+    pattern = r"OPP t=(\d+)\.(\d{9})" + f" op={operation} before={expected} ret={rc} after={expected}"
+    match = re.fullmatch(pattern, data)
+    check(match, f"invalid {name} readback {data}")
+    sec, ns = map(int, match.groups())
+    print(name, data)
+    return sec * 10**9 + ns
+
+
 def compare(root):
-    """Check that the OPP samples were taken inside both measured streams."""
+    """Check separate fixed, dynamic and post-rejection measurements."""
     check((root / "complete").is_file(), "incomplete run or failed policy checks")
+    last = -1
     for phase in ("fixed", "dynamic"):
         starts, stops = [], []
         for model, size in (("a", 3588000), ("b", 2002)):
             tag = phase + model
-            lines = (root / f"{tag}.log").read_text(encoding="utf-8").splitlines()
-            rows = [tuple(map(int, line.split()[1:])) for line in lines if line.startswith("R ")]
-            check(len(rows) > 2 and [r[0] for r in rows] == list(range(-2, len(rows) - 2)),
-                  f"frame order {tag}")
-            check(all(len(r) == 9 and r[1] <= r[2] < r[3] <= r[4] and r[5] == size
-                      and r[6] == 1 and r[7] > 0 for r in rows), f"reference mismatch {tag}")
-            rows = rows[2:]
+            lines, rows = workload(root, tag, size)
             n = len(rows)
-            check(lines[-1] == f"END 0 0 {n}", f"incomplete {tag}")
             starts.append(rows[0][1])
             stops.append(rows[-1][4])
             duration = stops[-1] - starts[-1]
@@ -76,16 +97,25 @@ def compare(root):
             p95 = sorted(r[4] - r[1] for r in rows)[(95 * n - 1) // 100]
             print(f"{tag} matched={n}/{n} fps={n * 1e9 / duration:.3f} p95_ms={p95 / 1e6:.3f}")
 
-        for sample in ("before", "1", "2", "3", "after"):
-            data = (root / f"{phase}-{sample}.opp").read_text(encoding="utf-8").strip()
-            match = re.fullmatch(r"OPP t=(\d+)\.(\d{9}) op=get before=([\d,]+) ret=0 after=([\d,]+)", data)
-            check(match, f"invalid readback {data}")
-            sec, ns, before, after = match.groups()
-            idle = phase == "dynamic" and sample in ("before", "after")
-            check(before == after == ("700000000,775000" if idle else "800000000,800000"), data)
-            if sample.isdigit():
-                check(max(starts) <= int(sec) * 10**9 + int(ns) <= min(stops), f"outside load {data}")
-            print(phase, sample, data)
+        idle = LOW if phase == "dynamic" else HIGH
+        before = point(root, f"{phase}-before", idle)
+        check(last < before <= min(starts), f"invalid initial sample {phase}")
+        for i in range(1, 4):
+            stamp = point(root, f"{phase}-{i}", HIGH)
+            check(max(starts) <= stamp <= min(stops), f"outside load {phase}-{i}")
+            check(stamp > before, f"reused or reordered sample {phase}-{i}")
+            before = stamp
+        last = point(root, f"{phase}-after", idle)
+        check(last >= max(stops), f"premature final sample {phase}")
+
+    invalid = point(root, "invalid", LOW, invalid=True)
+    guard = (root / "guard.log").read_text(encoding="utf-8").splitlines()
+    check(guard == [f"guard volt ret=-95 readback={LOW}",
+                    f"guard uid=65534 freq ret=-1 readback={LOW}"], "guard checks")
+    _, rows = workload(root, "recovery", 3588000)
+    check(len(rows) == 30 and last < invalid <= rows[0][1], "post-rejection recovery")
+    check(point(root, "recovery-after", LOW) >= rows[-1][4], "idle after recovery")
+    print("PASS fixed and dynamic readbacks, rejected settings and 30 matching recovery frames")
 
 
 if __name__ == "__main__":

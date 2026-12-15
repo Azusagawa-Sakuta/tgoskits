@@ -53,7 +53,13 @@ readback dynamic-before 700000000,775000
 pair dynamic
 sleep 1
 readback dynamic-after 700000000,775000
-launch "$bin/opp" invalid
-launch "$bin/guard"
+launch "$bin/opp" invalid >invalid.opp
+cat invalid.opp
+launch "$bin/guard" >guard.log
+cat guard.log
+# Check that the rejected requests did not poison the next submission.
+launch "$bin/bench" A 1 30 recovery - run >recovery.log 2>&1
+sleep 1
+readback recovery-after 700000000,775000
 sha256sum -c inputs.sha256
 echo "completed fixed and dynamic workloads" >complete
