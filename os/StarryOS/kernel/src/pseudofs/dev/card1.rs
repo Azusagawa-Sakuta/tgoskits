@@ -11,7 +11,6 @@ use ax_driver::rknpu::{
     RknpuSubmit, RknpuTask, RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK,
 };
 use ax_memory_addr::{PhysAddr, PhysAddrRange};
-use ax_runtime::hal::time::monotonic_time_nanos;
 use axfs_ng_vfs::{DeviceId, NodeFlags, VfsError, VfsResult};
 use axpoll::{IoEvents, Pollable};
 use bytemuck::{AnyBitPattern, NoUninit};
@@ -230,17 +229,6 @@ pub(crate) fn open_card1_file(
     Ok(Arc::new(Card1File::new(KernelFile::new(file, open_flags))))
 }
 
-// All opens of card1 reach the same rdrive device. Queue task-context
-// requests here instead of exposing a failed device borrow as a bad GEM
-// range. Lock order: per-open operation, this mutex, then driver access.
-// Never hold it over user copies, fd table operations or rollback.
-static NPU_ACCESS: Mutex<()> = Mutex::new(());
-
-fn with_npu_access<T>(operation: impl FnOnce() -> T) -> T {
-    let _access = NPU_ACCESS.lock();
-    operation()
-}
-
 struct Card1File {
     base: KernelFile,
     owner: GemOwner,
@@ -303,7 +291,7 @@ impl Card1File {
 
     fn exported_gem_buffer(&self, handle: u32) -> StarryResult<ExportedGemBuffer> {
         let global_handle = self.global_handle(handle)?;
-        with_npu_access(|| exported_gem_buffer(global_handle))
+        exported_gem_buffer(global_handle)
     }
 
     fn find_cpu_range(&self, address: u64, offset: u64, length: u64) -> bool {
@@ -665,9 +653,7 @@ impl Card1File {
         op: RknpuCmd,
         arg: usize,
     ) -> VfsResult<usize> {
-        if !matches!(op, RknpuCmd::Submit) {
-            info!("rknpu_driver_ioctl: op = {:?}", op);
-        }
+        info!("rknpu_driver_ioctl: op = {:?}", op);
         match op {
             RknpuCmd::Submit => {
                 let mut submit_args = RknpuSubmit::default();
@@ -676,16 +662,7 @@ impl Card1File {
                     bytemuck::bytes_of_mut(&mut submit_args),
                     arg,
                 )?;
-                let queued = monotonic_time_nanos();
-                let (acquired, finished, submit_result) = with_npu_access(|| {
-                    let acquired = monotonic_time_nanos();
-                    let result = self.handle_submit(current, &mut submit_args);
-                    (acquired, monotonic_time_nanos(), result)
-                });
-                info!(
-                    "rknpu submit mask={:#x} queue_ns={queued} enter_ns={acquired} end_ns={finished}",
-                    submit_args.core_mask
-                );
+                let submit_result = self.handle_submit(current, &mut submit_args);
                 copy_to_user(
                     current,
                     arg,
@@ -700,8 +677,7 @@ impl Card1File {
                     bytemuck::bytes_of_mut(&mut mem_create_args),
                     arg,
                 )?;
-                with_npu_access(|| rknpu::mem_create(&self.owner, &mut mem_create_args))
-                    .map_err(map_rknpu_err)?;
+                rknpu::mem_create(&self.owner, &mut mem_create_args).map_err(map_rknpu_err)?;
                 let global_handle = mem_create_args.handle;
                 let local_handle = match self.add_handle(global_handle) {
                     Ok(handle) => handle,
@@ -744,7 +720,7 @@ impl Card1File {
                     arg,
                 )?;
                 let global_handle = self.global_handle(mem_destroy.handle)?;
-                with_npu_access(|| rknpu::mem_destroy(global_handle)).map_err(map_rknpu_err)?;
+                rknpu::mem_destroy(global_handle).map_err(map_rknpu_err)?;
                 self.remove_handle(mem_destroy.handle)?;
             }
             RknpuCmd::MemSync => {
@@ -754,12 +730,10 @@ impl Card1File {
                     bytemuck::bytes_of_mut(&mut mem_sync),
                     arg,
                 )?;
-                with_npu_access(|| {
-                    if !self.find_cpu_range(mem_sync.obj_addr, mem_sync.offset, mem_sync.size) {
-                        return Err(VfsError::InvalidData);
-                    }
-                    rknpu::mem_sync(&mut mem_sync).map_err(map_rknpu_err)
-                })?;
+                if !self.find_cpu_range(mem_sync.obj_addr, mem_sync.offset, mem_sync.size) {
+                    return Err(VfsError::InvalidData);
+                }
+                rknpu::mem_sync(&mut mem_sync).map_err(map_rknpu_err)?;
                 copy_to_user(
                     current,
                     arg,
@@ -774,8 +748,7 @@ impl Card1File {
                     arg,
                 )?;
                 let action_kind = decode_rknpu_action(action.flags)?;
-                action.value = with_npu_access(|| rknpu::action(action_kind))
-                    .map_err(map_rknpu_err)?;
+                action.value = rknpu::action(action_kind).map_err(map_rknpu_err)?;
                 copy_to_user(
                     current,
                     arg,
@@ -800,13 +773,13 @@ impl Card1File {
     fn drm_prime_fd_to_handle_ioctl(&self, data: &mut [u8]) -> VfsResult<PrimeRollback<'_>> {
         let req = unsafe { &mut *(data.as_mut_ptr() as *mut DrmPrimeHande) };
         let buf = resolve_contiguous_dmabuf(req.fd).ok_or(VfsError::InvalidInput)?;
-        let dma_addr = buf.dma_phys_base() as u64;
-        let cpu_addr = buf.dma_cpu_base().ok_or(VfsError::InvalidInput)?;
-        let size = buf.dma_size();
-        let retainer = buf.dma_retainer();
-        let global_handle = with_npu_access(|| {
-            rknpu::mem_import(dma_addr, cpu_addr, size, 0, retainer)
-        })
+        let global_handle = rknpu::mem_import(
+            buf.dma_phys_base() as u64,
+            buf.dma_cpu_base().ok_or(VfsError::InvalidInput)?,
+            buf.dma_size(),
+            0,
+            buf.dma_retainer(),
+        )
         .map_err(map_rknpu_err)?;
         req.handle = match self.add_handle(global_handle) {
             Ok(handle) => handle,
@@ -933,12 +906,6 @@ fn defer_gem_destroy(handle: u32) {
 }
 
 fn destroy_gem_or_defer(handle: u32) {
-    // A final close may run in a destructor. Preserve the nonblocking
-    // cleanup path and defer rather than waiting for a running submission.
-    let Some(_access) = NPU_ACCESS.try_lock() else {
-        defer_gem_destroy(handle);
-        return;
-    };
     match rknpu::mem_destroy(handle) {
         Ok(()) => {}
         Err(error @ (rknpu::Error::Busy | rknpu::Error::Quarantined)) => {
@@ -958,12 +925,6 @@ fn destroy_gem_or_defer(handle: u32) {
 }
 
 fn retry_deferred_gem_destroys() {
-    if DEFERRED_GEM_DESTROYS.lock().is_empty() {
-        return;
-    }
-    let Some(_access) = NPU_ACCESS.try_lock() else {
-        return;
-    };
     let pending = core::mem::take(&mut *DEFERRED_GEM_DESTROYS.lock());
     for handle in pending {
         match rknpu::mem_destroy(handle) {

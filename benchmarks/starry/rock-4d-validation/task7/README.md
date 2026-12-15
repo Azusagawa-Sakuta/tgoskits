@@ -1,49 +1,77 @@
-# ROCK 4D 双模型提交时序
+# ROCK 4D 双模型并发基准
 
-两个进程分别打开 RKNPU 设备并运行不同模型时，会发生设备竞争。需核对并发输出与单跑基线是否一致，区分用户态调用重叠、内核等待和硬件实际执行。
+本目录只提供用户态基准和验证工具。RK3576 的调度与监控由 #43 提供。**尚未在合并后的内核上运行**。待 #43 合入后同步 `rk3576/integration`，核对 ABI，再在同一台空闲板卡上运行整批测试。旧提交 `f93ab07d2` 的记录来自串行调度版本，不能用于本次验收。
 
-## 1. 验证结果
+## 1. 板端采集
 
-实测使用 RK3576 上的 ChenlongOS。以下记录采自当时的板端环境，离线程序只读取归档文件。
+脚本在同一次启动中依次生成单跑参考输出、完成性能对比、长测与资源回收探测。请独占 NPU，以具有 `CAP_SYS_RAWIO` 的身份运行。设备出现故障时保留失败目录和内核日志。
 
-### 1.1 实测记录
+### 1.1 模型与构建
 
-两轮并发共 1,680/1,680 帧一致，未返回忙。首轮 A、B 分别为 8.826、263.226 帧/秒，P95 分别为 117.139、6.224 毫秒。用户态调用重叠，保留的驱动记录显示同步提交串行，无法据此认定两核并行执行。
-
-### 1.2 离线复核
-
-进入本目录执行 `python3 -B verify.py`，可核对[实测数据](duala.txt)。离线脚本检查每帧比较标记、调用重叠与已记录的内核窗口。保存的是比较结果，重算输出需要模型、输入与运行库。
-
-## 2. 实板复现
-
-让不同打开实例共享设备级提交锁。固定模型、输入与核心分配，对照单独运行和同时运行的吞吐、P95 延迟、返回忙次数、用户态及驱动时间戳。
-
-### 2.1 环境准备
-
-使用本板 RKNN 2.3.2，编译时提供匹配的 `rknn_api.h`。A 使用原卡 `/opt/rk3576-npu-demo` 下的测试模型、input.ppm 和 librknnrt.so。B 使用 [RK3576 MobileNet V1](https://github.com/airockchip/rknn-toolkit2/blob/42aa1d426c0a9e0869b6374edba009f7208a1926/rknpu2/examples/rknn_api_demo/model/RK3576/mobilenet_v1.rknn)，在工作目录命名为 mobile.rknn。A 与 B 每帧核对 3,588,000 和 2,002 字节。
-
-### 2.2 操作步骤
-
-在本目录编译，将产物放入新的板端测试目录，先建立两份参考输出，再运行并发对照。
+A 使用板卡 `/opt/rk3576-npu-demo/` 中的 `tennis-rk3576-heads-fp16.rknn`、`input.ppm` 和 `librknnrt.so`。B 使用 [RK3576 MobileNet V1](https://github.com/airockchip/rknn-toolkit2/blob/42aa1d426c0a9e0869b6374edba009f7208a1926/rknpu2/examples/rknn_api_demo/model/RK3576/mobilenet_v1.rknn)，在板端工作目录保存为 `mobile.rknn`。两个模型共用同一张 640×640 P6 图像，B 用最近邻采样至 224×224。主机在本目录使用匹配板端 RKNN 2.3.2 的头文件编译。
 
 ```sh
-# Host
 aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 -rdynamic \
-  -I"$RKNN_INCLUDE" bench.c -ldl -o bench
-
-# Board, new working directory containing bench and mobile.rknn
-export LD_LIBRARY_PATH=/opt/rk3576-npu-demo:/opt/ros2-loopback/lib
-./bench A 1 1 refa - 0 1
-./bench B 2 1 refb - 0 1
-./bench A 1 40 newsa - 0 0 > newsa.txt
-./bench B 2 800 newtb - 0 0 > newtb.txt
-for name in dual confirm; do
-    ./bench A 1 40 "${name}a" "${name}b" 0 0 > "${name}a.txt" &
-    a=$!
-    ./bench B 2 800 "${name}b" "${name}a" 0 0 > "${name}b.txt" &
-    b=$!
-    wait "$a" && wait "$b" || exit 1
-done
+  -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench
+aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 lifetime.c -o lifetime
 ```
 
-命令假定板端可直接运行交叉编译的程序，原实验用 `/opt/ros2-loopback/lib/ld-linux-aarch64.so.1 --library-path /opt/rk3576-npu-demo:/opt/ros2-loopback/lib` 显式加载。两轮均关闭重试。R 行依次为迭代号、输入开始、运行开始、运行结束、获取输出结束、输出字节数和是否一致。时间单位为 ns，负迭代为预热。用户态运行重叠 1064.825 和 1073.880 ms。内核串口有丢行，测量段分别保留 1832/3600、1836/3600 个提交窗口，复核仅覆盖保留的窗口。未验证两个核心同时执行不同模型。
+将 `bench`、`lifetime`、`run.sh` 与 `mobile.rknn` 放在同一目录。板端需提供 `sh`、`sha256sum`、`ln`、`mkdir` 和可写空间。若有原板的 `/opt/ros2-loopback/lib/ld-linux-aarch64.so.1`，脚本会显式加载它。记录内核提交、板卡、运行库和采集设置，保留运行目录。输出目录须为新路径。
+
+```sh
+sh run.sh trial-01 3600
+```
+
+脚本对模型、图像、运行库、两个可执行文件和 `A.ref`、`B.ref` 记录 SHA-256，并在运行结束时重新校验。任一进程失败或文件变动都会中止整批，只有成功才会生成 `complete`。模型、参考输出和逐帧日志留在测试环境。
+
+### 1.2 负载与判定
+
+`bench.c` 使用 `rknn_set_core_mask` 固定核心。先分别单跑 A 和 B 建立一份参考输出，再对每帧按输出索引逐字节比较，包括两帧预热。A、B 的总长度分别应为 3,588,000 和 2,002 字节。并发进程在预热后通过本轮独有的 `.ready` 文件会合。
+
+| 场景 | 日志前缀 | A 的掩码与帧数 | B 的掩码与帧数 |
+| --- | --- | --- | --- |
+| 单模型独立运行 | `soloa`、`solob1`、`solob2` | 1，40 帧 | 分别用 1 和 2，各 800 帧 |
+| 双模型同核 | `same` | 1，40 帧 | 1，800 帧 |
+| 双模型异核 | `split` | 1，40 帧 | 2，800 帧 |
+| 持续异核并发 | `soak` | 1，默认 3,600 秒 | 2，默认 3,600 秒 |
+
+最后一个参数决定持续运行的秒数。短测只用于检查采集路径，正式长测至少保留一小时。每个进程持续使用同一个上下文。每 10 秒及首尾的 `MEM` 行记录单调时钟、`/proc/self/status` 的 `VmRSS`、`/proc/meminfo` 的 `MemAvailable`，单位为 ns 和 KiB。复核持续增长时应结合整条曲线、驱动资源记录和空闲背景内存，系统内存变化本身无法定位 GEM 泄漏。
+
+## 2. 离线复核
+
+把运行目录的日志和 `complete` 复制回主机。第一条命令复核用户态结果和驱动计数，第二条命令要求额外提供独立的硬件与回收证据。未取得这些证据时只报告部分结果，严格检查会返回非零。
+
+```sh
+python3 -B verify.py trial-01
+python3 -B verify.py trial-01 --require-hardware
+```
+
+### 2.1 性能统计
+
+每条 `R` 记录帧号、输入开始、`rknn_run` 开始与结束、取回输出结束、总字节数、比较标志、成功提交数和执行时间之和。四个用户态时间戳来自 `CLOCK_MONOTONIC`，单位为 ns。负帧号只用于预热。按模型分别计算首帧开始到末帧结束的吞吐量，以及输入开始到取回输出的单帧延迟，P95 取升序第 `ceil(0.95 × N)` 项。
+
+按 #43 的 `ab7240a71` 版本，每个进程独立打开 `/dev/dri/card1` 的监控描述符，通过 `READ_NPU_STATS` 读取 29 个 u64。脚本用 `STATS begin/end` 的差值统计驱动返回的 Busy 次数，依次列出布局、查找、提交、GEM 和清理五类计数（下标 1、3、5、7、9）。下标 12、13 给出排队次数与累计等待 ns。成功提交数用下标 10 和 17 与逐帧采集交叉检查。下标 11 是成功掩码的按位或，不能做减法。
+
+`bench.c` 通过 `-rdynamic` 拦截 RKNN 的同步提交，读取 `RknpuSubmit.hw_elapse_time`（偏移 48，µs）和 `core_mask`（偏移 56）。执行时间是驱动从清中断、下发到轮询完成的计时，包含软件开销。未重新提交 Busy 请求。缺帧、字节不一致、错误掩码、统计不全、超时或隔离都会使复核失败。
+
+### 2.2 硬件并行
+
+`rknn_run_overlap_ms` 只计算用户态调用区间的交集。累计执行时长或用户态重叠都无法证明硬件并行。当前 #43 快照没有导出每次硬件开始和完成的时间戳。严格复核需在合并后以同一单调时钟取得独立设备轨迹，按原顺序导出为 `hardware.csv`，表头为 `tag,frame,mask,start_ns,end_ns`。只包含 `samea`、`sameb`、`splita`、`splitb`、`busy` 的测量段，每个成功提交一行。若无法确定连续执行区间，保留待验证状态，禁止用用户态时刻或累计值反推。
+
+复核要求每帧提交数与相应参考一致，各实际区间在该帧内，同核执行区间不重叠，异核至少有一次真实重叠。若采集缺失或时序不成立，严格模式失败。
+
+## 3. 资源回收
+
+普通退出和最后关闭用可重新分配的设备配额验证。忙时关闭另设独立试验，防止后续请求触发清理后掩盖问题。
+
+### 3.1 正常设备
+
+`lifetime.c` 按当前 `GemPool` 每个打开实例 1,024 个、设备 4,096 个对象的上限，用四个实例占据 4,095 个 4 KiB 页面。子进程拿走最后一个名额时，独立探针必须得到 `ENOMEM`。分别让子进程正常退出、由父进程发送 `SIGKILL`、关闭 `dup` 后的最后一个描述符。每次均要求恰好能重新申请一个对象。最后一种在子进程仍存活时检查，避免进程退出掩盖错误。
+
+`busy` 在独立打开实例上持有一个未导出、未映射的 8 MiB GEM。首次测量提交唤醒另一线程关闭它。拦截器在提交返回后暂缓下一次请求约一秒，仅读取已有监控描述符和内存信息。按当前 #43 实现，读取监控不会重试清理。若关闭未落在调用窗口内，或期间观察到额外 DRM 请求，本轮无效。清理调用次数和空闲内存只能用于诊断。
+
+严格复核还要求独立设备轨迹证明最后关闭时硬件仍忙。将该 GEM 的最后外部引用释放时刻、实际 DMA 释放时刻、关闭到采样结束间后续普通设备请求数和字节数导出为单行 `reclaim.csv`，表头为 `state,refs_end_ns,freed_ns,later_requests,dma_bytes`。正常状态记为 `Operational`。要求后续请求为零，在途任务和相关引用均结束后，观测窗口内已释放该 GEM。如果没有对应的生命周期记录，不填写推测值。
+
+### 3.2 隔离状态
+
+若 `STATS` 下标 15 增加或内核记录 `Quarantined`，停止本轮，保留驱动日志。按 #43 策略，无法确认安全停机时允许保留 DMA。将驱动证实的保留量单列到 `quarantine.csv`，表头为 `tag,dma_bytes`。脚本会单独报告并拒绝把该轮当作正常回收验收。当前统计接口不提供隔离字节数，缺失时记为未知，不能推定为零或泄漏。
