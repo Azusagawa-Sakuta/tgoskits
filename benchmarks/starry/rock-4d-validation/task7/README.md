@@ -14,7 +14,10 @@ A 使用板卡 `/opt/rk3576-npu-demo/` 中的 `tennis-rk3576-heads-fp16.rknn`、
 aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 -rdynamic \
   -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench
 aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 lifetime.c -o lifetime
+aarch64-linux-gnu-readelf --version-info bench lifetime | grep GLIBC_
 ```
+
+原板运行库可加载依赖 GLIBC_2.34 的程序，但不提供 GLIBC_2.38。保持上述 GNU C11 构建选项及源码中的 `_DEFAULT_SOURCE`，核对 `bench` 使用 `strtol@GLIBC_2.17`，避免交叉编译器引入 `__isoc23_strtol@GLIBC_2.38`。
 
 将 `bench`、`lifetime`、`run.sh` 与 `mobile.rknn` 放在同一目录。板端需提供 `sh`、`sha256sum`、`ln`、`mkdir` 和可写空间。若有原板的 `/opt/ros2-loopback/lib/ld-linux-aarch64.so.1`，脚本会显式加载它。记录内核提交、板卡、运行库和采集设置，保留运行目录。输出目录须为新路径。
 

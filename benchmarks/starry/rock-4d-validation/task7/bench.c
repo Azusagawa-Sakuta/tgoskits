@@ -1,4 +1,5 @@
-#define _GNU_SOURCE
+/* Keep strtol on the pre-C23 ABI supported by the board's glibc. */
+#define _DEFAULT_SOURCE 1
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdarg.h>
