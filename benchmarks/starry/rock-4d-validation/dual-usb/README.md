@@ -2,6 +2,8 @@
 
 本目录检查上层 UVC 和下层板载 Hub 子设备的生命周期。[合并前实测](board-b/README.md)中，上层相机持续取流，下层 ESP32-C3 完成三次拔插和重新枚举，四次静止状态查询均成功。**严格模式两次遇到无效 MJPEG。** 开启拒帧记录后，970 个序号中有效 965 帧，另有 5 帧解码失败，最大有效帧间隔 68 ms。
 
+另外在[固定接线复测](board-q/README.md)中，修正了命令环槽位复用和等时请求末包完成事件的处理。修正后 260 次独立打开 CDC 全部成功。使用每次传输 128 包的诊断程序，15 fps 下相机单跑、并发各取得 900 个有效帧。协商 30 fps 时实际约 24.87 fps。这两组没有进行拔插。
+
 相机一直留在上层根端口，尚缺同一相机接到下层 Hub 的对照。待 [#11](https://github.com/MF-B/tgoskits/pull/11) 合并后需同步 `rk3576/integration`，在同一块板、同一镜像和同一次启动中复测。根端口状态机和 EP0 清理由 #11 负责。
 
 ## 1. 证据范围
@@ -52,7 +54,7 @@ set -eu
 B="$PWD/benchmarks/starry/rock-4d-validation/dual-usb"
 D=$(mktemp -d)
 T=benchmarks/starry/rock-4d-validation/task6
-rev=f8811933c706c06ba64094e482fe86da7c839161
+rev=4f3720a6b13802b3c3963101670e9ba9471d1453
 mkdir "$D/task6" "$D/live"
 git archive --format=tar --output="$D/task6.tar" "$rev:$T"
 tar -xf "$D/task6.tar" -C "$D/task6"
