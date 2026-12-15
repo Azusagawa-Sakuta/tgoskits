@@ -1,5 +1,6 @@
 """Exercise the host verifier with controlled corruptions, without board access."""
 
+import hashlib
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +12,9 @@ from compare import compare_pixels, read_log
 class Verification(unittest.TestCase):
     def test_phase_boundaries_and_hardware_evidence(self):
         # A slow warmup must not affect either the measured mean or its P95.
-        log = """INPUT digest
+        sw = b"the software run paired with this hardware capture\n"
+        log = f"""INPUT digest
+SW_LOG {hashlib.sha256(sw).hexdigest()}
 FRAME 0 2 2 9000000 1000000
 FRAME 1 2 2 8000000 1000000
 PHASE hw warmup 2 3000000 1000000
@@ -24,6 +27,8 @@ OUTPUT pixels
 """
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "hw.log"
+            software = path.with_name("sw.log")
+            software.write_bytes(sw)
 
             def verify(text):
                 path.write_text(text)
@@ -46,6 +51,9 @@ OUTPUT pixels
             ]:
                 with self.subTest(replacement=new), self.assertRaises(ValueError):
                     verify(log.replace(old, new))
+            software.write_bytes(b"a different run of the same clip\n")
+            with self.assertRaisesRegex(ValueError, "software log SHA-256"):
+                verify(log)
 
     def test_ordered_nv12_including_chroma(self):
         pixels = b"abcdUVefghXY"

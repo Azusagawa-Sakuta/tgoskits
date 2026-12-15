@@ -14,6 +14,11 @@ run() {
     raw="$dir/$1.nv12"
     input=$(sha256sum < "$dir/clip.h264")
     printf 'INPUT %s\n' "${input%% *}" > "$log"
+    if [ "$1" = hw ]; then
+        # Bind the hardware run to this exact software capture, including timings.
+        sw=$(sha256sum < "$dir/sw.log")
+        printf 'SW_LOG %s\n' "${sw%% *}" >> "$log"
+    fi
     "$bin/$2" "$dir/clip.h264" "$raw" "$w" "$h" "$warmup" "$measured" >> "$log"
     output=$(sha256sum < "$raw")
     printf 'OUTPUT %s\n' "${output%% *}" >> "$log"

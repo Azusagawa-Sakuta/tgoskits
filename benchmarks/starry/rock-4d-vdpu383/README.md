@@ -100,21 +100,24 @@ aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -I"$D/mpp/inc" \
 
 同步包含 #45 的集成分支后，在仓库根目录用 `cargo xtask starry build --preset rock-4d` 构建并按板卡流程启动一次。将 `$D/board` 中的三个文件与各组的 `clip.h264`、`params` 放入板端临时目录，保留 `cases/<组名>/` 结构。记录内核提交、用户程序摘要、调度策略及频率条件。保持同一次启动、默认调度、独占解码器，避免其他任务影响全局计数。
 
-在板端临时目录执行 [run.sh](run.sh)。默认每组依次跑软件和硬件。空间有限时将通配符换成一个组目录，例如 `cases/1920x1080-ip`，逐组取回结果。1080p 默认每条路径写出 87,091,200 字节，单组需预留两份输出和解码工作内存。
+在板端临时目录执行 [run.sh](run.sh)。默认每组依次跑软件和硬件。六组原始输出共 513,515,520 字节。空间有限时将通配符换成一个组目录，例如 `cases/1920x1080-ip`，逐组取回结果。1080p 默认每条路径写出 87,091,200 字节，单组需预留两份输出和解码工作内存。
 
 ```sh
 set -eu
 chmod +x software hardware
 cat /proc/vdpu383
-sh run.sh cases/*
+sh run.sh cases/* || { cat /proc/vdpu383; exit 1; }
+cat /proc/vdpu383
 ```
 
-将同一轮的 `sw.log`、`hw.log`、`sw.nv12` 和 `hw.nv12` 按组放回主机对应的原始素材目录。在主机上执行完整验收，保留每组摘要和分阶段测量值。
+将同一轮的 `sw.log`、`hw.log`、`sw.nv12` 和 `hw.nv12` 按组原样放回主机对应的素材目录。`hw.log` 的 `SW_LOG` 行记录该轮 `sw.log` 的 SHA-256，传输时须保留日志换行符。若只重跑了软件端，需在板上重新成对执行。主机完整验收使用 `--complete`，缺组或重复组均会失败。
 
 ```sh
-python3 -B "$B/compare.py" "$D"/cases/*
+python3 -B "$B/compare.py" --complete "$D"/cases/*
 ```
 
-[compare.py](compare.py) 检查输入与输出 SHA-256、帧号、尺寸、时间采样和两阶段计数，随后逐帧比较 FFmpeg、软件与硬件的 NV12 字节。任何缺帧、额外数据或不同像素都会导致非零退出。六组均须出现 `SW+HW+FFmpeg PASS`，才能报告完整回归通过。
+[compare.py](compare.py) 检查输入与输出 SHA-256、帧号、尺寸、时间采样和两阶段计数，随后逐帧比较 FFmpeg、软件与硬件的 NV12 字节。任何缺帧、额外数据或不同像素都会导致非零退出。完整回归成功时末行显示 `PASS 6 cases (SW+HW+FFmpeg)`。不带 `--complete` 可以单独诊断一组。
 
-`COUNTERS` 记录各阶段前后 `submitted`、`completed`、`irq_handled`、`hw_errors`、`timeouts` 的差值。提交和完成数必须等于该阶段帧数，错误和超时必须为零。#45 允许轮询完成，故中断数可以低于完成数，此时应保留实际差值并核查中断注册及内核日志，不能据此声称所有帧均由中断完成。
+`COUNTERS` 记录各阶段前后 `submitted`、`completed`、`irq_handled`、`hw_errors`、`timeouts` 的差值。#45 在执行任务前累计提交数，在寄存器回读成功后累计完成数，只有中断处理函数确认的事件才计入中断数。提交和完成数必须等于该阶段帧数，错误和超时必须为零。整个默认矩阵应增加 168 次提交和 168 次完成。
+
+中断数可以低于完成数。结合首次任务日志中的 `has_irq` 判断驱动是否启用了中断等待，保留实际差值，不能把轮询完成计为中断。若解码中途退出，当前阶段可能来不及写出 `COUNTERS`，保留前后两次 `/proc/vdpu383` 快照、程序标准错误和内核日志，用于区分未提交、回读失败与硬件超时。

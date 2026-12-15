@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 
-from make_clip import probe
+from make_clip import CASES, probe
 
 
 def require(ok, message):
@@ -23,6 +23,9 @@ def read_log(path, kind, width, height, warmup, measured, digest):
         return row[1:]
 
     require(fields("INPUT", 1) == [digest], f"{path}: input SHA-256")
+    if kind == "hw":
+        paired = hashlib.sha256(path.with_name("sw.log").read_bytes()).hexdigest()
+        require(fields("SW_LOG", 1) == [paired], f"{path}: software log SHA-256")
     results = {}
     index = 0
     for phase, count in [("warmup", warmup), ("measured", measured)]:
@@ -108,10 +111,21 @@ def compare(directory, software_only):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--software-only", action="store_true")
+    parser.add_argument("--complete", action="store_true",
+                        help="require one result for every resolution and coding mode")
     parser.add_argument("cases", type=Path, nargs="+")
     args = parser.parse_args()
+    if args.complete:
+        names = [case.name for case in args.cases]
+        if len(set(names)) != len(names):
+            parser.error("duplicate case in complete matrix")
+        if set(names) != set(CASES):
+            parser.error(f"missing cases: {sorted(set(CASES) - set(names))}, "
+                         f"unknown cases: {sorted(set(names) - set(CASES))}")
     for case in args.cases:
         try:
             compare(case, args.software_only)
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
             raise SystemExit(f"FAIL {case}: {exc}") from exc
+    if args.complete:
+        print(f"PASS {len(CASES)} cases ({'SW+FFmpeg' if args.software_only else 'SW+HW+FFmpeg'})")
