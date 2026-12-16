@@ -50,6 +50,17 @@ class ReadbackTest(unittest.TestCase):
     def test_valid_capture(self):
         self.check()
 
+    def test_common_window_excludes_partial_frames_and_uses_selected_mask(self):
+        def frame(start, end, elapsed):
+            return (0, start, start, end, end, 2002, 1, 1, elapsed)
+
+        left = [frame(0, 4000, 4), frame(4000, 8000, 3), frame(8000, 12000, 4)]
+        right = [frame(3000, 9000, 2)]
+        self.assertEqual(check_board.load_window(left, right, 1), (3000, 9000, [5, 0]))
+        self.assertEqual(check_board.load_window(left, right, 2), (3000, 9000, [3, 2]))
+        with self.assertRaisesRegex(ValueError, "per-core"):
+            check_board.load_window(left, [frame(3000, 9000, 5)], 1)
+
     def test_cycle_requires_in_run_sample_and_all_successful_submits(self):
         self.trace("single1", 210, 3588000, 60)
         self.point("idle1", 205, verify.LOW)
@@ -77,6 +88,9 @@ class ReadbackTest(unittest.TestCase):
 
     def test_rejects_missing_voltage_headroom_and_inconsistent_load(self):
         saved = check_board.transitions([verify.ROOT / "board-a" / "transitions.txt"])
+        self.save("console", "\n".join(saved[:55]))
+        with self.assertRaisesRegex(ValueError, "incomplete transition"):
+            check_board.transitions([self.root / "console"], with_placement=True)
         for old, new in (("hz=700000000 uv=800000", "hz=700000000 uv=775000"),
                          ("core_busy_ns=[0, 0]", "core_busy_ns=[0, 1]")):
             self.save("console", "\n".join(saved).replace(old, new, 1))

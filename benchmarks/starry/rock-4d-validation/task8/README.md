@@ -1,6 +1,6 @@
 # ROCK 4D NPU 负载调频调压
 
-本分支为通过板级校验的 RK3576 增加两档共享供电控制，保留未启用策略时的固定频率。调度由 #43 负责。[组合镜像实测记录](board-a/README.md) 覆盖两组各 60 秒的异核双模型对照、被拒请求后的恢复和三轮单核升降档。本分支已同步包含 #43 的集成提交 `493a7570f`。执行 `python3 -B verify.py` 只复核旧版设备锁环境的历史数据。
+本分支为通过板级校验的 RK3576 增加两档共享供电控制，保留未启用策略时的固定频率。已同步合入 #43 和 #35 的集成提交 `493a7570f`。[实板记录](board-a/README.md)覆盖固定与动态各 60 秒、拒绝请求后的恢复、三轮单核升降档，以及同核和异核对照。执行 `python3 -B verify.py` 只复核旧版设备锁环境的历史数据。
 
 ## 1. 调频策略
 
@@ -30,16 +30,16 @@
 
 ### 2.1 构建与环境
 
-负载工具采用任务 7 提交 `8c2352ea0` 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。该版本兼容原板运行库的 `strtol` 接口。在存放工具源码和本目录 C 文件的主机目录编译并核对所需 GLIBC 版本，原板不提供 GLIBC_2.38。
+负载工具采用集成提交 `493a7570f` 中[任务 7](../task7) 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。该版本兼容原板运行库的 `strtol` 接口。在存放工具源码和本目录 C 文件的主机目录编译并核对所需 GLIBC 版本，原板不提供 GLIBC_2.38。
 
 ```sh
-aarch64-linux-gnu-gcc -O2 -std=gnu11 -rdynamic -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench
+aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 -Wl,--build-id=sha1 -s -rdynamic -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench
 aarch64-linux-gnu-gcc -O2 -std=gnu11 opp.c -o opp
 aarch64-linux-gnu-gcc -O2 -std=gnu11 guard.c -o guard
 aarch64-linux-gnu-readelf --version-info bench opp guard | grep GLIBC_
 ```
 
-板端将三个程序、`compare.sh` 和 [RK3576 MobileNet V1](https://github.com/airockchip/rknn-toolkit2/blob/42aa1d426c0a9e0869b6374edba009f7208a1926/rknpu2/examples/rknn_api_demo/model/RK3576/mobilenet_v1.rknn) 放在同一目录，模型命名为 `mobile.rknn`。A 使用 `/opt/rk3576-npu-demo/tennis-rk3576-heads-fp16.rknn`，两个模型共用该目录的 `input.ppm` 和 `librknnrt.so`。
+板端将三个程序、`compare.sh`、`cycle.sh`、`placement.sh` 和 [RK3576 MobileNet V1](https://github.com/airockchip/rknn-toolkit2/blob/42aa1d426c0a9e0869b6374edba009f7208a1926/rknpu2/examples/rknn_api_demo/model/RK3576/mobilenet_v1.rknn) 放在同一目录，模型命名为 `mobile.rknn`。A 使用 `/opt/rk3576-npu-demo/tennis-rk3576-heads-fp16.rknn`，两个模型共用该目录的 `input.ppm` 和 `librknnrt.so`。
 
 ### 2.2 采集与核对
 
@@ -49,14 +49,22 @@ aarch64-linux-gnu-readelf --version-info bench opp guard | grep GLIBC_
 
 复制结果目录回主机，运行 `python3 -B verify.py trial-01`，核对三次负载期读数的时间严格递增且均在两个进程的测量区间内，记录各模型帧数、吞吐量、P95 和读回值。另核对内核 `rknpu opp write`、`rknpu opp readback` 顺序与工作点，保留内核提交、板卡信息和 `inputs.sha256`。两个进程的测量窗口重叠不能单独证明异核硬件并行。
 
-### 2.3 连续升降档
+### 2.3 连续升降档与核心分配
 
-要复现组合镜像的完整对照，在尚未启用调频的一次启动中采用以下命令代替上一节的单次运行。板端需有 `timeout`、`tar` 和原板的动态加载器。`cycle.sh` 复用前一阶段的输入和参考，每轮让模型 A 在掩码 1 上运行 60 帧，核对空闲、负载中及停止后的读回。两段测试的控制台从启动调频前开始连续保留。
+要复现实板完整对照，在尚未启用调频的一次启动中采用以下命令代替上一节的单次运行。板端需有 `timeout`、`tar` 和原板的动态加载器。`cycle.sh` 复用前一阶段的输入和参考，每轮让模型 A 在掩码 1 上运行 60 帧，核对空闲、负载中及停止后的读回。随后用 #35 的参数跑同核与异核各一轮。A 固定掩码 1 运行 40 帧，B 分别用掩码 1、2 运行 800 帧。请从启动调频前开始保留控制台日志，直到最后一次空闲读回。
 
 ```sh
 mkdir trial-01
 sh compare.sh trial-01/eight
 sh cycle.sh trial-01
+sh placement.sh trial-01/eight
 ```
 
-把 `trial-01/eight` 中的日志、`.opp`、`inputs.sha256` 和 `complete` 复制回主机。运行 `python3 -B check_board.py trial-01/eight --console console.txt`，同时核对逐帧结果、驱动统计、三轮采样时序和内核切换次序。若三轮数据在独立目录，另传 `--repeat 目录`。仅核对本次已发布的 55 条内核记录时运行 `python3 -B check_board.py`。
+复制 `trial-01/eight` 中的日志、`.opp`、`inputs.sha256`、`complete` 和子目录 `placement` 下的日志、`.opp` 与 `complete` 到主机。按时间顺序传入控制台记录。若前两阶段与核心分配各保存一份日志，在本目录运行以下命令。
+
+```sh
+python3 -B check_board.py trial-01/eight --placement trial-01/eight/placement \
+  --console main.txt placement.txt
+```
+
+脚本检查逐帧一致性、掩码、提交计数、采样时序和 15 次切换。若单核三轮数据单独存放，另传 `--repeat 目录`。只复核已发布的 75 条内核记录时运行 `python3 -B check_board.py`。
