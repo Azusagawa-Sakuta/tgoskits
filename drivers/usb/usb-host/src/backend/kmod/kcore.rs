@@ -118,6 +118,8 @@ impl Core {
                 continue;
             };
             let events = hub.backend.changed_ports().await?;
+            let external = self.root_hub != Some(id);
+            let mut removed = false;
             for event in events {
                 match event {
                     PortEvent::Connected(info) => {
@@ -135,14 +137,19 @@ impl Core {
                     }
                     PortEvent::Disconnected { port_id } => {
                         self.detach_port(id, port_id);
-                        self.finish_removals().await?;
-                        if self.root_hub != Some(id) {
-                            // The caller owns open devices. Deliver their IDs
-                            // before a later poll can address the replacement.
-                            return Ok(false);
+                        if external {
+                            removed = true;
+                        } else {
+                            self.finish_removals().await?;
                         }
                     }
                 }
+            }
+            if removed {
+                // An external scan supplies only removals in this pass. Detach
+                // every sibling before a teardown error can interrupt delivery.
+                self.finish_removals().await?;
+                return Ok(false);
             }
         }
 
@@ -296,12 +303,28 @@ impl Core {
         Ok(())
     }
 
-    async fn probe_devices(&mut self) -> Result<ProbeChangesOp, USBError> {
+    async fn scan_devices(&mut self) -> Result<(), USBError> {
         self.finish_removals().await?;
         if self.changes.disconnected.is_empty() {
             while self.probe_pass().await? {}
         }
-        Ok(core::mem::take(&mut self.changes))
+        Ok(())
+    }
+
+    async fn probe_devices(&mut self) -> Result<ProbeChangesOp, USBError> {
+        match self.scan_devices().await {
+            Ok(()) => Ok(core::mem::take(&mut self.changes)),
+            Err(err) if !self.changes.disconnected.is_empty() => {
+                // A failed teardown retains its resources and may permanently
+                // block addressing. USBFS must still invalidate the old handles.
+                warn!("USB cleanup pending after logical disconnect: {err:?}");
+                Ok(ProbeChangesOp {
+                    connected: Vec::new(),
+                    disconnected: core::mem::take(&mut self.changes.disconnected),
+                })
+            }
+            Err(err) => Err(err),
+        }
     }
 }
 
@@ -697,20 +720,49 @@ mod tests {
             fail_root_hub: false,
             fail_address_once: false,
         });
+        block_on_ready(core.init()).unwrap();
+        let root = core.root_hub.unwrap();
         let calls = Arc::new(Mutex::new(Vec::new()));
         let retained = Arc::downgrade(&calls);
-        core.retiring.push(Retiring::Hub(Box::new(TestRootHub {
-            calls,
+        let child = core.allocate_hub_id();
+        let device_id = core.allocate_device_id();
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls,
+                fail_init: false,
+                fail_disconnect: true,
+                events: vec![],
+            }),
+            &core.hub_infos(),
+            1,
+            Some(root),
+        );
+        core.hubs.insert(child, hub);
+        core.topology.insert(
+            (root, 1),
+            TopologyDevice {
+                device_id,
+                child_hub: Some(child),
+            },
+        );
+        core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
+            calls: Arc::default(),
             fail_init: false,
-            fail_disconnect: true,
-            events: vec![],
-        })));
+            fail_disconnect: false,
+            events: vec![PortEvent::Disconnected { port_id: 1 }],
+        });
+
+        let removed = block_on_ready(core.device_list()).unwrap();
+        assert_eq!(removed.disconnected, [device_id]);
+        assert!(removed.connected.is_empty() && core.topology.is_empty());
+        assert!(core.quarantined.is_some());
         for _ in 0..3 {
             assert!(matches!(
                 block_on_ready(core.device_list()),
                 Err(USBError::InterfaceBroken)
             ));
         }
+        assert!(core.changes.disconnected.is_empty());
         assert_eq!(*retained.upgrade().unwrap().lock().unwrap(), ["disconnect"]);
         drop(core);
         assert!(retained.upgrade().is_none());

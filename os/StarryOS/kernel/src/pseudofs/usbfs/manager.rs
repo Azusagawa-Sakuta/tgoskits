@@ -2146,6 +2146,9 @@ mod disconnect_tests {
                     },
                 )
             };
+            // Publication precedes wakeup, even if backend teardown failed.
+            assert!(file.manager.device_numbers(1).is_empty());
+            assert!(file.manager.device_snapshot(1, 1).is_none());
             files.wake_all();
             assert!(!observer.is_armed());
             assert!(first.was_exclusively_notified());

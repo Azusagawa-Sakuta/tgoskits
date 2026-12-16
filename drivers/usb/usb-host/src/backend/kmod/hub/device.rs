@@ -16,7 +16,10 @@ use usb_if::{
     transfer::{Recipient, Request, RequestType},
 };
 
-use super::{HubOp, PortEvent, PortState, port::PortAction};
+use super::{
+    HubOp, PortEvent, PortState,
+    port::{PortAction, PortScan},
+};
 use crate::{
     Device, InterfaceSession,
     backend::kmod::hub::{HubInfo, PortChangeInfo},
@@ -59,6 +62,7 @@ struct Inner {
 
     /// 端口列表
     pub ports: Vec<Port>,
+    scan: PortScan,
 
     pub dev: Device,
 
@@ -155,6 +159,7 @@ impl HubDevice {
                 state: HubState::Uninitialized,
                 num_ports: 0,
                 ports: vec![],
+                scan: PortScan::default(),
                 dev,
                 interface_session: None,
                 descriptor: unsafe { core::mem::zeroed() },
@@ -166,60 +171,46 @@ impl HubDevice {
     }
 
     pub async fn changed_ports(&mut self) -> Result<Vec<PortEvent>, USBError> {
-        let mut changed_ports = vec![];
+        // Never debounce or reset address zero until every port was checked.
+        // Keep acknowledged removals in the hub across cancelled scans.
+        self.data.scan.begin();
+        for index in 0..self.data.ports.len() {
+            let port_id = self.data.ports[index].id;
+            let action = self.observe_port(port_id).await;
+            self.data.scan.record(port_id, action);
+        }
+        let Some(port_id) = self.data.scan.candidate()? else {
+            return Ok(self.data.scan.take_removals());
+        };
+        let status = self.data.ports[usize::from(port_id - 1)].status;
+        let candidate = self.handle_port_connection(port_id, &status).await?;
+        Ok(vec![PortEvent::Connected(candidate)])
+    }
 
-        for port_idx in 0..self.data.num_ports {
-            let port_id = port_idx + 1;
-            let (status, change) = self.get_port_status(port_id).await?;
-
-            debug!("Port {} status: {:?}", port_id, status);
-
-            if change.connection_changed {
-                info!("Port {} connection changed: {}", port_id, status.connected);
-                // 清除连接变化标志
-                self.clear_port_feature(port_id, PortFeature::CConnection)
-                    .await?;
-            }
-
-            let port = &mut self.data.ports[usize::from(port_idx)];
-            match port
-                .state
-                .observe(status.connected, change.connection_changed)
-            {
-                PortAction::Disconnect => {
-                    // Deliver the removal before another port can fail or reset.
-                    changed_ports.push(PortEvent::Disconnected { port_id });
-                    break;
-                }
-                PortAction::Enumerate => {
-                    // Address zero must remain exclusive until Core commits this child.
-                    let candidate = self.handle_port_connection(port_id, &status).await?;
-                    changed_ports.push(PortEvent::Connected(candidate));
-                    break;
-                }
-                PortAction::None => {}
-            }
-
+    async fn observe_port(&mut self, port_id: u8) -> Result<PortAction, USBError> {
+        let (status, change) = self.get_port_status(port_id).await?;
+        if change.connection_changed {
+            info!("Port {port_id} connection changed: {}", status.connected);
+            self.clear_port_feature(port_id, PortFeature::CConnection)
+                .await?;
+        }
+        let port = &mut self.data.ports[usize::from(port_id - 1)];
+        port.status = status;
+        let action = port
+            .state
+            .observe(status.connected, change.connection_changed);
+        // No await after consuming a disconnect until it has been recorded.
+        if action == PortAction::None {
             if change.enabled_changed {
-                info!("Port {} enabled changed: {}", port_id, status.enabled);
                 self.clear_port_feature(port_id, PortFeature::CEnable)
                     .await?;
-                if let Some(port) = self.data.ports.iter_mut().find(|p| p.id == port_id) {
-                    port.status = status;
-                }
             }
-
             if change.reset_complete {
-                debug!("Port {} reset complete", port_id);
                 self.clear_port_feature(port_id, PortFeature::CReset)
                     .await?;
-                if let Some(port) = self.data.ports.iter_mut().find(|p| p.id == port_id) {
-                    port.status = status;
-                }
             }
         }
-
-        Ok(changed_ports)
+        Ok(action)
     }
 
     pub fn is_superspeed(&self) -> bool {
