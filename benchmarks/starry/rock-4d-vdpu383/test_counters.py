@@ -3,6 +3,8 @@
 import unittest
 
 from counters import check_snapshots, parse_snapshot
+from make_clip import CASES
+from replay import check_exits
 
 
 def snapshot(n, health=True):
@@ -12,6 +14,15 @@ def snapshot(n, health=True):
 
 
 class Snapshots(unittest.TestCase):
+    def test_one_successful_exit_per_case_in_order(self):
+        lines = [f"{name} exit 0" for name in CASES]
+        check_exits("\n".join(lines))
+        check_exits("\n".join(line + " deltas [28, 28, 28, 0, 0]" for line in lines))
+        for bad in (lines[1:], lines + [lines[0]], [lines[0][:-1] + "1", *lines[1:]],
+                    [*lines, lines[0][:-1] + "1"], sorted(lines)):
+            with self.subTest(records=bad), self.assertRaisesRegex(ValueError, "board exit"):
+                check_exits("\n".join(bad))
+
     def test_legacy_and_current(self):
         for health in (False, True):
             self.assertEqual(parse_snapshot(snapshot(28, health), "fixture"),

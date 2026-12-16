@@ -77,6 +77,7 @@ done
 ```sh
 mkdir "$D/board" "$D/mpp"
 cp "$B/run.sh" "$D/board/"
+(cd "$B" && python3 -B -c 'from make_clip import CASES; print(*CASES, sep="\n")') >"$D/board/case-order"
 deb=libopenh264-dev_2.6.0+dfsg-2_arm64.deb
 curl -fsSL "https://deb.debian.org/debian/pool/main/o/openh264/$deb" -o "$D/$deb"
 echo "6adcd1be26c5accec68671f6cefb0c923d421351aec41feff4a8dfd1340cd8bd  $D/$deb" | sha256sum -c -
@@ -104,22 +105,28 @@ aarch64-linux-gnu-g++ -std=c++17 -O2 -Wall -Wextra -Werror -I"$D/mpp/inc" \
 
 ### 3.2 运行与验收
 
-同步包含 #45 的集成分支后，在仓库根目录用 `cargo xtask starry build --preset rock-4d` 构建并按板卡流程启动一次。将 `$D/board` 中的三个文件与各组的 `clip.h264`、`params` 放入板端临时目录，保留 `cases/<组名>/` 结构。记录内核提交、用户程序摘要、调度策略及频率条件。保持同一次启动、默认调度、独占解码器，避免其他任务影响全局计数。
+同步包含 #45 的集成分支后，在仓库根目录用 `cargo xtask starry build --preset rock-4d` 构建并按板卡流程启动一次。将 `$D/board` 中的四个文件与各组的 `clip.h264`、`params` 放入板端临时目录，保留 `cases/<组名>/` 结构。记录内核提交、用户程序摘要、调度策略及频率条件。保持同一次启动、默认调度、独占解码器，避免其他任务影响全局计数。
 
-在板端临时目录执行 [run.sh](run.sh)。默认每组依次跑软件和硬件。六组原始输出共 513,515,520 字节。空间有限时将通配符换成一个组目录，例如 `cases/1920x1080-ip`，逐组取回结果。1080p 默认每条路径写出 87,091,200 字节，单组需预留两份输出和解码工作内存。
+在板端新目录执行 [run.sh](run.sh)。完整采集和回放共用 `make_clip.CASES` 顺序。按 320、1280、1920 的宽度依次处理，每种先 IDR 后 I/P，每组先软件后硬件。脚本将每组退出码、日志、输入摘要及整轮和各组的 14 份快照保存到 `results/`。六组原始输出共 513,515,520 字节。单组诊断可以执行 `sh run.sh cases/1920x1080-ip`。1080p 默认每条路径写出 87,091,200 字节，单组需预留两份输出和解码工作内存。
 
 ```sh
 set -eu
 chmod +x software hardware
-cat /proc/vdpu383
-sh run.sh cases/* || { cat /proc/vdpu383; exit 1; }
-cat /proc/vdpu383
+sh run.sh --matrix
 ```
 
-将同一轮的 `sw.log`、`hw.log`、`sw.nv12` 和 `hw.nv12` 按组原样放回主机对应的素材目录。`hw.log` 的 `SW_LOG` 行记录该轮 `sw.log` 的 SHA-256，传输时须保留日志换行符。若只重跑了软件端，需在板上重新成对执行。主机完整验收使用 `--complete`，缺组或重复组均会失败。
+将板端的 `results/` 原样取回至主机的 `$D/results`。再将同一轮的 `sw.log`、`hw.log`、`sw.nv12` 和 `hw.nv12` 按组原样放回主机对应的素材目录。`hw.log` 的 `SW_LOG` 行记录该轮 `sw.log` 的 SHA-256，传输时须保留日志换行符。若只重跑了软件端，需在板上重新成对执行。主机完整验收使用 `--complete`，缺组或重复组均会失败。
 
 ```sh
-python3 -B "$B/compare.py" --complete "$D"/cases/*
+set -eu
+RESULTS="$D/results"
+set --
+while IFS= read -r name; do
+    set -- "$@" "$D/cases/$name"
+done <"$D/board/case-order"
+python3 -B "$B/compare.py" --complete "$@" >"$D/summary.txt"
+cat "$D/summary.txt" >>"$RESULTS/verification.txt"
+cat "$D/summary.txt"
 ```
 
 [compare.py](compare.py) 检查输入与输出 SHA-256、帧号、尺寸、时间采样和两阶段计数，随后逐帧比较 FFmpeg、软件与硬件的 NV12 字节。任何缺帧、额外数据或不同像素都会导致非零退出。完整回归成功时末行显示 `PASS 6 cases (SW+HW+FFmpeg)`。不带 `--complete` 可以单独诊断一组。
@@ -184,7 +191,7 @@ python3 -B "$B/replay.py" --cases "$D/cases"
 python3 -B "$B/replay.py" --results "$RESULTS" --cases "$D/cases" --require-health
 ```
 
-其中 `RESULTS` 指向这次复测的文本结果目录。[counters.py](counters.py) 逐组核对阶段增量，组间计数必须连续。指定 `--require-health` 后，缺少任一快照或健康字段都会使复核失败。第 4.4 节的历史归档只含控制台摘录，仍可使用默认模式复核原日志。
+其中 `RESULTS` 指向这次复测的文本结果目录。回放逐组检查 `verification.txt` 中的退出记录，每组仅允许一条，退出码须为 0，顺序须与 `CASES` 一致。[counters.py](counters.py) 逐组核对阶段增量，组间计数必须连续。指定 `--require-health` 后，缺少任一快照或健康字段都会使复核失败。第 4.4 节的历史归档只含控制台摘录，仍可使用默认模式复核原日志。
 
 ## 5. 更新驱动后的合并前实测
 

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryFile
 
@@ -27,6 +28,20 @@ def reference(directory, expected_input):
         return sha.hexdigest()
 
 
+def check_exits(report):
+    """Require exactly one successful board exit per case, in acquisition order."""
+    seen = []
+    for line in report.splitlines():
+        fields = line.split()
+        if len(fields) < 2 or fields[1] != "exit":
+            continue
+        # The original six-field driver archive also printed five counter deltas.
+        match = re.fullmatch(r"(\S+) exit 0(?: deltas \[\d+(?:, \d+){4}\])?", line)
+        require(match, f"invalid board exit: {line}")
+        seen.append(match[1])
+    require(seen == list(CASES), f"missing, duplicate or reordered board exit: {seen}")
+
+
 def replay(results, cases, require_health=False):
     # The historical text archive predates the inclusion of raw /proc snapshots.
     paths = ["before", "after"] + [f"{name}/{side}" for name in CASES for side in ("before", "after")]
@@ -38,6 +53,7 @@ def replay(results, cases, require_health=False):
     manifest = {path: sha for sha, path in
                 (row.split() for row in (results / "inputs.sha256").read_text().splitlines())}
     report = (results / "verification.txt").read_text()
+    check_exits(report)
     for name, (w, h, _) in CASES.items():
         digest = manifest[f"cases/{name}/clip.h264"]
         sw, sw_hash = read_log(results / name / "sw.log", "sw", w, h, 4, 24, digest)

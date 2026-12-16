@@ -2,6 +2,27 @@
 # Keep the script and both binaries together. Only the case paths are variable.
 set -eu
 bin=$(dirname "$0")
+# case-order is generated from make_clip.CASES on the build host.
+if [ "$#" = 1 ] && [ "$1" = --matrix ]; then
+    mkdir results
+    cat /proc/vdpu383 >results/before
+    while IFS= read -r name; do
+        dir="cases/$name"
+        mkdir "results/$name"
+        sha256sum "$dir/clip.h264" >>results/inputs.sha256
+        cat /proc/vdpu383 >"results/$name/before"
+        rc=0
+        sh "$0" "$dir" </dev/null || rc=$?
+        printf '%s exit %s\n' "$name" "$rc" >>results/verification.txt
+        cat /proc/vdpu383 >"results/$name/after"
+        [ "$rc" = 0 ] || exit "$rc"
+        cp "$dir/sw.log" "$dir/hw.log" "results/$name/"
+    done <"$bin/case-order"
+    cat /proc/vdpu383 >results/after
+    test -s results/verification.txt
+    exit
+fi
+
 both=yes
 if [ "${1:-}" = --software-only ]; then
     both=no
