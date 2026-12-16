@@ -1,0 +1,10 @@
+before-tar
+tar (GNU tar) 1.34
+rc=2
+700 outer
+
+final-tar
+tar (GNU tar) 1.34
+rc=0
+750 outer
+700 outer/inner
