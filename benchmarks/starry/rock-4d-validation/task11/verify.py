@@ -1,7 +1,7 @@
 """Recompute UVC scene statistics locally without publishing camera images."""
 import argparse
+import ctypes as ct
 import hashlib
-import io
 import re
 from pathlib import Path
 
@@ -9,6 +9,8 @@ ARCHIVE = Path(__file__).with_name("verify.txt")
 NAMES = ("first.jpg", "changed.jpg", "linux1.jpg")
 PAIRS = ("board_before_vs_after", "board_after_vs_linux")
 SIZE = (640, 480)
+TJPF_RGB = 0
+TJFLAG_STOPONWARNING = 8192
 
 
 def require(condition, message):
@@ -17,14 +19,30 @@ def require(condition, message):
 
 
 def decode(data):
-    from PIL import Image
     import numpy as np
 
     require(data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"), "JPEG markers")
-    with Image.open(io.BytesIO(data)) as photo:
-        require(photo.format == "JPEG" and photo.size == SIZE, "format or size mismatch")
-        photo.load()
-        return np.asarray(photo.convert("RGB"), dtype=np.int16)
+    # Use the same TurboJPEG API and warning policy as valid_mjpeg() in jpeg_check.h.
+    tj = ct.CDLL("libturbojpeg.so.0")
+    tj.tjInitDecompress.restype = ct.c_void_p
+    source = [ct.c_void_p, ct.c_char_p, ct.c_ulong]
+    tj.tjDecompressHeader3.argtypes = source + [ct.POINTER(ct.c_int)] * 4
+    tj.tjDecompress2.argtypes = source + [ct.c_void_p] + [ct.c_int] * 5
+    tj.tjDestroy.argtypes = [ct.c_void_p]
+    decoder = tj.tjInitDecompress()
+    require(decoder, "cannot initialize TurboJPEG")
+    try:
+        w, h, sub, cs = (ct.c_int() for _ in range(4))
+        require(tj.tjDecompressHeader3(decoder, data, len(data), ct.byref(w), ct.byref(h),
+                                       ct.byref(sub), ct.byref(cs)) == 0, "corrupt JPEG header")
+        require((w.value, h.value) == SIZE, "format or size mismatch")
+        rgb = np.empty((h.value, w.value, 3), dtype=np.uint8)
+        require(tj.tjDecompress2(decoder, data, len(data), rgb.ctypes.data, w.value, 0,
+                                 h.value, TJPF_RGB, TJFLAG_STOPONWARNING) == 0,
+                "corrupt JPEG scan data")
+        return rgb.astype(np.int16)
+    finally:
+        tj.tjDestroy(decoder)
 
 
 def measure(paths):

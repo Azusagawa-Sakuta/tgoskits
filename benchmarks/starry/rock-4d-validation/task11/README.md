@@ -4,9 +4,9 @@
 
 ## 采集与复核
 
-板端与 Linux 对照工具共用 [JPEG 检查](jpeg_check.h)。先读取 JPEG 的实际尺寸，与请求值匹配后分配 RGB 缓冲区，完整解码所有扫描行。警告、损坏、截断或尺寸不符时返回失败，不写出该帧。
+板端与 Linux 对照工具共用 [JPEG 检查](jpeg_check.h)。`verify.py --images` 也通过 TurboJPEG 读取实际尺寸并完整解码，三处均使用 `TJFLAG_STOPONWARNING`。尺寸不符、扫描数据不完整或解码出现警告时，采集端不写出该帧，复核端在统计像素差之前返回错误。
 
-在本目录执行以下命令。交叉编译依赖 aarch64-linux-gnu-gcc、仓库内的 ARM64 TurboJPEG 静态库、libusb1-sys 0.7.0 和 norm-uvc-src 0.3.0-nc 源码。可分别用 JPEG_DIR、US、UV 指定依赖目录。主机对照与回归测试需要 TurboJPEG 开发包、Pillow 和 NumPy。
+在本目录执行以下命令。交叉编译依赖 aarch64-linux-gnu-gcc、仓库内的 ARM64 TurboJPEG 静态库、libusb1-sys 0.7.0 和 norm-uvc-src 0.3.0-nc 源码。可分别用 JPEG_DIR、US、UV 指定依赖目录。Linux 主机复核图片需要 `libturbojpeg.so.0` 和 NumPy，编译对照工具和运行测试还需 TurboJPEG 开发包及 Pillow。
 
 ```sh
 bash build.sh arm64
@@ -38,3 +38,5 @@ python3 -B verify.py --images first.jpg changed.jpg linux1.jpg
 2026-12-15 使用新工具在 ROCK 4D 上复测一次，序号 1，11548 字节，解码为 640 × 480，从开流到验证完成 89 ms。该次独立取帧不替换上面的三张原图。
 
 旧检查接受了只有起止标记的四字节输入、伪造结束标志的半张图片及 320 × 240 图片。回归测试覆盖有效 JPEG、仅有标记、损坏、两种截断、错误尺寸、重复换景图及归档哈希和差异值被改写。
+
+测试将合成的 640 × 480 JPEG 截去后一半，补回 `FF D9`，按 Pillow 宽松解码的结果重算归档。即使字节数、SHA-256 和像素统计全部匹配，`verify.py --images` 也必须报告 JPEG 扫描数据损坏并以非零状态退出。

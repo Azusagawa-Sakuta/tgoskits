@@ -2,10 +2,14 @@
 import io
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
+import numpy as np
 from PIL import Image
 import verify
 
@@ -45,6 +49,28 @@ int main(void) {
         ):
             with self.subTest(case=case):
                 self.assertEqual(subprocess.run([str(exe)], input=data).returncode, expected)
+
+    def test_false_eoi_with_matching_archive(self):
+        paths = [self.dir / n for n in verify.NAMES]
+        raw = jpeg("black")
+        paths[0].write_bytes(raw[:len(raw)//2] + raw[-2:])
+        paths[1].write_bytes(jpeg("white"))
+        paths[2].write_bytes(jpeg("ivory"))
+
+        # Recreate the permissive decoder's archive, including its padded pixels.
+        def permissive(data):
+            with Image.open(io.BytesIO(data)) as photo:
+                return np.asarray(photo.convert("RGB"), dtype=np.int16)
+
+        with patch.object(verify, "decode", permissive):
+            rows = verify.measure(paths)
+        (self.dir / "verify.txt").write_text(
+            "\n".join(rows + ["TASK11_ARTIFACTS_OK"]), encoding="utf-8")
+        script = shutil.copy(verify.__file__, self.dir)
+        result = subprocess.run([sys.executable, "-B", script, "--images", *paths],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("corrupt JPEG scan data", result.stderr)
 
     def test_images_and_archive(self):
         paths = [self.dir / n for n in verify.NAMES]
