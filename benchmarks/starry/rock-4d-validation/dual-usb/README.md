@@ -35,7 +35,9 @@ python3 -B -m unittest -v test_audit test_cleanup
 
 ### 1.3 已定位的软件路径
 
-2026 年 12 月 16 日在集成基线 `493a7570f` 上补充以下故障注入。AArch64 QEMU 的内核测试共 267 项通过。12 月 15 日的实板记录只覆盖当时的正常拔插路径。
+2026 年 12 月 16 日在集成基线 `493a7570f` 上补充以下故障注入。AArch64 QEMU 的内核测试共 267 项通过。
+
+同日在 ROCK 4D 用含本次修复、#11 的 `30515f524` 和 NPU 采样的临时镜像复核固定接线。相机与 Hub、ESP32-C3 同时在线。ESP32-C3 同次打开读 6 次，再独立打开 10 次，16 次状态回复校验均正确、两路转速均为零。此次没有物理拔插，页首的拔插数据来自 12 月 15 日。
 
 - `stalled_first_port_cannot_hide_later_disconnects` 覆盖端口 1 反复寻址失败时，端口 4 仍可交付断开。先扫描各端口并交付移除，再串行复位、寻址，默认地址 0 同时只供一个端口使用。
 - `failed_removal_keeps_ownership_without_resubmitting_disconnect` 注入 `InterfaceBroken`，核对故障设备保持隔离，逻辑断开仅上报一次，后续轮询不重试已失败的硬件移除。
