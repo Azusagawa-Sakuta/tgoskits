@@ -35,6 +35,12 @@ python3 -B -m unittest -v test_audit test_cleanup
 
 ### 1.3 已定位的软件路径
 
+2026 年 12 月 16 日在集成基线 `493a7570f` 上补充以下故障注入。AArch64 QEMU 的内核测试共 267 项通过。12 月 15 日的实板记录只覆盖当时的正常拔插路径。
+
+- `stalled_first_port_cannot_hide_later_disconnects` 覆盖端口 1 反复寻址失败时，端口 4 仍可交付断开。先扫描各端口并交付移除，再串行复位、寻址，默认地址 0 同时只供一个端口使用。
+- `failed_removal_keeps_ownership_without_resubmitting_disconnect` 注入 `InterfaceBroken`，核对故障设备保持隔离，逻辑断开仅上报一次，后续轮询不重试已失败的硬件移除。
+- USBFS 的 `disconnect_wakes_all_waiters_and_stays_visible_to_late_pollers` 与 `same_address_new_generation_does_not_revive_old_fd` 分别验证旧节点消失、等待者全部唤醒和地址复用后旧句柄仍失效。
+
 [内核断开回归](usbfs-tests.txt)在 AArch64 QEMU 中运行，267 项通过。只唤醒一个等待者时，第二个等待者的断言失败。忽略设备代次时，旧描述符的挂断断言失败。恢复实现后这两项都通过。虚拟机验证文件描述符语义，板上耗时另见[实测记录](reconnect/README.md)。
 
 对比 #11 的根端口实现，第一处代码差异在连接变化位的处理。原下游 `HubDevice::changed_ports()` 清除 `C_CONNECTION` 后只看当前连接状态，快速拔插会保留旧 `Probed`。另一个问题是端口在寻址前就进入 `Probed`，寻址失败后不会重试。现在先交付旧设备移除事件，在下次扫描中复位新设备，待 `Core::connect_port()` 成功后才确认新拓扑。本次最早能观察到的路径差异见[枚举摘录](reconnect/usb.txt)和[逐轮记录](reconnect/README.md)。
