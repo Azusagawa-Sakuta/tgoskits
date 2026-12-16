@@ -52,7 +52,7 @@ def inject(side, frames):
                     peer.recv(65535)
             for i, frame in enumerate(frames):
                 if i and i % 16 == 0:
-                    time.sleep(0.003)  # Pace bursts below the socket queue capacity.
+                    time.sleep(0.015)  # Pace bursts below the socket queue capacity.
                 peer.sendto(frame, receiver)
             output, _ = process.communicate(timeout=8)
             return process.returncode, output.strip()
