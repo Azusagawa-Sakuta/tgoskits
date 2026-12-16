@@ -45,10 +45,11 @@ def endpoint(line, side, profile):
     return rx, tx, int(not ok)
 
 
-def preview(content, expected=frozenset({1000, 100})):
+def verify_runs(content, expected=frozenset({1000, 100}), *, integrated=False):
     """Check each recorded attempt and identify the latest result for each profile."""
     header, *blocks = content.strip().split("\n\n")
-    check("pre-merge" in header, "missing provenance")
+    phase = "post-merge" if integrated else "pre-merge"
+    check(phase in header, "missing provenance")
     speed = None
     latest = {}
     runs = set()
@@ -57,8 +58,13 @@ def preview(content, expected=frozenset({1000, 100})):
         if title.startswith("BOOT "):
             speed = int(title.split()[1])
             check(speed in (1000, 100) and speed not in latest, title)
-            link = [s for s in lines if "dwmac4: link " in s]
-            check(len(link) == 1 and link[0].endswith(f"link up ({speed} Mbps, full)"), title)
+            link = [s.split("dwmac4: link ")[1] for s in lines if "dwmac4: link " in s]
+            up = f"up ({speed} Mbps, full)"
+            reconnect = integrated and speed == 1000
+            check(link == ([up, "down", up] if reconnect else [up]), title)
+            if integrated:
+                pc_link = "Up 1 Gbps" if speed == 1000 else "Up 100 Mbps"
+                check(any(s.endswith(pc_link) for s in lines), f"PC link: {title}")
             latest[speed] = {}
             continue
         kind, tag, profile = title.split()
@@ -75,7 +81,8 @@ def preview(content, expected=frozenset({1000, 100})):
             print(f"Recorded failed attempt: {tag} {profile}, board={bcode} PC={pcode}")
     check(set(latest) == expected, "missing link speed or extra boot")
     for speed, outcomes in latest.items():
-        check(outcomes.keys() == PROFILES.keys(), f"incomplete {speed} Mbps series")
+        required = {"standard", "small"} if integrated and speed == 1000 else PROFILES.keys()
+        check(outcomes.keys() == required, f"incomplete {speed} Mbps series")
         result = "PASS" if all(outcomes.values()) else "FAIL"
         print(f"{result} {speed} Mbps full duplex, both directions, {outcomes}")
     return latest
@@ -83,8 +90,9 @@ def preview(content, expected=frozenset({1000, 100})):
 
 if __name__ == "__main__":
     link_test()
-    latest = preview(read("preview.txt"))
-    check(set(latest) == {1000, 100}, "both link speeds required")
+    latest = verify_runs(read("preview.txt"))
     check(all(all(row.values()) for row in latest.values()), "latest test series failed")
-    current = preview(read("candidate.txt"), expected={100})
+    current = verify_runs(read("candidate.txt"), expected={100})
     check(all(current[100].values()), "updated GMAC candidate failed")
+    merged = verify_runs(read("integrated.txt"), integrated=True)
+    check(all(all(row.values()) for row in merged.values()), "integrated GMAC failed")
