@@ -1,0 +1,134 @@
+--- a/arduino/base_control/base_control.ino
++++ b/arduino/base_control/base_control.ino
+@@ -0,0 +1 @@
++#define TASK5_LINK 2
+@@ -59,4 +60,15 @@
+-// --- 双串口 ---
+-// Serial  = USB CDC (GPIO18/19 USB口)
+-// SerialUART0 = 硬件 UART0 (GPIO20 RX / GPIO21 TX)
+-HardwareSerial SerialUART0(0);
++// Explicit build-time selection. Do not combine bytes from different sources.
++#if TASK5_LINK == 1
++  HardwareSerial SerialUART0(0);
++  #define TASK5_PORT SerialUART0
++#elif TASK5_LINK == 2
++  #if defined(ARDUINO) && !ARDUINO_USB_CDC_ON_BOOT
++    #error "Native USB CDC required for TASK5_LINK 2"
++  #endif
++  #define TASK5_PORT Serial
++  #ifndef ARDUINO
++    HardwareSerial SerialUART0(0);  // second simulated port in host tests
++  #endif
++#else
++  #error "No default chassis port. Confirm physical interface before selecting TASK5_LINK."
++#endif
+@@ -288,2 +300,5 @@
+-  Serial.begin(115200);                          // USB CDC
+-  SerialUART0.begin(115200, SERIAL_8N1, 20, 21); // 硬件 UART0
++#if TASK5_LINK == 1
++  SerialUART0.begin(115200, SERIAL_8N1, 20, 21);
++#else
++  Serial.begin(115200);
++#endif
+@@ -296,0 +312,21 @@
++// Candidate for host simulation. Time is measured by the controller, independent
++// of ROS. An expired link must explicitly reinitialize and configure the board.
++constexpr uint32_t TASK5_TIMEOUT_MS = 400;
++uint32_t task5LastCommand = 0;
++
++void task5Disarm() {
++  motorCoast(0);
++  motorCoast(1);
++  distCtrlActive = false;
++  distResult = 0;
++  atState = AT_IDLE;
++  rxState = RX_H1;
++  sysState = UNINIT;
++}
++
++void task5CheckTimeout() {
++  if ((sysState == READY || sysState == RUNNING) &&
++      (uint32_t)((uint32_t)millis() - task5LastCommand) >= TASK5_TIMEOUT_MS)
++    task5Disarm();
++}
++
+@@ -297,0 +334,8 @@
++  task5CheckTimeout();
++  for (int n = 0; n < 32 && TASK5_PORT.available(); ++n) {
++    task5CheckTimeout();
++    int byteIn = TASK5_PORT.read();
++    if (byteIn < 0) break;
++    processByte((uint8_t)byteIn);
++  }
++  task5CheckTimeout();
+@@ -299,8 +342,0 @@
+-
+-  // 接收串口数据（双路）
+-  while (Serial.available()) {
+-    processByte((uint8_t)Serial.read());
+-  }
+-  while (SerialUART0.available()) {
+-    processByte((uint8_t)SerialUART0.read());
+-  }
+@@ -384,0 +421 @@
++      if (b > sizeof(rxBuf)) { rxState = RX_H1; break; }
+@@ -410,0 +448,42 @@
++  // Task 5 profile. Raw PWM, auto-tune, individual motors and distance mode
++  // must not start work outside the dual-speed timeout.
++  task5CheckTimeout();
++  switch (cmd) {
++    case CMD_STOP:
++      task5Disarm();
++      if (len == 1 && p[0] == 2) sendAck(cmd);
++      else sendNack(cmd, ERR_INVALID_PARAM);
++      return;
++    case CMD_INIT:
++    case CMD_RESET:
++      task5Disarm();
++      if (len != 0) { sendNack(cmd, ERR_INVALID_PARAM); return; }
++      break;
++    case CMD_CONFIG:
++      if (len != 4 || !(p[0] | p[1]) || !(p[2] | p[3])) {
++        sendNack(cmd, ERR_INVALID_PARAM); return;
++      }
++      break;
++    case CMD_SET_SPEEDS: {
++      if (!(sysState == READY || sysState == RUNNING)) {
++        sendNack(cmd, ERR_WRONG_STATE); return;
++      }
++      if (len != 4) { sendNack(cmd, ERR_INVALID_PARAM); return; }
++      int16_t left = (int16_t)((p[0] << 8) | p[1]);
++      int16_t right = (int16_t)((p[2] << 8) | p[3]);
++      if (left < -100 || left > 100 || right < -100 || right > 100) {
++        sendNack(cmd, ERR_INVALID_PARAM); return;
++      }
++      break;
++    }
++    case CMD_HEARTBEAT:
++    case CMD_GET_STATUS:
++    case CMD_GET_ENCODER:
++      if (len != 0) { sendNack(cmd, ERR_INVALID_PARAM); return; }
++      break;
++    case CMD_GET_RPM:
++      if (len != 1) { sendNack(cmd, ERR_INVALID_PARAM); return; }
++      break;
++    default:
++      sendNack(cmd, ERR_UNKNOWN_CMD); return;
++  }
+@@ -431,0 +511 @@
++      task5LastCommand = (uint32_t)millis();
+@@ -457 +537,8 @@
+-      sysState = RUNNING;
++      if (spd1 == 0 && spd2 == 0) {
++        motorCoast(0);
++        motorCoast(1);
++        sysState = READY;
++      } else {
++        sysState = RUNNING;
++      }
++      task5LastCommand = (uint32_t)millis();
+@@ -703,2 +790,2 @@
+-  Serial.write(buf, idx);       // USB CDC
+-  SerialUART0.write(buf, idx);  // 硬件 UART0
++  // Never wait for an absent reader to make room in a full TX buffer.
++  if (TASK5_PORT.availableForWrite() >= idx) TASK5_PORT.write(buf, idx);

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跟球试车 · 时间对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#152c30;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:30px 18px}h1{font-size:27px;margin:5px 0}h2{font-size:18px;margin:0 0 10px}small,p{color:#4e6366}
+section{background:white;border:1px solid #d9e3e0;border-radius:12px;padding:18px;margin:16px 0;overflow:auto}
+button,label{font:inherit;cursor:pointer;color:#065954;background:#e5f4ef;padding:5px 12px;border:1px solid #b6d8d4;border-radius:7px;display:inline-block}
+button:hover,label:hover{background:#c9ece3}input[type=range]{width:100%;accent-color:#05675d}
+video{max-height:410px;width:100%;background:#102225}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}th,td{padding:8px;border-bottom:1px solid #e4ece9}
+th{color:#53676a;font-weight:500}td:first-child,th:first-child{text-align:left}tr.active{background:#ffefc9}
+#plot{display:block;width:100%;height:104px}strong{font-size:18px;color:#04665d}#readout{padding:10px 0}#clock{display:inline-block;min-width:90px}#note{display:block;margin:8px 0}output{font-family:monospace}
+</style>
+<main>
+<small id="tag"></small><h1>网球跟随试车 · 时间对照</h1>
+<p>时间从首帧采集算起。上半图显示球心，靠上偏左，靠下偏右。紫线表示标定中线。下行颜色表示送达底盘的速度指令。编码器没有提供可靠轮速，实际运动以录像为准。</p>
+<section>
+<label>选取本地录像<input hidden id="file" type="file" accept="video/*"></label>
+<button id="mark" disabled>对齐所选段的起步</button> <small id="offset">录像只在本机读取</small>
+<small id="note">先选下面一段，再把视频暂停在对应的车轮起动时刻，点击对齐。对齐只用于目视核对，含电机响应和手动标记误差。</small>
+<video id="video" controls playsinline hidden></video>
+<button id="zoom">放大所选段</button> <small id="scale"></small>
+<canvas id="plot"></canvas>
+<small>绿色为直行，蓝色为左转，橙色为右转。灰色竖线为当前时刻。下方可选中某一段，放大查看从起步到停车的过程。</small>
+<input id="seek" type="range" min="0" step="1" value="0" aria-label="板端时间">
+<strong id="clock"></strong> <button id="prev">上一帧</button> <button id="next">下一帧</button>
+<div id="readout"></div><output id="detail"></output><br><output id="feedback"></output>
+</section>
+<section><h2>指令段与停车原因</h2>
+<small>末速到停车为最后一条速度命令至发出停止帧的时间。一次摆球可能触发多段指令。</small>
+<table><thead><tr><th>选择</th><th>起步 / s</th><th>停车 / s</th><th>持续 / s</th><th>末速到停车 / ms</th><th>最大轮速差 / 档</th><th>原因</th></tr></thead><tbody id="rows"></tbody></table>
+</section></main>
+<script>
+const [tag,frames,cmds,rows,feedback]=__DATA__;
+const $=id=>document.getElementById(id), video=$('video'), seek=$('seek'), plot=$('plot');
+const reason={near:'过近',lost:'丢球',frame_timeout:'断流',time_limit:'计时结束',camera_gap:'取帧异常',stale:'数据过期',stream_end:'视频结束',cancel:'中断'};
+const end=Math.max(frames[frames.length-1][1],cmds[cmds.length-1][1]);
+let index=0, offset=null, url=null, zoom=false;
+$('tag').textContent='ROCK 4D   /   '+tag+'   ·   '+frames.length+' 帧   ·   '+rows.length+' 段';seek.max=end;
+function last(a,t){let l=0,r=a.length;while(l<r){let m=(l+r)>>1;if(a[m][0]<=t)l=m+1;else r=m}return l-1}
+function draw(t){
+ const lo=zoom?Math.max(0,Math.round(rows[index][1]*1000)-600):0;
+ const hi=zoom?Math.min(end,Math.round(rows[index][2]*1000)+600):end;
+ seek.min=lo;seek.max=hi;
+ $('scale').textContent=(lo/1000).toFixed(2)+' – '+(hi/1000).toFixed(2)+' 秒';
+ $('zoom').textContent=zoom?'查看全程':'放大所选段';
+ const w=plot.width=Math.round(plot.clientWidth*2),h=plot.height=208,c=plot.getContext('2d'),X=m=>(m-lo)*w/(hi-lo);
+ c.fillStyle='#f3f6f5';c.fillRect(0,0,w,150);c.fillStyle='#b8c6c5';c.fillRect(0,75,w,2);
+ c.fillStyle='#8662b3';for(const a of frames)if(a[3]>=.55&&a[5]!=null)c.fillRect(X(a[0]),a[5]*145,zoom?11:3,3);
+ c.fillStyle='#17615c';for(const a of frames)if(a[3]>=.55)c.fillRect(X(a[0]),a[4]*145,zoom?9:3,zoom?7:4);
+ cmds.forEach((a,i)=>{if(!a[3]||!cmds[i+1])return;c.fillStyle=a[6]>0?'#377ecb':a[6]<0?'#da8722':'#138773';c.fillRect(X(a[0]),160,Math.max(1,X(cmds[i+1][0]-a[0])),34)});
+ c.fillStyle='#364248';c.fillRect(X(t)-1,0,3,h)
+}
+function show(t,sync=false){
+ t=Math.round(Math.max(0,Math.min(end,t)));if(zoom&&(t<rows[index][1]*1000-600||t>rows[index][2]*1000+600))zoom=false;
+ draw(t);seek.value=t;
+ if(sync&&offset!==null)video.currentTime=Math.max(0,offset+t/1000);
+ const f=frames[Math.max(0,last(frames,t))],a=cmds[last(cmds,t)],p=feedback[last(feedback,t)];
+ $('feedback').textContent=p?'最近回读 '+(p[0]/1000).toFixed(3)+' s　状态 '+p[1]+'　原始编码器 '+p[2]+' / '+p[3]+'　距当前 '+(t-p[0])+' ms':'尚无设备回读';
+ $('clock').textContent=(t/1000).toFixed(3)+' s';
+ $('readout').textContent='采集帧 '+f[2]+'　'+(f[3]>=.55?'球心 '+(f[4]*100).toFixed(1)+'%'+(f[5]===null?'':'　中线 '+(f[5]*100).toFixed(1)+'%　偏差 '+Math.round((f[4]-f[5])*640)+' px'):'无可信球框')+'　置信度 '+(f[3]*100).toFixed(1)+'%　推理耗时 '+(f[1]-f[0])+' ms';
+ $('detail').textContent=a?'对应指令帧 '+a[2]+'　左 '+a[3]+'　右 '+a[4]+'　指令差 '+Math.abs(a[3]-a[4])+' 档　'+a[5].toFixed(3)+' m/s　'+a[6].toFixed(3)+' rad/s　USB 应答 '+(a[1]-a[0])+' ms':'等待第一条速度指令';
+}
+function choose(i){
+ index=i;Array.from($('rows').children).forEach((r,k)=>r.classList.toggle('active',i===k));
+ $('mark').textContent='对齐第 '+(i+1)+' 段起步';video.pause();show(rows[i][1]*1000,true)
+}
+rows.forEach(([n,a,b,dt,r,diff],i)=>{
+ let tr=$('rows').insertRow(),btn=document.createElement('button');btn.textContent='第 '+n+' 段';btn.onclick=()=>choose(i);tr.insertCell().appendChild(btn);
+ for(const value of [a.toFixed(3),b.toFixed(3),(b-a).toFixed(3),dt,diff,reason[r]||r])tr.insertCell().textContent=value
+});
+$('zoom').onclick=()=>{zoom=!zoom;if(zoom)choose(index);else show(+seek.value)};
+seek.oninput=()=>{video.pause();show(+seek.value,true)};
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{video.pause();show(frames[Math.max(0,Math.min(frames.length-1,last(frames,+seek.value)+d))][0],true)};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);offset=null;video.src=url=URL.createObjectURL(f);video.hidden=false;$('mark').disabled=true;$('offset').textContent='请选定同步时刻'};
+video.onloadedmetadata=()=>{$('mark').disabled=false};
+$('mark').onclick=()=>{video.pause();offset=video.currentTime-rows[index][1];$('offset').textContent='视频起点偏移 '+offset.toFixed(3)+' s';show(rows[index][1]*1000)};
+video.ontimeupdate=()=>{if(offset!==null)show((video.currentTime-offset)*1000)};
+window.onresize=()=>draw(+seek.value);choose(0);
+</script></html>
