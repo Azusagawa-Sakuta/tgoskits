@@ -41,7 +41,7 @@
 
 ## 2. 实验来源
 
-实测镜像 A 来自 `rk3576/integration` 的 `4cfe86690`，组合 #9 `e4e525828`、#11 `feda77b75`、#41 `6b26e834b`、#43 `ab7240a71`、#45 `6f018f89f` 以及此次本地修改。组合快照为 `bf69c9c04d816bcbca5acb6dece8cde38bb12788`，仅在本地保留。合并后需同步集成分支再做正式对照。
+实测镜像 A 来自 `rk3576/integration` 的 `4cfe86690`，组合 #9 `e4e525828`、#11 `feda77b75`、#41 `6b26e834b`、#43 `ab7240a71`、#45 `6f018f89f` 以及此次本地修改。组合快照为 `bf69c9c04d816bcbca5acb6dece8cde38bb12788`，仅在本地保留。该记录用于合并前对照。
 
 ### 2.1 证据核对
 
@@ -61,23 +61,4 @@
 python3 -B check_board.py main/eight --repeat repeat --console dynA.raw cyclesA.raw
 ```
 
-### 2.2 在指定调度版本上复测
-
-[适配补丁](../rev43.patch) 仅用于在 #43 的 `ab7240a71750a873004a79fa16ea8ac387ce5684` 上复现计量和调频接口。它给 `RknpuRuntime::submit_measured`、`card1` 和主机测试配置增加接入点，调度、故障隔离与 GEM 逻辑由 #43 提供。复用本分支的 `power.rs` 和 `rock4d.rs`，无需合并另一套驱动。此步骤只复现五个相关源文件，不能重建含其他候选改动的整份 A 镜像。
-
-在本任务分支的仓库根目录，准备一个已包含上述 #43 提交的本地仓库。以下命令在新的临时工作树上操作。正式合并后按新接口同步，不能把这个补丁再次叠加到已适配的内核上。
-
-```sh
-set -eu
-base=ab7240a71750a873004a79fa16ea8ac387ce5684
-trial=$(mktemp -d)/rk3576
-patch=$PWD/benchmarks/starry/rock-4d-validation/task8/rev43.patch
-git worktree add --detach "$trial" "$base"
-git -C "$trial" apply --check "$patch"
-git -C "$trial" apply "$patch"
-cp drivers/ax-driver/src/rknpu/power.rs drivers/ax-driver/src/rknpu/rock4d.rs \
-    "$trial/drivers/ax-driver/src/rknpu/"
-git -C "$trial" diff --check
-```
-
-在临时树中用项目的 ROCK 4D 配置构建 StarryOS，执行上述板端对照。该版本在获核后以 `CoreLease.acquired_mask` 开始计量，计量作用域先于核心租约结束。测量的是获核后提交区间，不能直接换算为运算单元的有效周期。
+[历史适配补丁](https://github.com/DOUSHABAOLIDHONGDOU/tgoskits/blob/3e37358fc458dcef80f0b4c5f9bf2c214f61ac95/benchmarks/starry/rock-4d-validation/task8/rev43.patch) 仅适用于合并前的调度版本。本分支已经接入 #43，构建时无需再应用补丁。

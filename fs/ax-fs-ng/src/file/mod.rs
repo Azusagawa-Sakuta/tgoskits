@@ -26,5 +26,7 @@ pub(crate) use cache::{
     retire_filesystem_cache, writeback_filesystem_pages, writeback_filesystem_pages_periodic,
 };
 pub use handle::{File, FileBackend};
+#[cfg(feature = "vfs")]
+pub use open::ResolveFlags;
 pub use open::{FileFlags, OpenOptions, OpenResult};
 pub use page::{CachedPageBacking, CachedPageBytes, PageCache};

@@ -1057,6 +1057,43 @@ fn collect_cpu_presence(cpus: &CpuSet, cpu_num: usize) -> Vec<bool> {
     cpu_presence
 }
 
+fn fd_index(name: &str) -> VfsResult<i32> {
+    if (name.starts_with('0') && name.len() > 1) || !name.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(VfsError::NotFound);
+    }
+    name.parse().map_err(|_| VfsError::NotFound)
+}
+
+/// Recognize an actual descriptor link in this task's table. A pathname
+/// matching a conventional alias can also name an ordinary file after chroot.
+pub(crate) fn self_fd_number(path: &str) -> Option<i32> {
+    let name = path
+        .strip_prefix("/proc/self/fd/")
+        .or_else(|| path.strip_prefix("/dev/fd/"))?;
+    let fd = fd_index(name).ok()?;
+    let task = current_user_task();
+    let cred = task.as_thread().cred();
+    let access = crate::syscall::mutation_credentials(&cred);
+    let context = current_fs_context();
+    let fs = context.lock();
+    let link = fs
+        .resolve_no_follow_checked(path, |dir| {
+            fs.check_search_path(dir, fs.permission_boundary(), &access)
+        })
+        .ok()?;
+    if link.node_type() != NodeType::Symlink || link.is_root_of_mount() {
+        return None;
+    }
+    let parent = link
+        .parent()?
+        .entry()
+        .downcast::<SimpleDir<ThreadFdDir>>()
+        .ok()?;
+    let owner = require_proc_task(&parent.operations().task).ok()?;
+    let table = owner.as_thread().clone_scope_item(&FD_TABLE);
+    Arc::ptr_eq(&table, &crate::file::current_fd_table()).then_some(fd)
+}
+
 /// The /proc/[pid]/fd directory
 struct ThreadFdDir {
     fs: Arc<SimpleFs>,
@@ -1082,7 +1119,7 @@ impl SimpleDirOps for ThreadFdDir {
     fn lookup_child(&self, name: &str) -> VfsResult<NodeOpsMux> {
         let fs = self.fs.clone();
         let task = require_proc_task(&self.task)?;
-        let fd = name.parse::<u32>().map_err(|_| VfsError::NotFound)?;
+        let fd = fd_index(name)?;
         let fd_table = task.as_thread().clone_scope_item(&FD_TABLE);
         let path = fd_table
             .read()
@@ -1124,7 +1161,7 @@ impl SimpleDirOps for ThreadFdInfoDir {
     fn lookup_child(&self, name: &str) -> VfsResult<NodeOpsMux> {
         let fs = self.fs.clone();
         let task = require_proc_task(&self.task)?;
-        let fd = name.parse::<u32>().map_err(|_| VfsError::NotFound)?;
+        let fd = fd_index(name)?;
         let fd_table = task.as_thread().clone_scope_item(&FD_TABLE);
         let pidfd = fd_table
             .read()
