@@ -23,6 +23,7 @@ use crate::{
         MAX_EXEC_ARG_BYTES, MmHandle, load_user_app, new_user_image_builder,
         validate_exec_arg_size, vm_load_string, vm_load_until_nul,
     },
+    pseudofs::proc::self_fd_number,
     sync::{InterruptibleMutexExt, Mutex},
     task::{TidNumber, future::block_on, zap_thread},
 };
@@ -111,14 +112,6 @@ pub fn sys_execve(
         current_fs_context().lock().resolve(&path)?
     };
     do_execve(current, uctx, loc, path, argv, envp)
-}
-
-fn self_fd_number(path: &str) -> Option<c_int> {
-    ["/proc/self/fd/", "/dev/fd/"]
-        .into_iter()
-        .find_map(|prefix| path.strip_prefix(prefix))?
-        .parse()
-        .ok()
 }
 
 /// execveat(2) — like execve, but the program is identified by `dirfd` plus

@@ -1,0 +1,95 @@
+--- a/gem.h
++++ b/gem.h
+@@ -33,11 +33,12 @@
+     return fd;
+ }
+
+-static void allocate(int fd, size_t bytes)
++static uint32_t allocate(int fd, size_t bytes)
+ {
+     struct gem_create gem = {.size = bytes};
+     if (ioctl(fd, CREATE, &gem))
+         die("GEM create");
++    return gem.handle;
+ }
+
+ static void checked_close(int fd)
+--- a/bench.c
++++ b/bench.c
+@@ -5,6 +5,7 @@
+ #include <stdarg.h>
+ #include <stdatomic.h>
+ #include <string.h>
++#include <sys/mman.h>
+ #include <sys/syscall.h>
+ #include <time.h>
+ #include "gem.h"
+@@ -76,8 +77,19 @@
+         fprintf(stderr, "Quarantined: retain DMA accounting separately\n");
+ }
+
+-/* An independent open owns a single unexported GEM. Coordinate a last close
+- * with the first measured submit. Only a device trace can prove a busy close. */
++/* Additional fixture for #43. An independent mapping retains a GEM, not
++ * the file. Its contents are unrelated to the model and never submitted. */
++struct gem_map {
++    uint32_t handle, reserved;
++    uint64_t offset;
++};
++#define QUERY_OFFSET _IOWR('d', 0x43, struct gem_map)
++_Static_assert(QUERY_OFFSET == 0xc0106443, "check RknpuMemMap");
++#define BYTES (8U * 1024U * 1024U)
++#define MARK 0x484f4c44U
++#define TAIL (BYTES / sizeof(uint32_t) - 1)
++static volatile uint32_t *mapping;
++
+ static pthread_t closer;
+ static int trigger[2], victim;
+ static U close_start, close_end;
+@@ -105,7 +117,24 @@
+ static void arm_close(void)
+ {
+     victim = card();
+-    allocate(victim, 8 * 1024 * 1024);
++    U begin = now();
++    struct gem_map obj = {.handle = allocate(victim, BYTES)};
++    U allocated = now();
++    if (!obj.handle || ioctl(victim, QUERY_OFFSET, &obj))
++        die("GEM offset");
++    if (obj.offset != ((uint64_t)obj.handle << 12))
++        exit(1);
++    U before_map = now();
++    mapping = mmap(NULL, BYTES, PROT_READ | PROT_WRITE, MAP_SHARED,
++                   victim, (off_t)obj.offset);
++    if (mapping == MAP_FAILED)
++        die("GEM mmap");
++    mapping[0] = MARK;
++    mapping[TAIL] = ~MARK;
++    if (mapping[0] != MARK || mapping[TAIL] != ~MARK)
++        exit(1);
++    printf("MAPPED %llu %llu %llu %llu %u %llu %u\n",
++           begin, allocated, before_map, now(), obj.handle, (U)obj.offset, BYTES);
+     if (pipe(trigger))
+         die("pipe");
+     int rc = pthread_create(&closer, NULL, close_gem, NULL);
+@@ -149,6 +178,20 @@
+         /* Block the caller's next request through the observation window.
+          * The deadline bounds sampling, it is not evidence of reclamation. */
+         snapshot("close");
++        memory();
++        /* Keep the mapping after completion of this synchronous submission.
++         * The caller cannot submit the remaining work until we return. */
++        nap(100000000);
++        U retained = now();
++        uint32_t first = mapping[0], last = mapping[TAIL];
++        if (first != MARK || last != ~MARK)
++            exit(1);
++        U before = now();
++        if (munmap((void *)mapping, BYTES))
++            die("GEM munmap");
++        U after = now();
++        mapping = NULL;
++        printf("UNMAPPED %llu %llu %llu %u %u\n", retained, before, after, first, last);
+         memory();
+         for (int i = 0; i < 10; ++i)
+             nap(100000000);
