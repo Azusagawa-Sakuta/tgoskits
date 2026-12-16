@@ -22,7 +22,7 @@ mod cru;
 mod pm;
 
 #[cfg(feature = "rockchip-soc")]
-mod pinctrl;
+pub(crate) mod pinctrl;
 
 pub mod thermal;
 
