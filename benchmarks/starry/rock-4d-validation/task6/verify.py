@@ -18,6 +18,10 @@ ROUNDS = ("base",) + tuple(name for k, group in PHASES.items() if k != "manual" 
 MANUAL = {"manual1", "manual2"}
 PLUGS = {"plug", "fast1", "fast2", "recover"} | MANUAL
 OPERATOR_MS = 120000
+# Use the exact bound compiled into the collector.
+FAST_GAP_LIMIT_MS = int(re.search(
+    r"^#define FAST_GAP_LIMIT_MS ([1-9][0-9]*)$",
+    (ROOT / "timing.h").read_text(encoding="ascii"), re.M)[1])
 
 
 def read(path):
@@ -77,9 +81,15 @@ def audit_capture(lines, timings=None):
     has_run = any(row.startswith("RUN ") for row in events)
     check(phase != "manual" or has_run, "manual: missing address history")
     rows = iter(events)
-    colors = check_rounds(rows, rounds, phase, timings, has_run=has_run)
+    colors, fast_gap = check_rounds(rows, rounds, phase, timings, has_run=has_run)
     end = "TASK6_PHASE_OK" if phase else "TASK6_CAPTURE_OK"
-    check(list(rows) == [end], "incomplete or mixed runs")
+    tail = list(rows)
+    if fast_gap > FAST_GAP_LIMIT_MS:
+        # Older captures used the normal terminator even on a late replug.
+        check(tail in ([end], [f"TASK6_ORDINARY_RECONNECT gap_ms={fast_gap}"]),
+              "incomplete or mixed runs")
+        raise ValueError(f"ordinary reconnect only: gap_ms={fast_gap} exceeds {FAST_GAP_LIMIT_MS}")
+    check(tail == [end], "incomplete or mixed runs")
     return phase, colors
 
 
@@ -88,6 +98,7 @@ def check_rounds(rows, rounds, phase, timings=None, *, has_run=True):
     colors = {}
     old = bus = 0
     pids = set()
+    fast_gap = -1
     prior_capture = 0
     for name in rounds:
         if has_run:
@@ -120,8 +131,11 @@ def check_rounds(rows, rounds, phase, timings=None, *, has_run=True):
               f"{name}: stream exit or count")
         if name == "manual2":
             check(gap >= prior_capture + since_close + enum, "manual2: impossible enumeration interval")
+        elif name == "fast2":
+            check(gap > 0 and gap >= prior_capture + enum, "fast2: impossible enumeration interval")
+            fast_gap = gap
         else:
-            check(gap >= prior_capture + enum and gap > 0 if name == "fast2" else gap == -1, f"{name}: rapid replug")
+            check(gap == -1, f"{name}: unexpected enumeration interval")
         if plug:
             window = OPERATOR_MS if manual else 15000
             check(addr != old and 0 <= enum <= window and first >= opened, f"{name}: recovery")
@@ -148,7 +162,7 @@ def check_rounds(rows, rounds, phase, timings=None, *, has_run=True):
         if manual:
             if timings is not None:
                 timings.append((name, removal, since_close, enum, first, gap))
-    return colors
+    return colors, fast_gap
 
 
 def audit(lines):

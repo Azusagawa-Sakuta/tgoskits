@@ -43,7 +43,9 @@ OUT=/tmp/reopen-arm64 bash build.sh
 
 固定机位和照明，准备深灰卡 A、浅灰卡 B，均需覆盖画面大半。单项运行时选择 `./reopen-arm64 reopen >reopen.log`、`./reopen-arm64 plug >plug.log` 或 `./reopen-arm64 live >live.log`。各阶段均先采集本次 `base`，其中 `reopen` 和 `plug` 从 A 开始，`live` 从 B 开始。拔出后可从容换卡，看到 `Change scene` 时准备好再按回车，看到 `INSERT` 插回原口。取流中拔出请等 `LIVE: unplug NOW`。
 
-单独执行 `./reopen-arm64 fast >fast.log` 可记录两次快速复插及两次换景，从 B 开始。首次恢复后立即提示再次拔出，程序记录两次枚举的实际间隔。按下表依次执行四个阶段可用 ./reopen-arm64 >capture.log，此命令不含独立的 manual 阶段。
+单独执行 `./reopen-arm64 fast >fast.log` 可记录两次快速复插及两次换景，从 B 开始。首次恢复后立即提示再次拔出。以单调时钟首次确认 `fast1` 新地址和节点同时可见为起点，第二次确认 `fast2` 新地址和节点同时可见为终点。间隔包含中间的取流、关闭、换景和拔插。`timing.h` 为采集及回放共用的上限，间隔大于零且不超过 5,000 ms 才计为快速复插。超限仍完成画面和重开检查，记录实际 `gap_ms`，标记 `TASK6_ORDINARY_RECONNECT` 并返回 2。离线核对也只归为普通重连，快速用例不通过。`manual` 仍按每步 120 秒独立计时。
+
+按下表依次执行四个阶段可用 ./reopen-arm64 >capture.log，此命令不含独立的 manual 阶段。
 
 | 轮次 | 动作及画面 |
 | --- | --- |

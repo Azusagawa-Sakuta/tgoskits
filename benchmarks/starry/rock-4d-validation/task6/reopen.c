@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <libuvc/libuvc.h>
 #include "frame.h"
+#include "timing.h"
 
 enum { VID = 0x1e45, PID = 0x8022, EXIT_MS = 5000 };
 enum { OPERATOR_MS = 120000 };
@@ -176,7 +177,7 @@ static void ready(const char *prompt) {
 
 enum mode { BASE, REOPEN, PLUG, RAPID, CONTROL, LIVE, RECOVER, MANUAL };
 
-static void run(struct record *r, const char *name, enum mode mode) {
+static millis run(struct record *r, const char *name, enum mode mode) {
     static struct address current;
     static millis detected;
     struct address old = current;
@@ -223,7 +224,9 @@ static void run(struct record *r, const char *name, enum mode mode) {
         printf("ENUM %s bus=%u device=%u old=%u stale=%d enum_ms=%lld gap_ms=%lld\n",
                name, current.bus, current.device, old.device, stale, enumeration, gap);
         require(current.bus == old.bus && !stale, "bus changed or old address remains");
-        require(mode != RAPID || gap > 0, "missing interval between enumerations");
+        if (mode == RAPID)
+            require(prior > 0 && gap > 0 && detected - enumeration >= r->closed,
+                    "invalid interval between enumerations");
     } else {
         if (mode == BASE || mode == REOPEN)
             ready("Set next scene and press Enter.");
@@ -279,6 +282,7 @@ static void run(struct record *r, const char *name, enum mode mode) {
     if (mode == REOPEN || (plug && mode != MANUAL))
         require(r->samples[0].stats.changed > PIXELS / 10 &&
                 r->samples[SAMPLES-1].stats.changed > PIXELS / 10, "scene did not change");
+    return gap;
 }
 
 int main(int argc, char **argv) {
@@ -286,6 +290,7 @@ int main(int argc, char **argv) {
     struct record *r = mmap(NULL, sizeof *r, PROT_READ | PROT_WRITE,
                             MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     require(r != MAP_FAILED, "shared buffer");
+    millis fast_gap = -1;
     int all = argc == 1;
     int reopen = all || (argc == 2 && !strcmp(argv[1], "reopen"));
     int plug = all || (argc == 2 && !strcmp(argv[1], "plug"));
@@ -316,7 +321,7 @@ int main(int argc, char **argv) {
         ready("ARM fast1 B to A then A to B rapid unplug. Press Enter when ready.");
         run(r, "fast1", PLUG);
         announce("Switch scene during the next unplug. No Enter for fast2.");
-        run(r, "fast2", RAPID);
+        fast_gap = run(r, "fast2", RAPID);
         run(r, "fast2_ref", CONTROL);
     }
     if (live) {
@@ -324,6 +329,10 @@ int main(int argc, char **argv) {
         run(r, "live", LIVE);
         run(r, "recover", RECOVER);
         run(r, "recover_ref", CONTROL);
+    }
+    if (fast_gap > FAST_GAP_LIMIT_MS) {
+        printf("TASK6_ORDINARY_RECONNECT gap_ms=%lld\n", fast_gap);
+        return 2;
     }
     announce(all ? "TASK6_CAPTURE_OK" : "TASK6_PHASE_OK");
     return 0;

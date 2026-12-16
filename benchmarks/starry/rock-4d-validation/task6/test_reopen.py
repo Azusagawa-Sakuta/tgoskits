@@ -107,6 +107,23 @@ class ReopenChecks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify.audit(raw.replace(old, new).splitlines())
 
+    def test_rapid_enumeration_boundary(self):
+        for phase in ("fast", None):
+            raw = "\n".join(events(phase))
+            for gap in (4999, 5000, 5001, 60000):
+                with self.subTest(phase=phase, gap=gap):
+                    log = raw.replace("1900", str(gap)).splitlines()
+                    if gap <= 5000:
+                        self.assertEqual(verify.audit_capture(log)[0], phase)
+                        continue
+                    for marker in (log[-1], f"TASK6_ORDINARY_RECONNECT gap_ms={gap}"):
+                        log[-1] = marker
+                        with self.assertRaisesRegex(ValueError, f"ordinary reconnect only: gap_ms={gap}"):
+                            verify.audit_capture(log)
+                    log[-1] = "TASK6_ORDINARY_RECONNECT gap_ms=0"
+                    with self.assertRaisesRegex(ValueError, "incomplete or mixed"):
+                        verify.audit_capture(log)
+
     def test_manual_separate_from_fast(self):
         raw = "\n".join(events("manual"))
         for gap in (2000, 4000, 6750):
