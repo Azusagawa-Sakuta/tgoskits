@@ -13,7 +13,7 @@ use super::osal::Kernel;
 use crate::{
     DeviceAddressInfo,
     backend::{
-        BackendOp,
+        BackendOp, DisconnectHandler,
         kmod::hub::{Hub, HubDevice, HubId, HubInfo, HubOp, PortChangeInfo, PortEvent},
         ty::{DeviceInfoOp, DeviceOp, EventHandlerOp, ProbeChangesOp, ProbedDeviceInfoOp},
     },
@@ -95,8 +95,13 @@ impl Core {
         id
     }
 
-    async fn probe_hubs(&mut self, changes: &mut ProbeChangesOp) -> Result<bool, USBError> {
+    async fn probe_hubs(
+        &mut self,
+        changes: &mut ProbeChangesOp,
+        on_disconnect: &mut DisconnectHandler<'_>,
+    ) -> Result<bool, USBError> {
         let mut pending = Vec::new();
+        let first_removal = changes.disconnected.len();
         let hub_ids = self.hubs.keys().copied().collect::<Vec<_>>();
 
         for id in hub_ids {
@@ -115,6 +120,10 @@ impl Core {
                     }
                 }
             }
+        }
+
+        if changes.disconnected.len() > first_removal {
+            on_disconnect(&changes.disconnected[first_removal..]);
         }
 
         let mut added_hub = false;
@@ -266,13 +275,16 @@ impl Core {
         hub.backend.changed_ports().await
     }
 
-    async fn probe_devices(&mut self) -> Result<ProbeChangesOp, USBError> {
+    async fn probe_devices(
+        &mut self,
+        on_disconnect: &mut DisconnectHandler<'_>,
+    ) -> Result<ProbeChangesOp, USBError> {
         let mut result = ProbeChangesOp {
             connected: Vec::new(),
             disconnected: Vec::new(),
         };
 
-        while self.probe_hubs(&mut result).await? {
+        while self.probe_hubs(&mut result, on_disconnect).await? {
             // Newly discovered hubs need their first scan.
         }
         Ok(result)
@@ -312,7 +324,14 @@ impl BackendOp for Core {
     }
 
     fn device_list<'a>(&'a mut self) -> BoxFuture<'a, Result<ProbeChangesOp, USBError>> {
-        self.probe_devices().boxed()
+        async { self.probe_devices(&mut |_| {}).await }.boxed()
+    }
+
+    fn device_list_with_disconnect<'a>(
+        &'a mut self,
+        on_disconnect: &'a mut DisconnectHandler<'_>,
+    ) -> BoxFuture<'a, Result<ProbeChangesOp, USBError>> {
+        self.probe_devices(on_disconnect).boxed()
     }
 
     fn open_device<'a>(
@@ -424,6 +443,7 @@ mod tests {
             &'a mut self,
             _addr: DeviceAddressInfo,
         ) -> BoxFuture<'a, Result<Box<dyn DeviceOp>, USBError>> {
+            self.calls.lock().unwrap().push("enumerate");
             async { Err(USBError::NotSupported) }.boxed()
         }
 
@@ -523,7 +543,7 @@ mod tests {
             port_speed: usb_if::host::hub::Speed::High,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
-            calls,
+            calls: calls.clone(),
             fail_init: false,
             events: vec![connect.clone(), PortEvent::Disconnected { port_id: 2 }],
         }));
@@ -536,15 +556,30 @@ mod tests {
                 child_hub: None,
             },
         );
-        let changes = block_on_ready(core.device_list()).unwrap();
+        // Opening a device transfers its ownership out of Core. Its owner is
+        // responsible for releasing the old control endpoint on removal.
+        let old_ep0 = Mutex::new(Some(42));
+        let mut disconnect = |ids: &[usize]| {
+            assert_eq!(ids, [42]);
+            assert_eq!(old_ep0.lock().unwrap().take(), Some(42));
+            calls.lock().unwrap().push("release-ep0");
+        };
+        let changes = block_on_ready(core.device_list_with_disconnect(&mut disconnect)).unwrap();
         assert_eq!(changes.disconnected, [42]);
         assert!(changes.connected.is_empty());
         assert!(!core.topology.contains_key(&(root, 2)));
         assert!(
-            block_on_ready(core.device_list())
+            block_on_ready(core.device_list_with_disconnect(&mut disconnect))
                 .unwrap()
                 .disconnected
                 .is_empty()
+        );
+        assert_eq!(*old_ep0.lock().unwrap(), None);
+        assert!(
+            calls
+                .lock()
+                .unwrap()
+                .ends_with(&["release-ep0", "enumerate"])
         );
 
         core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
