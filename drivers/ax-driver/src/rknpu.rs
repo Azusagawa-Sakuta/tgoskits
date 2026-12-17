@@ -363,6 +363,7 @@ impl<'a> CoreLease<'a> {
 
 impl Drop for CoreLease<'_> {
     fn drop(&mut self) {
+        let elapsed_ns = (self.clock)().saturating_sub(self.acquired_at_ns);
         for (core_idx, slot) in self.runtime.core_slots.iter().enumerate() {
             if self.acquired_mask & core_mask_for_index(core_idx) != 0 {
                 slot.in_use.store(false, Ordering::Release);
@@ -372,7 +373,6 @@ impl Drop for CoreLease<'_> {
             let mut sched = self.runtime.scheduler.lock();
             sched.busy_mask &= !self.acquired_mask;
         }
-        let elapsed_ns = (self.clock)().saturating_sub(self.acquired_at_ns);
         self.runtime
             .telemetry
             .record_release(self.acquired_mask, elapsed_ns);
@@ -2195,5 +2195,62 @@ mod tests {
         assert_eq!(after.submit_ok - before.submit_ok, 0);
         assert_eq!(after.per_core_completed, before.per_core_completed);
         assert!(after.quarantined);
+    }
+
+    #[test]
+    fn telemetry_same_core_handoff_does_not_double_count_busy_ns() {
+        static NOW: AtomicU64 = AtomicU64::new(0);
+        static PAUSE: Barrier = Barrier::new(2);
+
+        NOW.store(0, Ordering::SeqCst);
+
+        fn clock() -> u64 {
+            NOW.load(Ordering::SeqCst)
+        }
+
+        fn first_clock() -> u64 {
+            if clock() == 100 {
+                PAUSE.wait();
+                PAUSE.wait();
+            }
+            clock()
+        }
+
+        let (rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let first_rt = rt.clone();
+        let holder = thread::spawn(move || {
+            let first = first_rt
+                .acquire_cores(RKNPU_CORE0_MASK, true, 10, first_clock, &mut || {
+                    panic!("nonblocking first acquire should not yield");
+                })
+                .unwrap();
+            NOW.store(100, Ordering::SeqCst);
+            drop(first);
+        });
+
+        PAUSE.wait();
+        let probe_err = rt
+            .acquire_cores(RKNPU_CORE0_MASK, true, 10, clock, &mut || {
+                panic!("nonblocking handoff probe should not yield");
+            })
+            .err();
+        PAUSE.wait();
+        holder.join().unwrap();
+        assert_eq!(probe_err, Some(Error::Busy));
+
+        let second = rt
+            .acquire_cores(RKNPU_CORE0_MASK, true, 10, clock, &mut || {
+                panic!("nonblocking second acquire should not yield");
+            })
+            .unwrap();
+        NOW.store(200, Ordering::SeqCst);
+        drop(second);
+
+        let snap = rt.telemetry_snapshot();
+        assert_eq!(snap.per_core_busy_ns, [200, 0, 0]);
+        assert_eq!(snap.per_core_jobs, [2, 0, 0]);
+        assert_eq!(snap.busy_rejects, 1);
+        assert_eq!(snap.max_concurrent_cores, 1);
+        assert_eq!(clock(), 200);
     }
 }
