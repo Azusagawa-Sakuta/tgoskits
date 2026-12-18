@@ -1,0 +1,34 @@
+2026-12-15  ROCK 4D | USB dual-controller v3 | Windows direct Ethernet 1 Gbps
+Kernel SHA-256 (usb5-usb3.bin) 70392d793f4fe4bc177c76ce16e578b5d71dd1eab12d1b6e1e9450748f460d04
+ARM64 udp-r4 SHA-256 742645620083ec3d9daf884d622f9563f8cc193d9a99be2f40302aa9eea7ad05
+Preliminary run only. This is not a 100 Mbps link or a test of the merged #9 driver.
+
+first-throughput
+BOARD rx=156180 tx=156250 missing=70 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=49.977600 loss_pct=0.044800
+END_UDP0
+PC rx=156250 tx=156180 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=53 rx_mbps=49.983040 loss_pct=0.000000
+PC_RETURN=1
+
+second-throughput
+BOARD rx=156172 tx=156250 missing=78 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=49.975040 loss_pct=0.049920
+END_UDP0
+PC rx=156250 tx=156172 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=57 rx_mbps=49.981760 loss_pct=0.000000
+PC_RETURN=1
+
+standard
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+END_UDP0
+PC rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+PC_RETURN=0
+
+small
+BOARD rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+END_UDP0
+PC rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+PC_RETURN=0
+
+throughput
+BOARD rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+END_UDP0
+PC rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+PC_RETURN=0
