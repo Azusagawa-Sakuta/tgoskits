@@ -67,22 +67,29 @@ pub enum Error {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TelemetrySnapshot {
     pub submit_total: u64,
+    pub submit_ok: u64,
     pub busy_rejects: u64,
     pub wait_contentions: u64,
+    pub wait_ns_total: u64,
     pub timeout_recoveries: u64,
     pub shared_reset_skips: u64,
     pub per_core_jobs: [u64; RKNPU_MAX_CORES],
+    pub per_core_completed: [u64; RKNPU_MAX_CORES],
     pub per_core_busy_ns: [u64; RKNPU_MAX_CORES],
     pub max_concurrent_cores: u32,
+    pub quarantined: bool,
 }
 
 struct TelemetryCounters {
     submit_total: AtomicU64,
+    submit_ok: AtomicU64,
     busy_rejects: AtomicU64,
     wait_contentions: AtomicU64,
+    wait_ns_total: AtomicU64,
     timeout_recoveries: AtomicU64,
     shared_reset_skips: AtomicU64,
     per_core_jobs: [AtomicU64; RKNPU_MAX_CORES],
+    per_core_completed: [AtomicU64; RKNPU_MAX_CORES],
     per_core_busy_ns: [AtomicU64; RKNPU_MAX_CORES],
     max_concurrent_cores: AtomicU32,
 }
@@ -91,11 +98,14 @@ impl TelemetryCounters {
     const fn new() -> Self {
         Self {
             submit_total: AtomicU64::new(0),
+            submit_ok: AtomicU64::new(0),
             busy_rejects: AtomicU64::new(0),
             wait_contentions: AtomicU64::new(0),
+            wait_ns_total: AtomicU64::new(0),
             timeout_recoveries: AtomicU64::new(0),
             shared_reset_skips: AtomicU64::new(0),
             per_core_jobs: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
+            per_core_completed: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
             per_core_busy_ns: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)],
             max_concurrent_cores: AtomicU32::new(0),
         }
@@ -113,6 +123,19 @@ impl TelemetryCounters {
             .fetch_max(concurrent, Ordering::Relaxed);
     }
 
+    fn record_wait(&self, wait_ns: u64) {
+        self.wait_ns_total.fetch_add(wait_ns, Ordering::Relaxed);
+    }
+
+    fn record_completion(&self, acquired_mask: u32) {
+        self.submit_ok.fetch_add(1, Ordering::Relaxed);
+        for (core_idx, counter) in self.per_core_completed.iter().enumerate() {
+            if acquired_mask & core_mask_for_index(core_idx) != 0 {
+                counter.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
     fn record_release(&self, acquired_mask: u32, elapsed_ns: u64) {
         for (core_idx, counter) in self.per_core_busy_ns.iter().enumerate() {
             if acquired_mask & core_mask_for_index(core_idx) != 0 {
@@ -121,11 +144,13 @@ impl TelemetryCounters {
         }
     }
 
-    fn snapshot(&self) -> TelemetrySnapshot {
+    fn snapshot(&self, quarantined: bool) -> TelemetrySnapshot {
         TelemetrySnapshot {
             submit_total: self.submit_total.load(Ordering::Relaxed),
+            submit_ok: self.submit_ok.load(Ordering::Relaxed),
             busy_rejects: self.busy_rejects.load(Ordering::Relaxed),
             wait_contentions: self.wait_contentions.load(Ordering::Relaxed),
+            wait_ns_total: self.wait_ns_total.load(Ordering::Relaxed),
             timeout_recoveries: self.timeout_recoveries.load(Ordering::Relaxed),
             shared_reset_skips: self.shared_reset_skips.load(Ordering::Relaxed),
             per_core_jobs: [
@@ -133,12 +158,18 @@ impl TelemetryCounters {
                 self.per_core_jobs[1].load(Ordering::Relaxed),
                 self.per_core_jobs[2].load(Ordering::Relaxed),
             ],
+            per_core_completed: [
+                self.per_core_completed[0].load(Ordering::Relaxed),
+                self.per_core_completed[1].load(Ordering::Relaxed),
+                self.per_core_completed[2].load(Ordering::Relaxed),
+            ],
             per_core_busy_ns: [
                 self.per_core_busy_ns[0].load(Ordering::Relaxed),
                 self.per_core_busy_ns[1].load(Ordering::Relaxed),
                 self.per_core_busy_ns[2].load(Ordering::Relaxed),
             ],
             max_concurrent_cores: self.max_concurrent_cores.load(Ordering::Relaxed),
+            quarantined,
         }
     }
 }
@@ -332,6 +363,7 @@ impl<'a> CoreLease<'a> {
 
 impl Drop for CoreLease<'_> {
     fn drop(&mut self) {
+        let elapsed_ns = (self.clock)().saturating_sub(self.acquired_at_ns);
         for (core_idx, slot) in self.runtime.core_slots.iter().enumerate() {
             if self.acquired_mask & core_mask_for_index(core_idx) != 0 {
                 slot.in_use.store(false, Ordering::Release);
@@ -341,7 +373,6 @@ impl Drop for CoreLease<'_> {
             let mut sched = self.runtime.scheduler.lock();
             sched.busy_mask &= !self.acquired_mask;
         }
-        let elapsed_ns = (self.clock)().saturating_sub(self.acquired_at_ns);
         self.runtime
             .telemetry
             .record_release(self.acquired_mask, elapsed_ns);
@@ -399,6 +430,11 @@ impl RknpuRuntime {
 
     fn quarantine(&self) {
         self.state.store(DEVICE_QUARANTINED, Ordering::Release);
+    }
+
+    fn telemetry_snapshot(&self) -> TelemetrySnapshot {
+        self.telemetry
+            .snapshot(self.device_state() == DeviceState::Quarantined)
     }
 
     fn normalize_requested_mask(&self, requested_mask: u32) -> Result<u32, Error> {
@@ -565,38 +601,42 @@ impl RknpuRuntime {
             .saturating_add(u64::from(timeout_ms).saturating_mul(NANOS_PER_MILLISECOND));
         let mut spin_iters: u64 = 0;
 
-        loop {
-            let now_ns = {
-                let mut sched = self.scheduler.lock();
-                let now = clock();
-                metrics.wait_ns = now.saturating_sub(wait_start_ns);
-                self.ensure_operational()?;
-                if now >= deadline_ns {
-                    metrics.queue_timeout = true;
-                    return Err(Error::TimedOut);
-                }
-                if let Some(acquired) =
-                    self.try_claim_locked(&mut sched, normalized_req, Some(waiter_id))
-                {
-                    if let Some(pos) = sched.waiters.iter().position(|w| w.id == waiter_id) {
-                        sched.waiters.remove(pos);
+        let result = (|| -> Result<CoreLease<'a>, Error> {
+            loop {
+                let now_ns = {
+                    let mut sched = self.scheduler.lock();
+                    let now = clock();
+                    metrics.wait_ns = now.saturating_sub(wait_start_ns);
+                    self.ensure_operational()?;
+                    if now >= deadline_ns {
+                        metrics.queue_timeout = true;
+                        return Err(Error::TimedOut);
                     }
-                    let busy_after = sched.busy_mask;
-                    guard.disarm();
-                    drop(sched);
-                    return Ok(self.build_lease(acquired, busy_after, clock));
+                    if let Some(acquired) =
+                        self.try_claim_locked(&mut sched, normalized_req, Some(waiter_id))
+                    {
+                        if let Some(pos) = sched.waiters.iter().position(|w| w.id == waiter_id) {
+                            sched.waiters.remove(pos);
+                        }
+                        let busy_after = sched.busy_mask;
+                        guard.disarm();
+                        drop(sched);
+                        return Ok(self.build_lease(acquired, busy_after, clock));
+                    }
+                    now
+                };
+                spin_iters = spin_iters.saturating_add(1);
+                if spin_iters <= SHORT_SPIN_ITERS
+                    && now_ns.saturating_sub(wait_start_ns) < SHORT_SPIN_WINDOW_NS
+                {
+                    spin_loop();
+                } else {
+                    on_yield();
                 }
-                now
-            };
-            spin_iters = spin_iters.saturating_add(1);
-            if spin_iters <= SHORT_SPIN_ITERS
-                && now_ns.saturating_sub(wait_start_ns) < SHORT_SPIN_WINDOW_NS
-            {
-                spin_loop();
-            } else {
-                on_yield();
             }
-        }
+        })();
+        self.telemetry.record_wait(metrics.wait_ns);
+        result
     }
 
     fn start_guard(&self) -> Result<ax_sync::RawSpinLockGuard<'_, CoreSchedulerState>, RknpuError> {
@@ -713,7 +753,10 @@ impl RknpuRuntime {
             &mut clock_fn,
             (&mut wait_hook, || self.start_guard()),
         ) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                self.telemetry.record_completion(acquired_mask);
+                Ok(())
+            }
             Err(RknpuError::DeviceNotReady) => Err(Error::Quarantined),
             Err(RknpuError::InvalidParameter) => Err(Error::InvalidData),
             Err(err) => {
@@ -913,7 +956,7 @@ pub fn is_available() -> bool {
 pub fn telemetry_snapshot() -> Option<TelemetrySnapshot> {
     get_runtime()
         .ok()
-        .map(|runtime| runtime.telemetry.snapshot())
+        .map(|runtime| runtime.telemetry_snapshot())
 }
 
 pub fn obj_addr_and_size(handle: u32) -> Result<(usize, usize), Error> {
@@ -1407,7 +1450,7 @@ mod tests {
             assert_eq!(h0.join().unwrap(), Ok(()));
             assert_eq!(h1.join().unwrap(), Ok(()));
 
-            let stats = runtime.telemetry.snapshot();
+            let stats = runtime.telemetry_snapshot();
             assert!(stats.max_concurrent_cores >= 2);
             assert_eq!(stats.busy_rejects, 0);
             assert_eq!(stats.per_core_jobs[0], 1);
@@ -1484,7 +1527,7 @@ mod tests {
             ),
             Err(Error::Busy)
         );
-        assert_eq!(runtime.telemetry.snapshot().busy_rejects, 1);
+        assert_eq!(runtime.telemetry_snapshot().busy_rejects, 1);
 
         let (mut short_args, mut short_tasks) = single_core_submit(RKNPU_CORE0_MASK, 5, 0);
         assert_eq!(
@@ -1520,7 +1563,7 @@ mod tests {
         drop(lease0);
 
         assert_eq!(waiter_handle.join().unwrap(), Ok(()));
-        assert!(runtime.telemetry.snapshot().wait_contentions >= 1);
+        assert!(runtime.telemetry_snapshot().wait_contentions >= 1);
     }
 
     #[test]
@@ -1684,8 +1727,8 @@ mod tests {
             worker.join().unwrap();
         }
         assert!(pages.iter().take(2).all(|page| page.interrupt_mask() != 0));
-        assert_eq!(rt.telemetry.snapshot().timeout_recoveries, 2);
-        assert_eq!(rt.telemetry.snapshot().shared_reset_skips, 1);
+        assert_eq!(rt.telemetry_snapshot().timeout_recoveries, 2);
+        assert_eq!(rt.telemetry_snapshot().shared_reset_skips, 1);
         assert_eq!(rt.device_state(), DeviceState::Quarantined);
     }
 
@@ -1809,7 +1852,7 @@ mod tests {
         assert_eq!(c1.load(Ordering::SeqCst), 0);
         assert_eq!(cc0.load(Ordering::SeqCst), 0);
         assert_eq!(cc1.load(Ordering::SeqCst), 0);
-        assert_eq!(runtime.telemetry.snapshot().shared_reset_skips, 1);
+        assert_eq!(runtime.telemetry_snapshot().shared_reset_skips, 1);
         assert_eq!(runtime.recover_fault(&lease1), Err(Error::Quarantined));
         drop(lease1);
         assert_eq!(runtime.ensure_operational(), Err(Error::Quarantined));
@@ -1864,7 +1907,7 @@ mod tests {
                 TIME.with(|time| time.set(NANOS_PER_MILLISECOND));
             });
             assert_eq!(result, Err(Error::Quarantined), "case {case}");
-            assert_eq!(rt.telemetry.snapshot().timeout_recoveries, 1);
+            assert_eq!(rt.telemetry_snapshot().timeout_recoveries, 1);
             assert_eq!(rt.scheduler.lock().busy_mask, 0);
             assert!(matches!(
                 rt.acquire_cores(2, true, 0, test_clock_nanos, &mut || {}),
@@ -1885,5 +1928,329 @@ mod tests {
                 "case {case}"
             );
         }
+    }
+
+    #[test]
+    fn telemetry_records_wait_completion_and_busy_ns() {
+        static NOW: AtomicU64 = AtomicU64::new(1_000);
+        fn clock() -> u64 {
+            NOW.load(Ordering::Relaxed)
+        }
+
+        let (rt, pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+
+        // 1. Fast-path single-core submit on CORE0.
+        let (mut fast_args, mut fast_tasks) = single_core_submit(RKNPU_CORE0_MASK, 10, 0);
+        let mut fast_metrics = Admission::default();
+        assert_eq!(
+            rt.submit_measured(
+                &mut fast_args,
+                &mut fast_tasks,
+                false,
+                clock,
+                &mut || {
+                    if pages[0].interrupt_mask() != 0 {
+                        pages[0].set_interrupt_status(0x3);
+                    }
+                    NOW.fetch_add(100, Ordering::Relaxed);
+                },
+                &mut fast_metrics,
+            ),
+            Ok(())
+        );
+        let snap1 = rt.telemetry_snapshot();
+        assert!(!fast_metrics.queued && fast_metrics.wait_ns == 0);
+        assert_eq!(snap1.submit_total, 1);
+        assert_eq!(snap1.submit_ok, 1);
+        assert_eq!(snap1.wait_contentions, 0);
+        assert_eq!(snap1.wait_ns_total, 0);
+        assert_eq!(snap1.per_core_jobs, [1, 0, 0]);
+        assert_eq!(snap1.per_core_completed, [1, 0, 0]);
+        assert_eq!(snap1.per_core_busy_ns, [100, 0, 0]);
+        assert_eq!(snap1.max_concurrent_cores, 1);
+        assert!(!snap1.quarantined);
+        pages[0].set_interrupt_status(0);
+
+        // 2. Hold CORE0 and verify NONBLOCK Busy + queued same-core submit.
+        let mut holder = Some(
+            rt.acquire_cores(RKNPU_CORE0_MASK, false, 10, clock, &mut || {})
+                .unwrap(),
+        );
+        let (mut nb_args, mut nb_tasks) =
+            single_core_submit(RKNPU_CORE0_MASK, 10, RKNPU_JOB_NONBLOCK);
+        assert_eq!(
+            rt.submit_with_clock(&mut nb_args, &mut nb_tasks, false, clock, &mut || {}),
+            Err(Error::Busy)
+        );
+        let snap_nb = rt.telemetry_snapshot();
+        assert_eq!(snap_nb.busy_rejects, 1);
+        assert_eq!(snap_nb.wait_contentions, 0);
+        assert_eq!(snap_nb.wait_ns_total, 0);
+        assert_eq!(snap_nb.submit_total, 2); // fast submit + holder
+        assert_eq!(snap_nb.submit_ok, 1);
+
+        let (mut q_args, mut q_tasks) = single_core_submit(RKNPU_CORE0_MASK, 10, 0);
+        let mut q_metrics = Admission::default();
+        let mut released = false;
+        assert_eq!(
+            rt.submit_measured(
+                &mut q_args,
+                &mut q_tasks,
+                false,
+                clock,
+                &mut || {
+                    if !released {
+                        released = true;
+                        NOW.fetch_add(250, Ordering::Relaxed);
+                        drop(holder.take());
+                    } else {
+                        if pages[0].interrupt_mask() != 0 {
+                            pages[0].set_interrupt_status(0x3);
+                        }
+                        NOW.fetch_add(400, Ordering::Relaxed);
+                    }
+                },
+                &mut q_metrics,
+            ),
+            Ok(())
+        );
+        let snap2 = rt.telemetry_snapshot();
+        assert!(q_metrics.queued && q_metrics.wait_ns == 250);
+        assert_eq!(snap2.wait_contentions, 1);
+        assert_eq!(snap2.wait_ns_total, 250);
+        assert_eq!(snap2.submit_total, 3);
+        assert_eq!(snap2.submit_ok, 2);
+        assert_eq!(snap2.per_core_jobs, [3, 0, 0]);
+        assert_eq!(snap2.per_core_completed, [2, 0, 0]);
+        assert_eq!(snap2.per_core_busy_ns, [100 + 250 + 400, 0, 0]);
+        pages[0].set_interrupt_status(0);
+        pages[1].set_interrupt_status(0);
+
+        // 3. Cross-core parallel leases record max_concurrent_cores == 2 and per-core deltas.
+        let lease0 = rt
+            .acquire_cores(RKNPU_CORE0_MASK, false, 10, clock, &mut || {})
+            .unwrap();
+        let lease1 = rt
+            .acquire_cores(RKNPU_CORE1_MASK, false, 10, clock, &mut || {})
+            .unwrap();
+        NOW.fetch_add(300, Ordering::Relaxed);
+        drop(lease0);
+        NOW.fetch_add(150, Ordering::Relaxed);
+        drop(lease1);
+        let snap3 = rt.telemetry_snapshot();
+        assert_eq!(snap3.max_concurrent_cores, 2);
+        assert_eq!(snap3.per_core_busy_ns, [750 + 300, 450, 0]);
+
+        // 4. Multi-core successful submit increments submit_ok by 1 and each participating core by 1.
+        let (mut multi_args, mut multi_tasks) =
+            multi_core_submit(RKNPU_CORE0_MASK | RKNPU_CORE1_MASK, 10, 0);
+        assert_eq!(
+            rt.submit_with_clock(&mut multi_args, &mut multi_tasks, false, clock, &mut || {
+                if pages[0].interrupt_mask() != 0 {
+                    pages[0].set_interrupt_status(0x3);
+                }
+                if pages[1].interrupt_mask() != 0 {
+                    pages[1].set_interrupt_status(0x3);
+                }
+                NOW.fetch_add(500, Ordering::Relaxed);
+            }),
+            Ok(())
+        );
+        let snap4 = rt.telemetry_snapshot();
+        assert_eq!(snap4.submit_total, snap3.submit_total + 1);
+        assert_eq!(snap4.submit_ok, snap3.submit_ok + 1);
+        assert_eq!(
+            snap4.per_core_jobs,
+            [snap3.per_core_jobs[0] + 1, snap3.per_core_jobs[1] + 1, 0]
+        );
+        assert_eq!(
+            snap4.per_core_completed,
+            [
+                snap3.per_core_completed[0] + 1,
+                snap3.per_core_completed[1] + 1,
+                0
+            ]
+        );
+        assert_eq!(
+            snap4.per_core_busy_ns,
+            [
+                snap3.per_core_busy_ns[0] + 500,
+                snap3.per_core_busy_ns[1] + 500,
+                0
+            ]
+        );
+        assert!(!snap4.quarantined);
+    }
+
+    #[test]
+    fn telemetry_fault_does_not_increment_completion() {
+        static NOW: AtomicU64 = AtomicU64::new(0);
+        fn clock() -> u64 {
+            NOW.load(Ordering::Relaxed)
+        }
+
+        let (rt, pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        // Partial completion: both cores launch, CORE1 finishes while CORE0 times out.
+        let mut sent = false;
+        let (mut args, mut tasks) = multi_core_submit(RKNPU_CORE0_MASK | RKNPU_CORE1_MASK, 1, 0);
+        let res = rt.submit_with_clock(&mut args, &mut tasks, false, clock, &mut || {
+            if !sent {
+                assert_eq!(
+                    [pages[0].interrupt_mask(), pages[1].interrupt_mask()],
+                    [3, 3]
+                );
+                pages[1].set_interrupt_status(0x3);
+                sent = true;
+            } else {
+                NOW.fetch_add(NANOS_PER_MILLISECOND, Ordering::Relaxed);
+            }
+        });
+        assert_eq!(res, Err(Error::Quarantined));
+        let snap = rt.telemetry_snapshot();
+        assert_eq!(snap.submit_total, 1);
+        assert_eq!(snap.per_core_jobs, [1, 1, 0]);
+        assert_eq!(snap.submit_ok, 0);
+        assert_eq!(snap.per_core_completed, [0, 0, 0]);
+        assert_eq!(snap.timeout_recoveries, 1);
+        assert!(snap.quarantined);
+        let masks = [pages[0].interrupt_mask(), pages[1].interrupt_mask()];
+        let status = [tasks[0].int_status, tasks[1].int_status];
+        assert_eq!((masks, status), ([3, 3], [0, 3]));
+    }
+
+    #[test]
+    fn telemetry_queue_timeout_records_wait_without_submit() {
+        static NOW: AtomicU64 = AtomicU64::new(5_000);
+        fn clock() -> u64 {
+            NOW.load(Ordering::Relaxed)
+        }
+
+        let (rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let _holder = rt
+            .acquire_cores(RKNPU_CORE0_MASK, false, 10, clock, &mut || {})
+            .unwrap();
+        let before = rt.telemetry_snapshot();
+
+        let mut metrics = Admission::default();
+        let expected_wait_ns = NANOS_PER_MILLISECOND;
+        let res = rt.acquire_measured(
+            RKNPU_CORE0_MASK,
+            false,
+            1,
+            clock,
+            &mut || {
+                NOW.fetch_add(expected_wait_ns, Ordering::Relaxed);
+            },
+            &mut metrics,
+        );
+        assert!(matches!(res, Err(Error::TimedOut)));
+        assert!(metrics.queued && metrics.queue_timeout && metrics.wait_ns == expected_wait_ns);
+        assert!(rt.scheduler.lock().waiters.is_empty());
+
+        let after = rt.telemetry_snapshot();
+        assert_eq!(after.wait_contentions - before.wait_contentions, 1);
+        assert_eq!(after.wait_ns_total - before.wait_ns_total, expected_wait_ns);
+        assert_eq!(after.submit_total - before.submit_total, 0);
+        assert_eq!(after.per_core_jobs, before.per_core_jobs);
+        assert_eq!(after.submit_ok - before.submit_ok, 0);
+        assert_eq!(after.per_core_completed, before.per_core_completed);
+        assert!(!after.quarantined);
+    }
+
+    #[test]
+    fn telemetry_queue_quarantine_records_wait_once_without_submit() {
+        static NOW: AtomicU64 = AtomicU64::new(10_000);
+        fn clock() -> u64 {
+            NOW.load(Ordering::Relaxed)
+        }
+
+        let (rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let _holder = rt
+            .acquire_cores(RKNPU_CORE0_MASK, false, 10, clock, &mut || {})
+            .unwrap();
+        let before = rt.telemetry_snapshot();
+
+        let mut metrics = Admission::default();
+        let expected_wait_ns = 250_000;
+        let res = rt.acquire_measured(
+            RKNPU_CORE0_MASK,
+            false,
+            10,
+            clock,
+            &mut || {
+                NOW.fetch_add(expected_wait_ns, Ordering::Relaxed);
+                rt.quarantine();
+            },
+            &mut metrics,
+        );
+        assert!(matches!(res, Err(Error::Quarantined)));
+        assert!(metrics.queued && !metrics.queue_timeout && metrics.wait_ns == expected_wait_ns);
+        assert!(rt.scheduler.lock().waiters.is_empty());
+
+        let after = rt.telemetry_snapshot();
+        assert_eq!(after.wait_contentions - before.wait_contentions, 1);
+        assert_eq!(after.wait_ns_total - before.wait_ns_total, expected_wait_ns);
+        assert_eq!(after.submit_total - before.submit_total, 0);
+        assert_eq!(after.per_core_jobs, before.per_core_jobs);
+        assert_eq!(after.submit_ok - before.submit_ok, 0);
+        assert_eq!(after.per_core_completed, before.per_core_completed);
+        assert!(after.quarantined);
+    }
+
+    #[test]
+    fn telemetry_same_core_handoff_does_not_double_count_busy_ns() {
+        static NOW: AtomicU64 = AtomicU64::new(0);
+        static PAUSE: Barrier = Barrier::new(2);
+
+        NOW.store(0, Ordering::SeqCst);
+
+        fn clock() -> u64 {
+            NOW.load(Ordering::SeqCst)
+        }
+
+        fn first_clock() -> u64 {
+            if clock() == 100 {
+                PAUSE.wait();
+                PAUSE.wait();
+            }
+            clock()
+        }
+
+        let (rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let first_rt = rt.clone();
+        let holder = thread::spawn(move || {
+            let first = first_rt
+                .acquire_cores(RKNPU_CORE0_MASK, true, 10, first_clock, &mut || {
+                    panic!("nonblocking first acquire should not yield");
+                })
+                .unwrap();
+            NOW.store(100, Ordering::SeqCst);
+            drop(first);
+        });
+
+        PAUSE.wait();
+        let probe_err = rt
+            .acquire_cores(RKNPU_CORE0_MASK, true, 10, clock, &mut || {
+                panic!("nonblocking handoff probe should not yield");
+            })
+            .err();
+        PAUSE.wait();
+        holder.join().unwrap();
+        assert_eq!(probe_err, Some(Error::Busy));
+
+        let second = rt
+            .acquire_cores(RKNPU_CORE0_MASK, true, 10, clock, &mut || {
+                panic!("nonblocking second acquire should not yield");
+            })
+            .unwrap();
+        NOW.store(200, Ordering::SeqCst);
+        drop(second);
+
+        let snap = rt.telemetry_snapshot();
+        assert_eq!(snap.per_core_busy_ns, [200, 0, 0]);
+        assert_eq!(snap.per_core_jobs, [2, 0, 0]);
+        assert_eq!(snap.busy_rejects, 1);
+        assert_eq!(snap.max_concurrent_cores, 1);
+        assert_eq!(clock(), 200);
     }
 }
