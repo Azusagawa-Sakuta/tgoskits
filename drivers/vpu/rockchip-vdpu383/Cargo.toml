@@ -1,0 +1,14 @@
+[package]
+authors.workspace = true
+categories = ["embedded", "hardware-support", "no-std"]
+description = "Low-level device layer for the Rockchip RK3576 hardware video decoder (VDPU383 / rkvdec)"
+edition.workspace = true
+keywords = ["rk3576", "vdpu383", "rkvdec", "h264", "decoder"]
+license.workspace = true
+name = "rockchip-vdpu383"
+repository.workspace = true
+version = "0.1.0"
+
+[dependencies]
+dma-api.workspace = true
+thiserror.workspace = true
