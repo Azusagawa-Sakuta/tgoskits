@@ -1,0 +1,76 @@
+archive result9.tar 5638d5acf740ace6570806d0f4e53cea64a12b830c6b08b4e2910f008ba76eb3
+board deltas {'submitted': 168, 'completed': 168, 'irq_handled': 168, 'hw_errors': 0, 'timeouts': 0}
+VDPU383 health faulted=false retained_dma=0
+320x192-idr exit 0
+mpp[47]: mpp_platform: client 13 driver is not ready!
+mpp[47]: mpp_platform: client 16 driver is not ready!
+mpp[47]: mpp_platform: client 20 driver is not ready!
+mpp[47]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[47]: mpp_dec: mpp_dec use internal frame buffer group
+320x192-idr SW+HW+FFmpeg PASS NV12 equal=28 input=8b9859dc77ebdc6cb20ee2c24c7544425d62e181a246f2844c8fabe02ee96c99 output=5e4ee96b354ddf4c0cf7413f40b2e17d73f038e5e58eb27ebac58dee01d06a86
+sw warmup frames=4 mean_ms=3.073 p95_ms=8.633 fps=325.46 process_ms=12.326 decode_ms=12.097 copy_ms=0.193 write_ms=2.880
+hw warmup frames=4 mean_ms=5.705 p95_ms=19.387 fps=175.29 process_ms=22.656 decode_ms=20.972 copy_ms=1.847 write_ms=2.752 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=1.265 p95_ms=1.307 fps=790.47 process_ms=30.425 decode_ms=29.219 copy_ms=1.143 write_ms=14.600
+hw measured frames=24 mean_ms=0.656 p95_ms=0.744 fps=1524.49 process_ms=14.943 decode_ms=11.962 copy_ms=3.781 write_ms=14.683 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=1.929x
+320x192-ip exit 0
+mpp[68]: mpp_platform: client 13 driver is not ready!
+mpp[68]: mpp_platform: client 16 driver is not ready!
+mpp[68]: mpp_platform: client 20 driver is not ready!
+mpp[68]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[68]: mpp_dec: mpp_dec use internal frame buffer group
+320x192-ip SW+HW+FFmpeg PASS NV12 equal=28 input=6f9f153a35b6ad71e999742f76189c9a49d4159e6547719451a622fd6840d6e1 output=5b0c594a09c9a4e756e92a2e38ba48e25cabc5599ac81724393ace35e2061e39
+sw warmup frames=4 mean_ms=3.495 p95_ms=11.221 fps=286.15 process_ms=14.014 decode_ms=13.782 copy_ms=0.196 write_ms=2.907
+hw warmup frames=4 mean_ms=5.551 p95_ms=18.877 fps=180.14 process_ms=22.392 decode_ms=20.358 copy_ms=1.847 write_ms=2.744 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=0.736 p95_ms=0.845 fps=1357.91 process_ms=17.740 decode_ms=16.526 copy_ms=1.148 write_ms=14.682
+hw measured frames=24 mean_ms=0.583 p95_ms=0.663 fps=1714.84 process_ms=13.501 decode_ms=10.206 copy_ms=3.790 write_ms=15.052 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=1.263x
+1280x720-idr exit 0
+mpp[89]: mpp_platform: client 13 driver is not ready!
+mpp[89]: mpp_platform: client 16 driver is not ready!
+mpp[89]: mpp_platform: client 20 driver is not ready!
+mpp[89]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[89]: mpp_dec: mpp_dec use internal frame buffer group
+1280x720-idr SW+HW+FFmpeg PASS NV12 equal=28 input=d3d3e5374d2738a43f4b493ebce96a5d781aa9225504a210484f779e005d2ac5 output=2f78695c587b7692bd453fb651e9e47132b3f82899c8d849051419ea424d3923
+sw warmup frames=4 mean_ms=35.861 p95_ms=99.299 fps=27.89 process_ms=143.489 decode_ms=140.445 copy_ms=3.000 write_ms=37.187
+hw warmup frames=4 mean_ms=15.813 p95_ms=37.607 fps=63.24 process_ms=60.907 decode_ms=42.473 copy_ms=20.779 write_ms=36.774 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=14.713 p95_ms=14.830 fps=67.97 process_ms=353.218 decode_ms=334.972 copy_ms=18.139 write_ms=222.282
+hw measured frames=24 mean_ms=3.174 p95_ms=3.256 fps=315.05 process_ms=60.866 decode_ms=26.789 copy_ms=49.389 write_ms=221.273 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=4.635x
+1280x720-ip exit 0
+mpp[110]: mpp_platform: client 13 driver is not ready!
+mpp[110]: mpp_platform: client 16 driver is not ready!
+mpp[110]: mpp_platform: client 20 driver is not ready!
+mpp[110]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[110]: mpp_dec: mpp_dec use internal frame buffer group
+1280x720-ip SW+HW+FFmpeg PASS NV12 equal=28 input=1b49825f97ad3de1479e67d9287e7726c41e6748a457f54cf144bf67291efd0f output=cb75f36be3b56b21b60e0d9c4672c07e60e731a20c31db01eadde54ceb8ac63d
+sw warmup frames=4 mean_ms=37.324 p95_ms=121.053 fps=26.79 process_ms=149.343 decode_ms=146.296 copy_ms=3.000 write_ms=36.770
+hw warmup frames=4 mean_ms=15.607 p95_ms=37.406 fps=64.07 process_ms=60.375 decode_ms=42.120 copy_ms=20.309 write_ms=36.343 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=9.221 p95_ms=9.240 fps=108.44 process_ms=221.429 decode_ms=203.532 copy_ms=17.780 write_ms=218.937
+hw measured frames=24 mean_ms=2.963 p95_ms=2.977 fps=337.44 process_ms=57.799 decode_ms=24.229 copy_ms=46.894 write_ms=222.886 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=3.112x
+1920x1080-idr exit 0
+mpp[131]: mpp_platform: client 13 driver is not ready!
+mpp[131]: mpp_platform: client 16 driver is not ready!
+mpp[131]: mpp_platform: client 20 driver is not ready!
+mpp[131]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[131]: mpp_dec: mpp_dec use internal frame buffer group
+1920x1080-idr SW+HW+FFmpeg PASS NV12 equal=28 input=8091df8da13a4c659b7aaea00cff23790cce0d2ff7a9bec243cb047e2adc90b1 output=feafe6b7c8af1ffaad04c38603e0790f72abf6a53f197dee5caa2c5594972e9f
+sw warmup frames=4 mean_ms=78.168 p95_ms=218.233 fps=12.79 process_ms=312.717 decode_ms=306.038 copy_ms=6.632 write_ms=82.740
+hw warmup frames=4 mean_ms=28.018 p95_ms=59.350 fps=35.69 process_ms=106.505 decode_ms=67.534 copy_ms=44.538 write_ms=83.292 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=31.461 p95_ms=31.639 fps=31.79 process_ms=755.192 decode_ms=715.407 copy_ms=39.660 write_ms=504.335
+hw measured frames=24 mean_ms=6.389 p95_ms=6.558 fps=156.53 process_ms=118.384 decode_ms=49.177 copy_ms=104.153 write_ms=504.766 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=4.924x
+1920x1080-ip exit 0
+mpp[152]: mpp_platform: client 13 driver is not ready!
+mpp[152]: mpp_platform: client 16 driver is not ready!
+mpp[152]: mpp_platform: client 20 driver is not ready!
+mpp[152]: mpp_info: mpp version: unknown mpp version for missing VCS info
+mpp[152]: mpp_dec: mpp_dec use internal frame buffer group
+1920x1080-ip SW+HW+FFmpeg PASS NV12 equal=28 input=23d190cefac9377d23283ca41b56b9211fdecde6347f1f557c185d85dd64282f output=cf88ab481487c7389f7ae17a44d5b3c3e0a1fc20f7089af875dea1cccc694a92
+sw warmup frames=4 mean_ms=81.548 p95_ms=266.441 fps=12.26 process_ms=326.239 decode_ms=319.646 copy_ms=6.546 write_ms=81.951
+hw warmup frames=4 mean_ms=27.985 p95_ms=59.917 fps=35.73 process_ms=106.907 decode_ms=67.248 copy_ms=44.692 write_ms=82.415 submitted=4 completed=4 irq_handled=4 hw_errors=0 timeouts=0
+sw measured frames=24 mean_ms=19.978 p95_ms=20.310 fps=50.06 process_ms=479.592 decode_ms=440.173 copy_ms=39.298 write_ms=496.977
+hw measured frames=24 mean_ms=6.164 p95_ms=6.248 fps=162.22 process_ms=116.953 decode_ms=42.008 copy_ms=105.937 write_ms=505.765 submitted=24 completed=24 irq_handled=24 hw_errors=0 timeouts=0
+measured speedup=3.241x
+PASS 6 cases (SW+HW+FFmpeg), 168 frames
