@@ -52,7 +52,15 @@ fn verify(hw: &mut impl Hardware, expected: Point, meter: &Meter) -> Result<(), 
 fn transition(hw: &mut impl Hardware, hz: u32, meter: &Meter) -> Result<Point, Error> {
     let target = Point::for_rate(hz)?;
     meter.check_online()?;
-    let current = hw.read()?;
+    // A regulator bus error is retryable only before any write. Never replay
+    // a write or retry its verification against a possibly changed rail.
+    let current = match hw.read() {
+        Err(Error::PowerRead) => {
+            meter.check_online()?;
+            hw.read()?
+        }
+        read => read?,
+    };
     let safe = Point {
         hz: IDLE.hz,
         uv: ACTIVE.uv,
@@ -92,10 +100,21 @@ struct Activity {
     last_ns: u64,
     busy_ns: [u64; 2],
     suspended: bool,
+    suspension_epoch: u64,
     quarantined: bool,
 }
 
 impl Activity {
+    fn admission_epoch(&self) -> Result<u64, Error> {
+        if self.quarantined {
+            Err(Error::Quarantined)
+        } else if self.suspended {
+            Err(Error::PowerSuspended)
+        } else {
+            Ok(self.suspension_epoch)
+        }
+    }
+
     // All timestamps are read under the short meter lock. Charge precisely the
     // part of an in-flight job that falls before this event or sample boundary.
     fn advance(&mut self, now: u64) {
@@ -138,13 +157,14 @@ impl Meter {
         Ok(())
     }
 
-    pub(super) fn begin(self: &Arc<Self>, mask: u32) -> Result<Execution, Error> {
+    pub(super) fn admission_epoch(&self) -> Result<u64, Error> {
+        self.activity.lock().admission_epoch()
+    }
+
+    pub(super) fn begin(self: &Arc<Self>, mask: u32, epoch: u64) -> Result<Execution, Error> {
         let mut activity = self.activity.lock();
-        if activity.quarantined {
-            return Err(Error::Quarantined);
-        }
-        if activity.suspended {
-            return Err(Error::InvalidData);
+        if activity.admission_epoch()? != epoch {
+            return Err(Error::PowerSuspended);
         }
         if mask == 0 || mask & !3 != 0 || mask & activity.running != 0 {
             return Err(Error::InvalidData);
@@ -218,7 +238,12 @@ impl<H: Hardware> Governor<H> {
             Err(error) => {
                 // Leave the last confirmed safe ordering intact. Do not issue
                 // another write blindly or admit work until a validated request.
-                activity.suspended = true;
+                if !activity.suspended {
+                    // A successful restart clears the pause but never revives
+                    // a request that was waiting when the rail failed.
+                    activity.suspension_epoch = activity.suspension_epoch.wrapping_add(1);
+                    activity.suspended = true;
+                }
                 self.worker = Weak::new();
                 Err(error)
             }
@@ -296,9 +321,13 @@ impl<H: Hardware> Governor<H> {
 mod tests {
     use alloc::vec::Vec;
 
-    use super::*;
+    use super::{
+        super::{Admission, RKNPU_CORE_AUTO_MASK, RknpuType, tests::build_mock_runtime},
+        *,
+    };
 
     enum Fault {
+        ReadFailures(usize),
         SecondWrite,
         FinalRead,
         QuarantineOnReadback(usize, Arc<Meter>),
@@ -326,6 +355,12 @@ mod tests {
 
     impl Hardware for Sequence {
         fn read(&mut self) -> Result<Point, Error> {
+            if let Some(Fault::ReadFailures(left)) = &mut self.fault
+                && *left != 0
+            {
+                *left -= 1;
+                return Err(Error::PowerRead);
+            }
             if self.writes.len() == 2 && matches!(self.fault, Some(Fault::FinalRead)) {
                 return Err(Error::InvalidData);
             }
@@ -344,6 +379,23 @@ mod tests {
         fn set_rate(&mut self, hz: u32) -> Result<(), Error> {
             self.write(Point { hz, ..self.at })
         }
+    }
+
+    #[test]
+    fn only_the_initial_regulator_read_can_retry_once() {
+        let mut control = governor();
+        control.hw.fault = Some(Fault::ReadFailures(2));
+        assert_eq!(
+            transition(&mut control.hw, IDLE.hz, &control.meter),
+            Err(Error::PowerRead)
+        );
+        assert!(control.hw.writes.is_empty());
+        control.hw.fault = Some(Fault::ReadFailures(1));
+        assert_eq!(
+            transition(&mut control.hw, IDLE.hz, &control.meter),
+            Ok(IDLE)
+        );
+        assert_eq!(control.hw.writes.len(), 2);
     }
 
     #[test]
@@ -418,11 +470,111 @@ mod tests {
     }
 
     #[test]
+    fn suspension_wins_over_contention_and_queue_deadline() {
+        let (mut rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let mut control = governor();
+        Arc::get_mut(&mut rt).unwrap().meter = Some(control.meter.clone());
+        let _worker = start(&mut control, ACTIVE);
+        let _holder = rt.acquire_cores(1, true, 0, clock, &mut || {}).unwrap();
+        let mut metrics = Admission::default();
+        let queued = rt.acquire_measured(
+            1,
+            false,
+            1,
+            clock,
+            &mut || {
+                control.hw.stale = true;
+                assert_eq!(
+                    control.request(IDLE.hz, |_| unreachable!()),
+                    Err(Error::InvalidData)
+                );
+                NOW.set(1_000_000);
+            },
+            &mut metrics,
+        );
+        assert!(matches!(queued, Err(Error::PowerSuspended)));
+        assert!(metrics.queued && !metrics.queue_timeout);
+        for mask in [1, 2] {
+            assert!(matches!(
+                rt.acquire_cores(mask, true, 0, clock, &mut || {}),
+                Err(Error::PowerSuspended)
+            ));
+        }
+        assert_eq!(rt.telemetry_snapshot().busy_rejects, 0);
+        assert_eq!(rt.telemetry_snapshot().wait_ns_total, 1_000_000);
+    }
+
+    #[test]
+    fn reservation_invalidated_before_lease_does_not_leak_or_count_a_job() {
+        let (mut rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let mut control = governor();
+        Arc::get_mut(&mut rt).unwrap().meter = Some(control.meter.clone());
+        let _worker = start(&mut control, ACTIVE);
+        let epoch = rt.admission_epoch().unwrap();
+        let reserved = rt
+            .try_claim_locked(&mut rt.scheduler.lock(), 1, None, epoch)
+            .unwrap();
+        control.hw.stale = true;
+        assert_eq!(
+            control.request(IDLE.hz, |_| unreachable!()),
+            Err(Error::InvalidData)
+        );
+        control.hw.stale = false;
+        let _restarted = start(&mut control, ACTIVE);
+        assert!(matches!(
+            rt.build_lease(reserved, reserved, epoch, clock),
+            Err(Error::PowerSuspended)
+        ));
+        assert_eq!(rt.telemetry_snapshot().submit_total, 0);
+        let _fresh = rt.acquire_cores(1, true, 0, clock, &mut || {}).unwrap();
+        assert_eq!(rt.telemetry_snapshot().submit_total, 1);
+    }
+
+    #[test]
+    fn recovery_excludes_stale_fixed_and_auto_waiters_without_bypassing_live_ones() {
+        for mask in [1, RKNPU_CORE_AUTO_MASK] {
+            for fault in [false, true] {
+                let (mut rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+                let mut control = governor();
+                Arc::get_mut(&mut rt).unwrap().meter = Some(control.meter.clone());
+                let _worker = start(&mut control, ACTIVE);
+                let mut holder = Some(rt.acquire_cores(1, true, 0, clock, &mut || {}).unwrap());
+                let _peer = rt.acquire_cores(2, true, 0, clock, &mut || {}).unwrap();
+                let old = rt.acquire_cores(mask, false, 10, clock, &mut || {
+                    if fault {
+                        control.hw.stale = true;
+                        assert_eq!(
+                            control.request(IDLE.hz, |_| unreachable!()),
+                            Err(Error::InvalidData)
+                        );
+                        control.hw.stale = false;
+                        let _new = start(&mut control, ACTIVE);
+                    }
+                    drop(holder.take().unwrap());
+                    let fresh = rt.acquire_cores(1, true, 0, clock, &mut || {});
+                    if fault {
+                        assert!(fresh.is_ok(), "stale waiter blocked a free core");
+                    } else {
+                        assert!(matches!(fresh, Err(Error::Busy)));
+                    }
+                });
+                if fault {
+                    assert!(matches!(old, Err(Error::PowerSuspended)));
+                } else {
+                    assert!(old.is_ok());
+                }
+                drop(old);
+                assert!(rt.acquire_cores(1, true, 0, clock, &mut || {}).is_ok());
+            }
+        }
+    }
+
+    #[test]
     fn overlapping_load_is_charged_per_core_across_sample_boundaries() {
         let mut control = governor();
         let worker = start(&mut control, IDLE);
-        let first = control.meter.begin(1).unwrap();
-        let second = control.meter.begin(2).unwrap();
+        let first = control.meter.begin(1, 0).unwrap();
+        let second = control.meter.begin(2, 0).unwrap();
         NOW.set(6 * WINDOW_NS / 100);
         drop((first, second));
         NOW.set(WINDOW_NS);
@@ -430,7 +582,7 @@ mod tests {
         // Two overlapping 6% loads do not reach the 10% per-core threshold.
         assert_eq!(control.read(), Ok(IDLE));
 
-        let running = control.meter.begin(2).unwrap();
+        let running = control.meter.begin(2, 0).unwrap();
         for window in 2..=7 {
             NOW.set(window * WINDOW_NS);
             control.poll(&worker).unwrap();
@@ -443,7 +595,7 @@ mod tests {
             control.poll(&worker).unwrap();
             assert_eq!(control.read(), Ok(ACTIVE));
         }
-        let running = control.meter.begin(1).unwrap();
+        let running = control.meter.begin(1, 0).unwrap();
         NOW.set(10 * WINDOW_NS);
         drop(running);
         for window in 10..=13 {
@@ -457,7 +609,7 @@ mod tests {
     fn repeated_requests_preserve_busy_time_and_the_sample_deadline() {
         let mut control = governor();
         let worker = start(&mut control, IDLE);
-        let _running = control.meter.begin(2).unwrap();
+        let _running = control.meter.begin(2, 0).unwrap();
         for tick in 1..=6 {
             NOW.set(tick * WINDOW_NS / 2);
             control
@@ -486,7 +638,7 @@ mod tests {
                 assert_eq!(control.hw.writes.len(), n);
                 assert_eq!(control.point, from);
                 assert_eq!(control.poll(&old), Err(Error::NotFound));
-                assert!(matches!(control.meter.begin(1), Err(Error::Quarantined)));
+                assert!(matches!(control.meter.begin(1, 0), Err(Error::Quarantined)));
             }
         }
     }
@@ -510,7 +662,10 @@ mod tests {
                 assert_eq!(control.hw.writes, [mid, to]);
                 assert_eq!(control.hw.at, actual);
                 assert_eq!(control.point, from);
-                assert!(matches!(control.meter.begin(1), Err(Error::InvalidData)));
+                assert!(matches!(
+                    control.meter.begin(1, 0),
+                    Err(Error::PowerSuspended)
+                ));
                 assert_eq!(control.poll(&old), Err(Error::NotFound));
 
                 control.hw.fault = None;
@@ -522,7 +677,8 @@ mod tests {
                     assert!(control.hw.writes.is_empty());
                 }
                 assert_eq!(control.read(), Ok(to));
-                drop(control.meter.begin(3).unwrap());
+                let epoch = control.meter.admission_epoch().unwrap();
+                drop(control.meter.begin(3, epoch).unwrap());
                 control.poll(&worker).unwrap();
             }
         }
@@ -557,19 +713,23 @@ mod tests {
             control.request(IDLE.hz, |_| panic!("duplicate worker")),
             Ok(IDLE.hz)
         );
-        let running = control.meter.begin(1).unwrap();
+        let running = control.meter.begin(1, 0).unwrap();
         control.hw.stale = true;
         NOW.set(WINDOW_NS);
         assert_eq!(control.poll(&old), Err(Error::InvalidData));
         drop(running);
-        assert!(matches!(control.meter.begin(1), Err(Error::InvalidData)));
+        assert!(matches!(
+            control.meter.begin(1, 0),
+            Err(Error::PowerSuspended)
+        ));
 
         control.hw.stale = false;
         let worker = start(&mut control, ACTIVE);
         assert_eq!(control.poll(&old), Err(Error::NotFound));
         drop(old);
         control.poll(&worker).unwrap();
-        drop(control.meter.begin(3).unwrap());
+        let epoch = control.meter.admission_epoch().unwrap();
+        drop(control.meter.begin(3, epoch).unwrap());
         control.meter.quarantine();
         assert_eq!(control.poll(&worker), Err(Error::Quarantined));
         assert_eq!(

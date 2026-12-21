@@ -175,6 +175,11 @@ const STARRY_KERNEL_FEATURE_PROFILES: &[PackageFeatureProfile] = &[
         features: &[],
     },
     PackageFeatureProfile {
+        name: "rknpu",
+        no_default_features: false,
+        features: &["rknpu"],
+    },
+    PackageFeatureProfile {
         name: "vdpu383",
         no_default_features: false,
         features: &["vdpu383"],

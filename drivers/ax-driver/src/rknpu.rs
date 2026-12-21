@@ -60,11 +60,15 @@ pub enum Error {
     TimedOut,
     #[error("Rockchip NPU execution could not be stopped safely; the device is quarantined")]
     Quarantined,
+    #[error("Rockchip NPU power fault interrupted admission; resubmit after recovery")]
+    PowerSuspended,
+    #[error("Rockchip NPU power regulator read failed")]
+    PowerRead,
     #[error("Rockchip NPU request contains invalid data")]
     InvalidData,
     #[error("Rockchip NPU allocation or quota exhausted")]
     NoMemory,
-    #[error("Rockchip NPU user task submission is not supported by this DMA setup")]
+    #[error("Rockchip NPU operation is not supported by this device")]
     NotSupported,
 }
 
@@ -256,6 +260,7 @@ unsafe impl Sync for CoreSlot {}
 struct WaiterEntry {
     id: u64,
     requested_mask: u32,
+    suspension_epoch: u64,
 }
 
 struct CoreSchedulerState {
@@ -286,7 +291,7 @@ pub struct Admission {
 }
 
 struct RknpuRuntime {
-    #[cfg(target_arch = "aarch64")]
+    #[cfg(any(target_arch = "aarch64", test))]
     meter: Option<Arc<power::Meter>>,
     name: &'static str,
     rknpu_type: RknpuType,
@@ -347,6 +352,8 @@ impl Drop for WaiterGuard<'_> {
 
 struct CoreLease<'a> {
     runtime: &'a RknpuRuntime,
+    #[cfg(any(target_arch = "aarch64", test))]
+    execution: Option<power::Execution>,
     acquired_mask: u32,
     acquired_at_ns: u64,
     clock: fn() -> u64,
@@ -370,6 +377,9 @@ impl<'a> CoreLease<'a> {
 impl Drop for CoreLease<'_> {
     fn drop(&mut self) {
         let elapsed_ns = (self.clock)().saturating_sub(self.acquired_at_ns);
+        // End metering before a successor can take over the same core.
+        #[cfg(any(target_arch = "aarch64", test))]
+        drop(self.execution.take());
         for (core_idx, slot) in self.runtime.core_slots.iter().enumerate() {
             if self.acquired_mask & core_mask_for_index(core_idx) != 0 {
                 slot.in_use.store(false, Ordering::Release);
@@ -418,7 +428,7 @@ impl RknpuRuntime {
             scheduler: RawSpinLock::new(CoreSchedulerState::new()),
             core_slots,
             resets,
-            #[cfg(target_arch = "aarch64")]
+            #[cfg(any(target_arch = "aarch64", test))]
             meter: None,
             telemetry: TelemetryCounters::new(),
         })
@@ -438,7 +448,7 @@ impl RknpuRuntime {
 
     fn quarantine(&self) {
         self.state.store(DEVICE_QUARANTINED, Ordering::Release);
-        #[cfg(target_arch = "aarch64")]
+        #[cfg(any(target_arch = "aarch64", test))]
         if let Some(meter) = &self.meter {
             meter.quarantine();
         }
@@ -458,12 +468,32 @@ impl RknpuRuntime {
             .map_err(|_| Error::InvalidData)
     }
 
+    // Lock order: scheduler -> meter activity. No rail access under either lock.
+    fn admission_epoch(&self) -> Result<u64, Error> {
+        self.ensure_operational()?;
+        #[cfg(any(target_arch = "aarch64", test))]
+        if let Some(meter) = &self.meter {
+            return meter.admission_epoch();
+        }
+        Ok(0)
+    }
+
     fn try_claim_locked(
         &self,
         sched: &mut CoreSchedulerState,
         normalized_req: u32,
         my_waiter_id: Option<u64>,
+        epoch: u64,
     ) -> Option<u32> {
+        // All enqueues pass here first, so obsolete entries form a prefix.
+        // A stalled waiter must not reserve a fixed mask or an AUTO slot.
+        while sched
+            .waiters
+            .front()
+            .is_some_and(|w| w.suspension_epoch != epoch)
+        {
+            sched.waiters.pop_front();
+        }
         let mut ahead_fixed_mask = 0u32;
         let mut ahead_auto_count = 0usize;
         for waiter in &sched.waiters {
@@ -530,8 +560,24 @@ impl RknpuRuntime {
         &'a self,
         acquired_mask: u32,
         total_busy_mask: u32,
+        epoch: u64,
         clock: fn() -> u64,
-    ) -> CoreLease<'a> {
+    ) -> Result<CoreLease<'a>, Error> {
+        // Power may have failed and recovered after the reservation. Validate
+        // and start charging the actual mask atomically, before publishing it.
+        #[cfg(any(target_arch = "aarch64", test))]
+        let execution = match &self.meter {
+            Some(meter) => match meter.begin(acquired_mask, epoch) {
+                Ok(execution) => Some(execution),
+                Err(error) => {
+                    self.scheduler.lock().busy_mask &= !acquired_mask;
+                    return Err(error);
+                }
+            },
+            None => None,
+        };
+        #[cfg(not(any(target_arch = "aarch64", test)))]
+        let _ = epoch;
         for (core_idx, slot) in self.core_slots.iter().enumerate() {
             if acquired_mask & core_mask_for_index(core_idx) != 0 {
                 let claimed = slot
@@ -543,12 +589,14 @@ impl RknpuRuntime {
         }
         self.telemetry
             .record_acquire(acquired_mask, total_busy_mask);
-        CoreLease {
+        Ok(CoreLease {
             runtime: self,
+            #[cfg(any(target_arch = "aarch64", test))]
+            execution,
             acquired_mask,
             acquired_at_ns: clock(),
             clock,
-        }
+        })
     }
 
     #[cfg(test)]
@@ -582,13 +630,13 @@ impl RknpuRuntime {
         self.ensure_operational()?;
         let normalized_req = self.normalize_requested_mask(requested_mask)?;
 
-        let waiter_id = {
+        let (waiter_id, epoch) = {
             let mut sched = self.scheduler.lock();
-            self.ensure_operational()?;
-            if let Some(acquired) = self.try_claim_locked(&mut sched, normalized_req, None) {
+            let epoch = self.admission_epoch()?;
+            if let Some(acquired) = self.try_claim_locked(&mut sched, normalized_req, None, epoch) {
                 let busy_after = sched.busy_mask;
                 drop(sched);
-                return Ok(self.build_lease(acquired, busy_after, clock));
+                return self.build_lease(acquired, busy_after, epoch, clock);
             }
             if nonblock {
                 self.telemetry.busy_rejects.fetch_add(1, Ordering::Relaxed);
@@ -602,8 +650,9 @@ impl RknpuRuntime {
             sched.waiters.push_back(WaiterEntry {
                 id,
                 requested_mask: normalized_req,
+                suspension_epoch: epoch,
             });
-            id
+            (id, epoch)
         };
 
         metrics.queued = true;
@@ -619,13 +668,15 @@ impl RknpuRuntime {
                     let mut sched = self.scheduler.lock();
                     let now = clock();
                     metrics.wait_ns = now.saturating_sub(wait_start_ns);
-                    self.ensure_operational()?;
+                    if self.admission_epoch()? != epoch {
+                        return Err(Error::PowerSuspended);
+                    }
                     if now >= deadline_ns {
                         metrics.queue_timeout = true;
                         return Err(Error::TimedOut);
                     }
                     if let Some(acquired) =
-                        self.try_claim_locked(&mut sched, normalized_req, Some(waiter_id))
+                        self.try_claim_locked(&mut sched, normalized_req, Some(waiter_id), epoch)
                     {
                         if let Some(pos) = sched.waiters.iter().position(|w| w.id == waiter_id) {
                             sched.waiters.remove(pos);
@@ -633,7 +684,7 @@ impl RknpuRuntime {
                         let busy_after = sched.busy_mask;
                         guard.disarm();
                         drop(sched);
-                        return Ok(self.build_lease(acquired, busy_after, clock));
+                        return self.build_lease(acquired, busy_after, epoch, clock);
                     }
                     now
                 };
@@ -746,14 +797,6 @@ impl RknpuRuntime {
             metrics,
         )?;
         let acquired_mask = lease.acquired_mask;
-        // Charge the actual assignment after admission, not queue wait or
-        // the user's AUTO mask. This guard drops before the core lease.
-        #[cfg(target_arch = "aarch64")]
-        let _execution = self
-            .meter
-            .as_ref()
-            .map(|meter| meter.begin(acquired_mask))
-            .transpose()?;
         let mut core_refs = lease.cores_mut();
         let mut clock_fn = clock;
         let mut wait_hook = |iters: u64| {
@@ -1145,10 +1188,11 @@ pub fn mem_map_offset(handle: u32) -> Result<u64, Error> {
 /// Dispatch an action without bypassing paired frequency and voltage checks.
 pub fn action(flags: RknpuAction) -> Result<u32, Error> {
     let runtime = get_runtime()?;
+    runtime_action(&runtime, flags)
+}
+
+fn runtime_action(runtime: &RknpuRuntime, flags: RknpuAction) -> Result<u32, Error> {
     runtime.ensure_operational()?;
-    if matches!(flags, RknpuAction::SetFreq | RknpuAction::SetVolt) {
-        return Err(Error::NotSupported);
-    }
     #[cfg(target_arch = "aarch64")]
     if matches!(flags, RknpuAction::GetFreq | RknpuAction::GetVolt)
         && let Some(control) = rdrive::get_one::<rock4d::Power>()
@@ -1159,6 +1203,14 @@ pub fn action(flags: RknpuAction) -> Result<u32, Error> {
         } else {
             point.uv
         });
+    }
+    // The generic action stub uses zero as a placeholder. Fixed-clock
+    // inference remains available, but it cannot provide a measured OPP.
+    if matches!(
+        flags,
+        RknpuAction::GetFreq | RknpuAction::GetVolt | RknpuAction::SetFreq | RknpuAction::SetVolt
+    ) {
+        return Err(Error::NotSupported);
     }
     run_action(
         runtime.hw_version,
@@ -1285,7 +1337,7 @@ mod tests {
     }
 
     #[repr(align(4096))]
-    struct MockMmioPage([AtomicU32; 0x10000 / 4]);
+    pub(super) struct MockMmioPage([AtomicU32; 0x10000 / 4]);
 
     impl MockMmioPage {
         fn new() -> Box<Self> {
@@ -1355,7 +1407,7 @@ mod tests {
         }
     }
 
-    fn build_mock_runtime(
+    pub(super) fn build_mock_runtime(
         rknpu_type: RknpuType,
         resets: Vec<Box<dyn ResetControl>>,
     ) -> (StdArc<RknpuRuntime>, Vec<Box<MockMmioPage>>) {
@@ -1371,6 +1423,18 @@ mod tests {
             RknpuRuntime::from_rknpu(npu, resets).expect("mock RknpuRuntime should succeed"),
         );
         (runtime, pages)
+    }
+
+    #[test]
+    fn fixed_clock_without_power_endpoint_rejects_readbacks_but_admits_work() {
+        let (rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        for action in [RknpuAction::GetFreq, RknpuAction::GetVolt] {
+            assert_eq!(runtime_action(&rt, action), Err(Error::NotSupported));
+        }
+        drop(
+            rt.acquire_cores(1, true, 0, test_clock_nanos, &mut || {})
+                .unwrap(),
+        );
     }
 
     fn single_core_submit(

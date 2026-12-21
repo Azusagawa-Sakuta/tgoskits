@@ -1316,7 +1316,9 @@ fn map_rknpu_err(err: rknpu::Error) -> VfsError {
         rknpu::Error::NotFound => VfsError::NotFound,
         rknpu::Error::Busy => VfsError::ResourceBusy,
         rknpu::Error::TimedOut => VfsError::TimedOut,
-        rknpu::Error::Quarantined => VfsError::Io,
+        rknpu::Error::Quarantined | rknpu::Error::PowerSuspended | rknpu::Error::PowerRead => {
+            VfsError::Io
+        }
         rknpu::Error::NoMemory => VfsError::NoMemory,
         rknpu::Error::InvalidData => VfsError::InvalidData,
         rknpu::Error::NotSupported => VfsError::OperationNotSupported,
@@ -1731,6 +1733,8 @@ mod tests {
         assert_eq!(map_rknpu_err(rknpu::Error::NotFound), VfsError::NotFound);
         assert_eq!(map_rknpu_err(rknpu::Error::TimedOut), VfsError::TimedOut);
         assert_eq!(map_rknpu_err(rknpu::Error::Quarantined), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerSuspended), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerRead), VfsError::Io);
         assert_eq!(map_rknpu_err(rknpu::Error::NoMemory), VfsError::NoMemory);
         assert_eq!(
             map_rknpu_err(rknpu::Error::InvalidData),

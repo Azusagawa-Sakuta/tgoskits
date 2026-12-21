@@ -7,7 +7,8 @@ demo=/opt/rk3576-npu-demo
 lib=/opt/ros2-loopback/lib
 export LD_LIBRARY_PATH=$demo:$lib
 mkdir "$out"
-ln -s "$bin/mobile.rknn" "$out/mobile.rknn"
+cp -L "$bin/mobile.rknn" "$out/mobile.rknn"
+cmp "$bin/mobile.rknn" "$out/mobile.rknn"
 cd "$out"
 
 launch() {

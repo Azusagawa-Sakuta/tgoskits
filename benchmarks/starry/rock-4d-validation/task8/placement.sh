@@ -8,9 +8,8 @@ cd "$1"
 sha256sum -c inputs.sha256
 mkdir placement
 cd placement
-for file in A.ref B.ref mobile.rknn inputs.sha256; do
-    ln -s "../$file" "$file"
-done
+cp -L ../A.ref ../B.ref ../mobile.rknn ../inputs.sha256 .
+sha256sum -c inputs.sha256
 
 launch() {
     if [ -x "$lib/ld-linux-aarch64.so.1" ]; then

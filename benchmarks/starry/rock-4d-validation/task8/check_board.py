@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 import re
 
-from verify import HIGH, LOW, ROOT, check, compare, point, workload
+from verify import HIGH, LOW, ROOT, check, check_model, compare, point, workload
 
 
 def transitions(paths, *, with_placement=False):
@@ -44,7 +44,7 @@ def frames(root, tag, model, count, mode, mask=None):
     default, size = (1, 3588000) if model == "A" else (2, 2002)
     if mask is None:
         mask = default
-    lines, rows = workload(root, tag, size)
+    lines, warmup, rows = workload(root, tag, size)
     meta, = [s for s in lines if s.startswith("META ")]
     check(meta.split()[1] == tag and meta.split()[3:] == [model, str(mask), str(count), mode], tag)
     n = len(rows)
@@ -63,15 +63,16 @@ def frames(root, tag, model, count, mode, mask=None):
     print(f"{tag} first_ns={start} last_ns={stop} submits={jobs} "
           f"fps={n*1e9/(stop-start):.3f} p95_ms={p95/1e6:.3f}")
     print(hashlib.sha256((root / (tag + ".log")).read_bytes()).hexdigest(), tag + ".log")
-    return start, stop, rows
+    return warmup, start, stop, rows
 
 
 def cycle(root, i, previous):
     idle = point(root, f"idle{i}", LOW)
     active = point(root, f"active{i}", HIGH)
     final = point(root, f"final{i}", LOW)
-    start, stop, _ = frames(root, f"single{i}", "A", 60, "run")
-    check(previous < idle <= start <= active <= stop < final, f"cycle {i} sample timing")
+    warmup, start, stop, _ = frames(root, f"single{i}", "A", 60, "run")
+    check(previous < idle <= warmup and start <= active <= stop < final,
+          f"cycle {i} sample timing")
     return final
 
 
@@ -89,18 +90,18 @@ def load_window(left, right, mask):
     return start, end, busy
 
 
-def placements(root):
+def placements(root, last=-1):
     """Check task7 same/split runs using only the measured frames."""
     check((root / "complete").read_text().strip() == "completed same and split workloads",
           "incomplete placement run")
-    last = -1
+    check_model(root)
     for name, mask in (("same", 1), ("split", 2)):
         before = point(root, name + "-before", LOW)
         active = point(root, name + "-active", HIGH)
         after = point(root, name + "-after", LOW)
-        a, b, left = frames(root, name + "a", "A", 40, "run", 1)
-        c, d, right = frames(root, name + "b", "B", 800, "run", mask)
-        check(last < before <= min(a, c) and max(a, c) <= active <= min(b, d)
+        warm_a, a, b, left = frames(root, name + "a", "A", 40, "run", 1)
+        warm_b, c, d, right = frames(root, name + "b", "B", 800, "run", mask)
+        check(last < before <= min(warm_a, warm_b) and max(a, c) <= active <= min(b, d)
               and max(b, d) < after, f"{name} readback outside measurement")
         start, stop, busy = load_window(left, right, mask)
         # hw_elapse_time includes polling. Only complete frames contribute to this bound.
@@ -116,19 +117,16 @@ def audit(root, repeat):
     for line in inputs.decode().splitlines():
         digest, name = line.split(maxsplit=1)
         print(digest, Path(name).name)
-    activation = (root / "start.opp").read_text().strip()
-    check(re.fullmatch(r"OPP t=\d+\.\d{9} op=start " +
-                       f"before={HIGH} ret=800000000 after={HIGH}", activation), "activation")
-    print(activation)
     print((root / "guard.log").read_text().strip())
-    compare(root)
+    previous = compare(root)
     for phase in ("fixed", "dynamic"):
         for model in ("A", "B"):
             frames(root, phase + model.lower(), model, 60, "soak")
-    _, previous, _ = frames(root, "recovery", "A", 30, "run")
+    frames(root, "recovery", "A", 30, "run")
     for i in range(1, 4):
         previous = cycle(repeat, i, previous)
     print("PASS three single-core cycles with matching reference and in-run readback")
+    return previous
 
 
 if __name__ == "__main__":
@@ -138,10 +136,14 @@ if __name__ == "__main__":
     parser.add_argument("--placement", type=Path, help="task7 same/split logs and OPP samples")
     parser.add_argument("--console", type=Path, nargs="+", help="ordered console logs for both phases")
     args = parser.parse_args()
+    previous = -1
     if args.trial:
-        audit(args.trial, args.repeat or args.trial)
+        previous = audit(args.trial, args.repeat or args.trial)
     if args.placement:
-        placements(args.placement)
+        if args.trial:
+            check((args.trial / "inputs.sha256").read_bytes() ==
+                  (args.placement / "inputs.sha256").read_bytes(), "different placement inputs")
+        placements(args.placement, previous)
     if args.console or not (args.trial or args.placement):
         records = transitions(args.console or [ROOT / "board-a" / "transitions.txt"],
                               with_placement=bool(args.placement) or not args.console)

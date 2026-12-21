@@ -1,5 +1,6 @@
 """Synthetic records exercise the offline checker without accessing an NPU."""
 from contextlib import redirect_stdout
+import hashlib
 from io import StringIO
 from pathlib import Path
 import tempfile
@@ -14,14 +15,17 @@ class ReadbackTest(unittest.TestCase):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
         self.root = Path(home.name)
+        self.save("mobile.rknn", "model")
+        self.save("inputs.sha256", hashlib.sha256(b"model").hexdigest() + "  mobile.rknn\n")
         for phase, idle, start in (("fixed", verify.HIGH, 10), ("dynamic", verify.LOW, 90)):
-            self.trace(phase + "a", start, 3588000, 60)
-            self.trace(phase + "b", start + 1, 2002, 60)
+            self.trace(phase + "a", start, 3588000, 61)
+            self.trace(phase + "b", start + 1, 2002, 61)
             self.point(phase + "-before", start - 3, idle)
             for i in range(1, 4):
                 self.point(f"{phase}-{i}", start + i * 10, verify.HIGH)
-            self.point(phase + "-after", start + 62, idle)
-        self.point("invalid", 153, verify.LOW, "invalid", -22)
+            self.point(phase + "-after", start + 63, idle)
+        self.point("start", 75, verify.HIGH, "start", 800000000)
+        self.point("invalid", 154, verify.LOW, "invalid", -22)
         self.save("guard.log", "guard volt ret=-95 readback=700000000,775000\n"
                   "guard uid=65534 freq ret=-1 readback=700000000,775000\n")
         self.trace("recovery", 160, 3588000, 30)
@@ -39,7 +43,7 @@ class ReadbackTest(unittest.TestCase):
         records = []
         for k in range(-2, n):
             t = (start + k) * 10**9
-            records.append(f"R {k} {t} {t + 1} {t + 2} {t + 999999999} {size} 1 1 1")
+            records.append(f"R {k} {t} {t + 1} {t + 2} {t + 10**9} {size} 1 1 1")
         records.extend([f"MEM {(start + n) * 10**9} 1024 8192", f"END 0 0 {n}"])
         self.save(tag + ".log", "\n".join(records) + "\n")
 
@@ -49,6 +53,20 @@ class ReadbackTest(unittest.TestCase):
 
     def test_valid_capture(self):
         self.check()
+
+    def test_late_memory_sample_cannot_extend_measurement(self):
+        self.trace("fixeda", 10, 3588000, 59)
+        path = self.root / "fixeda.log"
+        self.save(path.name, path.read_text().replace("MEM 69000000000", "MEM 71000000000"))
+        with self.assertRaisesRegex(ValueError, "short run"):
+            self.check()
+
+    def test_archive_cannot_depend_on_external_model(self):
+        model = self.root / "mobile.rknn"
+        model.rename(self.root / "external")
+        model.symlink_to("external")
+        with self.assertRaisesRegex(ValueError, "mobile.rknn"):
+            self.check()
 
     def test_common_window_excludes_partial_frames_and_uses_selected_mask(self):
         def frame(start, end, elapsed):
@@ -85,6 +103,9 @@ class ReadbackTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "timing"):
                         check_board.cycle(self.root, 1, 200 * 10**9)
                     self.point("active1", 215, verify.HIGH)
+                    self.point("idle1", 209, verify.LOW)
+                    with self.assertRaisesRegex(ValueError, "timing"):
+                        check_board.cycle(self.root, 1, 200 * 10**9)
 
     def test_rejects_missing_voltage_headroom_and_inconsistent_load(self):
         saved = check_board.transitions([verify.ROOT / "board-a" / "transitions.txt"])
@@ -99,11 +120,18 @@ class ReadbackTest(unittest.TestCase):
 
     def test_corruption_is_rejected(self):
         cases = [
+            ("mobile.rknn", "model", "other"),
+            ("start.opp", "75.", "73."),  # not after fixed-after
+            ("start.opp", "75.", "88."),  # after dynamic-before
+            ("start.opp", "ret=800000000", "ret=0"),
+            ("fixed-before.opp", "7.", "9."),  # warmup has already started
+            ("invalid.opp", "154.", "159."),  # recovery warmup
+            ("fixedb.log", "R 0 11000000000 ", "R 0 11000000001 "),  # overlap just short
             ("dynamic-2.opp", "110.", "100."),  # duplicate
             ("fixed-1.opp", "20.", "10."),  # outside model B
-            ("dynamic-after.opp", "152.", "150."),  # before model B finished
+            ("dynamic-after.opp", "153.", "150."),  # before model B finished
             ("dynamic-3.opp", "800000000,800000", "700000000,775000"),
-            ("fixedb.log", "END 0 0 60", "END 1 0 60"),
+            ("fixedb.log", "END 0 0 61", "END 1 0 61"),
             ("invalid.opp", "ret=-22", "ret=0"),
             ("guard.log", "freq ret=-1", "freq ret=0"),
             ("recovery.log", "3588000 1 1 1", "3588000 0 1 1"),

@@ -438,7 +438,7 @@ impl Board {
         let mut byte = [0];
         self.i2c
             .read_regs(ADDRESS, reg, &mut byte)
-            .map_err(|_| Error::InvalidData)?;
+            .map_err(|_| Error::PowerRead)?;
         Ok(byte[0])
     }
 }
