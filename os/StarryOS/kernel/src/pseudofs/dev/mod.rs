@@ -719,8 +719,8 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
     }
 
     // /dev/dma_heap — the real contiguous, DMA-coherent allocator that the
-    // accelerators and GPUs share buffers from. Every heap name maps to the
-    // same allocator. GPU PRIME import also accepts these direct-domain pages.
+    // accelerators and GPUs share buffers from. Only the explicit frame heap
+    // uses cached pages and requires DMA_BUF_IOCTL_SYNC around CPU access.
     if ax_gpu::has_gpu()
         || cfg!(any(
             feature = "jpeg",
@@ -730,17 +730,22 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
         ))
     {
         let mut dma_heap_dir = DirMapping::new();
-        for name in dmaheap::HEAP_NAMES {
+        let mut add_heap = |name, heap| {
             dma_heap_dir.add(
-                *name,
+                name,
                 Device::new(
                     fs.clone(),
                     NodeType::CharacterDevice,
                     dmaheap::DMA_HEAP_DEVICE_ID,
-                    Arc::new(dmaheap::DmaHeap),
+                    Arc::new(heap),
                 ),
             );
+        };
+        for name in dmaheap::HEAP_NAMES {
+            add_heap(*name, dmaheap::DmaHeap::Coherent);
         }
+        #[cfg(feature = "vdpu383")]
+        add_heap("vdpu383-frame", dmaheap::DmaHeap::VdpuFrame);
         root.add(
             "dma_heap",
             SimpleDir::new_maker(fs.clone(), Arc::new(dma_heap_dir)),

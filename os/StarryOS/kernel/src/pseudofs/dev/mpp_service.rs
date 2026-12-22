@@ -31,10 +31,18 @@ use ax_std::os::arceos::task::{
 };
 use axfs_ng_vfs::{DeviceId, VfsError, VfsResult};
 
+#[cfg(feature = "jpeg")]
+use crate::file::dmabuf::resolve_contiguous_dmabuf;
 #[cfg(feature = "vdpu383")]
-use crate::pseudofs::dev::{IrqRegistration, request_shared_disabled};
 use crate::{
-    file::dmabuf::resolve_contiguous_dmabuf,
+    file::{
+        FileLike,
+        dmabuf::{DmaBufFile, VdpuFrame},
+        get_file_like,
+    },
+    pseudofs::dev::{IrqRegistration, request_shared_disabled},
+};
+use crate::{
     mm::{UserConstPtr, UserPtr},
     pseudofs::DeviceOps,
     sync::Mutex,
@@ -309,7 +317,7 @@ struct TaskState {
     #[cfg(feature = "jpeg")]
     jpeg: JpegTaskState,
     #[cfg(feature = "vdpu383")]
-    vdpu383: Vdpu383State<Arc<crate::file::dmabuf::DmaBufFile>>,
+    vdpu383: Vdpu383State<Arc<dyn FileLike>>,
 }
 
 impl TaskState {
@@ -328,28 +336,14 @@ impl TaskState {
 
     #[cfg(feature = "vdpu383")]
     fn finalize_staged_vdpu383(&mut self) -> VfsResult<()> {
-        let mut imported = Vec::new();
-        let res = self.vdpu383.finalize_staged(is_vdpu383_faulted(), |fd| {
-            let (address, size) = resolve_dmabuf_entry(fd, &mut imported)?;
-            let handle = imported.pop()?;
-            Some((vdpu383::ResolvedDmaBuf { address, size }, handle))
-        });
-        drop(imported);
-        res
+        self.vdpu383
+            .finalize_staged(is_vdpu383_faulted(), resolve_vdpu_buffer)
     }
 
     #[cfg(feature = "vdpu383")]
-    fn pop_vdpu383_for_poll(
-        &mut self,
-    ) -> VfsResult<QueuedVdpu383Task<Arc<crate::file::dmabuf::DmaBufFile>>> {
-        let mut imported = Vec::new();
-        let res = self.vdpu383.pop_for_poll(is_vdpu383_faulted(), |fd| {
-            let (address, size) = resolve_dmabuf_entry(fd, &mut imported)?;
-            let handle = imported.pop()?;
-            Some((vdpu383::ResolvedDmaBuf { address, size }, handle))
-        });
-        drop(imported);
-        res
+    fn pop_vdpu383_for_poll(&mut self) -> VfsResult<QueuedVdpu383Task<Arc<dyn FileLike>>> {
+        self.vdpu383
+            .pop_for_poll(is_vdpu383_faulted(), resolve_vdpu_buffer)
     }
 
     fn reset_active_session(&mut self) {
@@ -887,7 +881,7 @@ where
 fn run_vdpu383_task(
     state_lock: &Mutex<TaskState>,
     current: &crate::task::UserTaskRef,
-    queued: QueuedVdpu383Task<Arc<crate::file::dmabuf::DmaBufFile>>,
+    queued: QueuedVdpu383Task<Arc<dyn FileLike>>,
     has_irq: bool,
 ) -> VfsResult<()> {
     let log_first = !VDPU383_LOGGED_FIRST.swap(true, Ordering::Relaxed);
@@ -1015,6 +1009,23 @@ fn execute_vdpu383_task(
     Ok(Vdpu383WaitOutcome::TimedOut)
 }
 
+/// Validate and retain the very same file, even if another thread closes or
+/// reuses the descriptor between submission and completion.
+#[cfg(feature = "vdpu383")]
+fn resolve_vdpu_buffer(fd: u32) -> Option<(vdpu383::ResolvedDmaBuf, Arc<dyn FileLike>)> {
+    let file = get_file_like(c_int::try_from(fd).ok()?).ok()?;
+    let (base, size) = if let Some(frame) = file.downcast_ref::<VdpuFrame>() {
+        let range = frame.phys_range();
+        (range.start.as_usize(), range.size())
+    } else {
+        let buf = file.downcast_ref::<DmaBufFile>()?;
+        (buf.phys_base(), buf.size())
+    };
+    let address = u32::try_from(base).ok()?;
+    Some((vdpu383::ResolvedDmaBuf { address, size }, file))
+}
+
+#[cfg(feature = "jpeg")]
 fn resolve_dmabuf_entry(
     fd: u32,
     imported: &mut Vec<Arc<crate::file::dmabuf::DmaBufFile>>,
