@@ -12,9 +12,18 @@ def transitions(paths, *, with_placement=False):
     events = []
     for path in paths:
         text = path.read_text(encoding="utf-8", errors="replace")
+        measured = []
         for line in re.sub(r"\x1b\[[0-9;]*m", "", text).splitlines():
             if "rknpu load " in line or "rknpu opp " in line:
-                events.append(line.strip())
+                # Console delivery may interleave adjacent printk records from
+                # different CPUs. Their kernel monotonic timestamp, not UART
+                # arrival order, defines the hardware operation order.
+                stamp = re.match(r"\[\s*(\d+)\.(\d+)\s", line)
+                check(stamp, f"missing kernel timestamp: {line.strip()}")
+                ns = int(stamp.group(1)) * 1_000_000_000
+                ns += int(stamp.group(2).ljust(9, "0")[:9])
+                measured.append((ns, line.strip()))
+        events.extend(line for _, line in sorted(measured, key=lambda item: item[0]))
     up = ["write rail uv=800000 selector=48", "readback hz=700000000 uv=800000",
           "write clock hz=800000000", "readback hz=800000000 uv=800000"]
     down = ["write clock hz=700000000", "readback hz=700000000 uv=800000",
@@ -46,9 +55,15 @@ def frames(root, tag, model, count, mode, mask=None):
         mask = default
     lines, warmup, rows = workload(root, tag, size)
     meta, = [s for s in lines if s.startswith("META ")]
-    check(meta.split()[1] == tag and meta.split()[3:] == [model, str(mask), str(count), mode], tag)
+    fields = meta.split()
+    check(fields[1] == tag and fields[3:5] == [model, str(mask)] and fields[6] == mode, tag)
     n = len(rows)
-    check(mode == "soak" or n == count, f"{tag} incomplete replay")
+    if mode == "soak":
+        # compare.sh collects a margin above the 60-second acceptance floor;
+        # verify.py already enforces the actual measured duration.
+        check(int(fields[5]) >= 60, f"{tag} short soak request")
+    else:
+        check(fields[5] == str(count) and n == count, f"{tag} incomplete replay")
     begin, end = [line for line in lines if line.startswith(("STATS begin ", "STATS end "))]
     check(begin.startswith("STATS begin ") and end.startswith("STATS end "), tag)
     first = list(map(int, begin.split()[2:]))

@@ -118,6 +118,13 @@ class ReadbackTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_board.transitions([self.root / "console"])
 
+    def test_transition_order_uses_kernel_timestamps_not_uart_arrival(self):
+        saved = check_board.transitions([verify.ROOT / "board-a" / "transitions.txt"])
+        reordered = list(saved)
+        reordered[1], reordered[2] = reordered[2], reordered[1]
+        self.save("console", "\n".join(reordered))
+        self.assertEqual(check_board.transitions([self.root / "console"]), saved)
+
     def test_corruption_is_rejected(self):
         cases = [
             ("mobile.rknn", "model", "other"),
