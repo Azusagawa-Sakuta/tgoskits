@@ -35,7 +35,7 @@ struct Counters {
 
 // Older kernels report six fields. The new ABI adds both health indicators.
 // Snapshot parsing and health checks stay outside the timed decode loop.
-inline Counters parse_snapshot(std::istream &input) {
+inline Counters parse_snapshot(std::istream &input, bool require_health = false) {
     std::map<std::string, std::string> fields;
     for (std::string line; std::getline(input, line);) {
         const auto separator = line.find(": ");
@@ -59,7 +59,7 @@ inline Counters parse_snapshot(std::istream &input) {
         return value;
     };
     check(field("available") == "true", "VDPU383 unavailable");
-    check(fields.size() == 6 || fields.size() == 8, "incompatible /proc/vdpu383");
+    check((!require_health && fields.size() == 6) || fields.size() == 8, "incompatible /proc/vdpu383");
     if (fields.size() == 8) {
         check(field("faulted") == "false", "VDPU383 faulted");
         check(counter("retained_dma") == 0, "VDPU383 retained DMA buffers");
@@ -68,9 +68,9 @@ inline Counters parse_snapshot(std::istream &input) {
             counter("hw_errors"), counter("timeouts")};
 }
 
-inline Counters snapshot() {
+inline Counters snapshot(bool require_health = false) {
     std::ifstream proc("/proc/vdpu383");
-    return parse_snapshot(proc);
+    return parse_snapshot(proc, require_health);
 }
 
 template<class Decoder>
