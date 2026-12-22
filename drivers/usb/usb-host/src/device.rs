@@ -706,7 +706,7 @@ impl Display for Device {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use alloc::{collections::BTreeMap, vec::Vec};
     use core::{
         future::Future,
@@ -751,7 +751,7 @@ mod tests {
         fn register_waker(&self, _id: RequestId, _cx: &mut Context<'_>) {}
     }
 
-    struct TestDevice {
+    pub(crate) struct TestDevice {
         descriptor: DeviceDescriptor,
         configurations: Vec<ConfigurationDescriptor>,
         control: EndpointHandle,
@@ -762,7 +762,7 @@ mod tests {
     }
 
     impl TestDevice {
-        fn new(rejected_alternate: Option<u8>) -> Self {
+        pub(crate) fn new(rejected_alternate: Option<u8>) -> Self {
             Self {
                 descriptor: DeviceDescriptor {
                     usb_version: 0x0200,
