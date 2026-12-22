@@ -47,7 +47,7 @@ aarch64-linux-gnu-readelf --version-info bench opp guard | grep GLIBC_
 
 主机可在本目录用 `python3 -B -m unittest -v test_compare` 测试核对脚本。测试用模拟记录覆盖重复采样、超出负载区间、读回错误、结束标记异常、无效请求被接受及恢复失败，不能代替实板数据。
 
-板端运行 `sh compare.sh trial-01` 并保留控制台与内核日志。固定和动态两组分别让 A、B 绑定核心掩码 1、2 并发运行 60 秒。每帧对照同一组单跑参考，检查运行前后文件摘要。固定组应全程为 800 MHz / 800 mV。动态组应从空闲低档升至高档，停止推理后回到低档。脚本还检查 750 MHz、直接写电压和降权后的频率请求被拒绝。随后用 A 模型再推理 30 帧，逐帧与单跑基准对照，并确认返回空闲低档。保留 invalid.opp、guard.log、recovery.log 和 recovery-after.opp。
+板端运行 `sh compare.sh trial-01` 并保留控制台与内核日志。固定和动态两组分别让 A、B 绑定核心掩码 1、2 并发采集 61 秒。多出的 1 秒用于吸收两个进程的启动偏差，`verify.py` 仍要求每进程及共同测量区间都不少于 60 秒。每帧对照同一组单跑参考，检查运行前后文件摘要。固定组应全程为 800 MHz / 800 mV。动态组应从空闲低档升至高档，停止推理后回到低档。脚本还检查 750 MHz、直接写电压和降权后的频率请求被拒绝。随后用 A 模型再推理 30 帧，逐帧与单跑基准对照，并确认返回空闲低档。保留 invalid.opp、guard.log、recovery.log 和 recovery-after.opp。
 
 复制结果目录回主机，运行 `python3 -B verify.py trial-01`。脚本核对 `mobile.rknn` 为普通文件且与清单摘要一致，并检查固定档结束、开启调频和动态组首次读回的先后顺序。初始读数不得晚于第 −2 帧的起点。每组从第 0 帧到最后一帧结束，两进程各自的测量区间及其交集均须达到 60 秒，尾部 `MEM` 记录不补时。三次负载期读数须递增且均在交集内。两个进程的测量窗口重叠不能单独证明异核硬件并行。
 
@@ -69,4 +69,4 @@ python3 -B check_board.py trial-01/eight --placement trial-01/eight/placement \
   --console main.txt placement.txt
 ```
 
-脚本检查逐帧一致性、掩码、提交计数、采样时序和 15 次切换。若单核三轮数据单独存放，另传 `--repeat 目录`。只复核已发布的 75 条内核记录时运行 `python3 -B check_board.py`。
+脚本检查逐帧一致性、掩码、提交计数、采样时序和 15 次切换。串口可能把相邻 CPU 的 printk 行交错送达；转换顺序按每条记录的内核单调时间戳排序后核对，不依赖 UART 到达顺序。若单核三轮数据单独存放，另传 `--repeat 目录`。只复核已发布的 75 条内核记录时运行 `python3 -B check_board.py`。

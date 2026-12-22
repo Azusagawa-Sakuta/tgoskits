@@ -1,6 +1,10 @@
 #!/bin/sh
 # Run once after boot, before the first SetFreq on an otherwise idle board.
 set -eu
+# A/B start skew is not bounded by their individual durations. Collect one
+# extra second per process so their common measured window still exceeds the
+# 60-second acceptance floor that verify.py enforces.
+soak_seconds=61
 out=$1
 bin=$PWD
 demo=/opt/rk3576-npu-demo
@@ -26,9 +30,9 @@ readback() {
 }
 
 pair() {
-    launch "$bin/bench" A 1 60 "$1a" "$1b" soak >"$1a.log" 2>&1 &
+    launch "$bin/bench" A 1 "$soak_seconds" "$1a" "$1b" soak >"$1a.log" 2>&1 &
     left=$!
-    launch "$bin/bench" B 2 60 "$1b" "$1a" soak >"$1b.log" 2>&1 &
+    launch "$bin/bench" B 2 "$soak_seconds" "$1b" "$1a" soak >"$1b.log" 2>&1 &
     right=$!
     result=0
     for sample in 1 2 3; do
