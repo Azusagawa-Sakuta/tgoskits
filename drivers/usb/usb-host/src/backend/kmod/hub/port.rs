@@ -43,13 +43,15 @@ impl PortState {
 #[derive(Default)]
 pub(super) struct PortScan {
     removals: Vec<PortEvent>,
-    first: Option<u8>,
+    // Keep the cursor across scans, including a failed reset or address.
+    cursor: u8,
+    next: Option<u8>,
     error: Option<USBError>,
 }
 
 impl PortScan {
     pub(super) fn begin(&mut self) {
-        self.first = None;
+        self.next = None;
         self.error = None;
     }
 
@@ -57,7 +59,11 @@ impl PortScan {
         match action {
             Ok(PortAction::Disconnect) => self.removals.push(PortEvent::Disconnected { port_id }),
             Ok(PortAction::Enumerate) => {
-                self.first.get_or_insert(port_id);
+                // Pick the nearest candidate in circular port order.
+                let distance = |id: u8| id.wrapping_sub(self.cursor);
+                if self.next.is_none_or(|id| distance(port_id) < distance(id)) {
+                    self.next = Some(port_id);
+                }
             }
             Ok(PortAction::None) => {}
             Err(err) => {
@@ -73,7 +79,11 @@ impl PortScan {
         if let Some(err) = self.error.take() {
             return Err(err);
         }
-        Ok(self.first)
+        if let Some(port_id) = self.next {
+            // Move before any await. A failed attempt never calls addressed().
+            self.cursor = port_id.wrapping_add(1);
+        }
+        Ok(self.next)
     }
 
     pub(super) fn take_removals(&mut self) -> Vec<PortEvent> {
@@ -138,5 +148,29 @@ mod tests {
         assert_eq!(port.observe(true, false), Enumerate);
         port.addressed();
         assert_eq!(port.observe(true, false), None);
+    }
+
+    #[test]
+    fn review_bad_port_cannot_starve_reconnected_child() {
+        let mut scan = PortScan::default();
+        let mut first = PortState::default();
+        let mut last = PortState::Probed;
+        scan.begin();
+        scan.record(4, Ok(last.observe(false, true)));
+        assert_eq!(scan.take_removals().len(), 1);
+        for i in 0..16 {
+            scan.begin();
+            scan.record(1, Ok(first.observe(true, i == 0)));
+            scan.record(4, Ok(last.observe(true, i == 0)));
+            assert_eq!(
+                scan.candidate().unwrap(),
+                Some(if i % 2 == 0 { 1 } else { 4 })
+            );
+        }
+        last.addressed();
+        scan.begin();
+        scan.record(1, Ok(first.observe(true, false)));
+        scan.record(4, Ok(last.observe(true, false)));
+        assert_eq!(scan.candidate().unwrap(), Some(1));
     }
 }
