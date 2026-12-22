@@ -13,6 +13,12 @@ int main() {
     const std::string legacy = "available: true\n" + counters;
     const std::string current = "available: true\nfaulted: false\n" + counters + "retained_dma: 0\n";
     const std::string health = "faulted: false\nretained_dma: 0\n";
+    std::istringstream strict_legacy(legacy), strict_current(current);
+    if (parse_snapshot(strict_current, true).submitted != 28) return 1;
+    try {
+        parse_snapshot(strict_legacy, true);
+        return 1;
+    } catch (const std::runtime_error &) {}
     for (const auto &text : {legacy, current, health + legacy}) {
         const auto c = read_status(text);
         if (c.submitted != 28 || c.completed != 27 || c.irq != 26 ||
