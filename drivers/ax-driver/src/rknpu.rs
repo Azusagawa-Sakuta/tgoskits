@@ -268,6 +268,7 @@ struct CoreSchedulerState {
     auto_core_cursor: usize,
     next_waiter_id: u64,
     waiters: VecDeque<WaiterEntry>,
+    reservation_epochs: [Option<u64>; RKNPU_MAX_CORES],
 }
 
 impl CoreSchedulerState {
@@ -277,6 +278,44 @@ impl CoreSchedulerState {
             auto_core_cursor: 0,
             next_waiter_id: 1,
             waiters: VecDeque::new(),
+            reservation_epochs: [None; RKNPU_MAX_CORES],
+        }
+    }
+
+    fn reserve(&mut self, mask: u32, epoch: u64) {
+        for (core_idx, reservation) in self.reservation_epochs.iter_mut().enumerate() {
+            if mask & core_mask_for_index(core_idx) != 0 {
+                *reservation = Some(epoch);
+            }
+        }
+    }
+
+    fn drop_stale_reservations(&mut self, epoch: u64) {
+        for (core_idx, reservation) in self.reservation_epochs.iter_mut().enumerate() {
+            let bit = core_mask_for_index(core_idx);
+            if reservation.is_some_and(|old| old != epoch) {
+                self.busy_mask &= !bit;
+                *reservation = None;
+            }
+        }
+    }
+
+    fn finish_reservation(&mut self, mask: u32, epoch: u64) {
+        for (core_idx, reservation) in self.reservation_epochs.iter_mut().enumerate() {
+            if mask & core_mask_for_index(core_idx) != 0 && *reservation == Some(epoch) {
+                *reservation = None;
+            }
+        }
+    }
+
+    #[cfg(any(target_arch = "aarch64", test))]
+    fn release_reservation(&mut self, mask: u32, epoch: u64) {
+        for (core_idx, reservation) in self.reservation_epochs.iter_mut().enumerate() {
+            let bit = core_mask_for_index(core_idx);
+            if mask & bit != 0 && *reservation == Some(epoch) {
+                self.busy_mask &= !bit;
+                *reservation = None;
+            }
         }
     }
 }
@@ -494,6 +533,11 @@ impl RknpuRuntime {
         {
             sched.waiters.pop_front();
         }
+        // A thread may have reserved cores and been preempted before
+        // build_lease(). Power failure and recovery advance the epoch: such a
+        // reservation is stale and must not block fresh requests. Do not touch
+        // active leases (which have no reservation_epochs entry).
+        sched.drop_stale_reservations(epoch);
         let mut ahead_fixed_mask = 0u32;
         let mut ahead_auto_count = 0usize;
         for waiter in &sched.waiters {
@@ -538,6 +582,7 @@ impl RknpuRuntime {
             }
             let chosen_mask = chosen?;
             sched.busy_mask |= chosen_mask;
+            sched.reserve(chosen_mask, epoch);
             return Some(chosen_mask);
         }
 
@@ -553,6 +598,7 @@ impl RknpuRuntime {
             return None;
         }
         sched.busy_mask |= normalized_req;
+        sched.reserve(normalized_req, epoch);
         Some(normalized_req)
     }
 
@@ -565,12 +611,16 @@ impl RknpuRuntime {
     ) -> Result<CoreLease<'a>, Error> {
         // Power may have failed and recovered after the reservation. Validate
         // and start charging the actual mask atomically, before publishing it.
+        // Keep the scheduler lock across that validation and the promotion to
+        // an active lease, so a concurrent request can never reclaim a
+        // reservation that already began charging the meter.
+        let mut sched = self.scheduler.lock();
         #[cfg(any(target_arch = "aarch64", test))]
         let execution = match &self.meter {
             Some(meter) => match meter.begin(acquired_mask, epoch) {
                 Ok(execution) => Some(execution),
                 Err(error) => {
-                    self.scheduler.lock().busy_mask &= !acquired_mask;
+                    sched.release_reservation(acquired_mask, epoch);
                     return Err(error);
                 }
             },
@@ -578,6 +628,8 @@ impl RknpuRuntime {
         };
         #[cfg(not(any(target_arch = "aarch64", test)))]
         let _ = epoch;
+        sched.finish_reservation(acquired_mask, epoch);
+        drop(sched);
         for (core_idx, slot) in self.core_slots.iter().enumerate() {
             if acquired_mask & core_mask_for_index(core_idx) != 0 {
                 let claimed = slot

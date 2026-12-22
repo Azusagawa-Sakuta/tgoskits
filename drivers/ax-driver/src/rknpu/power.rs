@@ -531,6 +531,39 @@ mod tests {
     }
 
     #[test]
+    fn review_new_same_core_request_before_stale_thread_resumes() {
+        let (mut rt, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        let mut control = governor();
+        Arc::get_mut(&mut rt).unwrap().meter = Some(control.meter.clone());
+        let _worker = start(&mut control, ACTIVE);
+        let epoch = rt.admission_epoch().unwrap();
+        let reserved = rt
+            .try_claim_locked(&mut rt.scheduler.lock(), 1, None, epoch)
+            .unwrap();
+        control.hw.stale = true;
+        assert_eq!(
+            control.request(IDLE.hz, |_| unreachable!()),
+            Err(Error::InvalidData)
+        );
+        control.hw.stale = false;
+        let _restarted = start(&mut control, ACTIVE);
+        // Keep the old caller paused until the new caller has tried to claim the core.
+        let fresh = rt.acquire_cores(1, true, 0, clock, &mut || {});
+        assert!(matches!(
+            rt.build_lease(reserved, reserved, epoch, clock),
+            Err(Error::PowerSuspended)
+        ));
+        let fresh = fresh.expect("stale reservation blocked a fresh same-core request");
+        assert_eq!(rt.telemetry_snapshot().submit_total, 1);
+        assert!(matches!(
+            rt.acquire_cores(1, true, 0, clock, &mut || {}),
+            Err(Error::Busy)
+        ));
+        drop(fresh);
+        assert!(rt.acquire_cores(1, true, 0, clock, &mut || {}).is_ok());
+    }
+
+    #[test]
     fn recovery_excludes_stale_fixed_and_auto_waiters_without_bypassing_live_ones() {
         for mask in [1, RKNPU_CORE_AUTO_MASK] {
             for fault in [false, true] {
