@@ -12,7 +12,7 @@ use futures::{FutureExt, future::BoxFuture, task::AtomicWaker};
 use usb_if::{err::USBError, host::hub::Speed};
 
 use super::reg::{MemMapper, PortStatusRegisters, XhciRegisters};
-use crate::backend::kmod::hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState};
+use crate::backend::kmod::hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState, ScanMode};
 
 pub struct PortChangeWaker {
     ports: Arc<UnsafeCell<Vec<Port>>>,
@@ -76,8 +76,8 @@ impl XhciRootHub {
 }
 
 impl HubOp for XhciRootHub {
-    fn changed_ports(&mut self) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
-        self._changed_ports().boxed()
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
+        self._changed_ports(mode).boxed()
     }
 
     fn init(&mut self, info: HubInfo) -> BoxFuture<'_, Result<HubInfo, USBError>> {
@@ -128,8 +128,11 @@ impl XhciRootHub {
         }
     }
 
-    async fn _changed_ports(&mut self) -> Result<Vec<PortEvent>, USBError> {
+    async fn _changed_ports(&mut self, mode: ScanMode) -> Result<Vec<PortEvent>, USBError> {
         let mut events = self.handle_disconnected();
+        if mode == ScanMode::RemovalsOnly {
+            return Ok(events);
+        }
         self.handle_uninit().await?;
         events.extend(
             self.handle_reseted()

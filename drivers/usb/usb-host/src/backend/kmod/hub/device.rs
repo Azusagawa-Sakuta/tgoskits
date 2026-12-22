@@ -17,7 +17,7 @@ use usb_if::{
 };
 
 use super::{
-    HubOp, PortEvent, PortState,
+    HubOp, PortEvent, PortState, ScanMode,
     port::{PortAction, PortScan},
 };
 use crate::{
@@ -91,8 +91,8 @@ impl HubOp for HubDevice {
         self.configure(info).boxed()
     }
 
-    fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>, USBError>> {
-        self.changed_ports().boxed()
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
+        self.changed_ports(mode).boxed()
     }
 
     fn port_addressed(&mut self, port_id: u8) {
@@ -170,7 +170,7 @@ impl HubDevice {
         })
     }
 
-    pub async fn changed_ports(&mut self) -> Result<Vec<PortEvent>, USBError> {
+    async fn changed_ports(&mut self, mode: ScanMode) -> Result<Vec<PortEvent>, USBError> {
         // Never debounce or reset address zero until every port was checked.
         // Keep acknowledged removals in the hub across cancelled scans.
         self.data.scan.begin();
@@ -178,6 +178,9 @@ impl HubDevice {
             let port_id = self.data.ports[index].id;
             let action = self.observe_port(port_id).await;
             self.data.scan.record(port_id, action);
+        }
+        if mode == ScanMode::RemovalsOnly {
+            return Ok(self.data.scan.take_removals());
         }
         let Some(port_id) = self.data.scan.candidate()? else {
             return Ok(self.data.scan.take_removals());
