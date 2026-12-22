@@ -280,7 +280,7 @@ int main(int argc, char **v)
     const char *refname = a ? "A.ref" : "B.ref";
     size_t refsize = 0;
     unsigned char *ref = create ? NULL : read_all(refname, &refsize);
-    U deadline = 0, next_sample = 0;
+    U deadline = 0, next_sample = 0, last_end = 0;
     for (int k = -2; ; k++) {
         if (!k) {
             if (pair)
@@ -289,7 +289,10 @@ int main(int argc, char **v)
                 arm_close();
             snapshot("begin");
         }
-        if (k > 0 && (soak ? now() >= deadline : k >= n))
+        // Judge a soak against the previous frame's measured completion, not
+        // the next loop's clock. printf/scheduling overhead after the final
+        // frame must not hide a sub-deadline measurement window.
+        if (k > 0 && (soak ? last_end >= deadline : k >= n))
             break;
         if (k >= 0 && now() >= next_sample) {
             memory();
@@ -311,6 +314,7 @@ int main(int argc, char **v)
         U run_end = now();
         RUN(outputs_get(ctx, io.n_output, out, NULL));
         U end = now();
+        last_end = end;
         size_t total = 0;
         for (unsigned j = 0; j < io.n_output; ++j) {
             if (!out[j].buf || !out[j].size)
