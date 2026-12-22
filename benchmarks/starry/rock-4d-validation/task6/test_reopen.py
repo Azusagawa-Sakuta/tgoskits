@@ -18,13 +18,13 @@ EXPECTED = {
 }
 
 
-def events(phase=None):
+def events(phase=None, *, modern=False):
     """One invocation, including a fresh base on each independent phase."""
     if phase:
         yield f"PHASE {phase}"
     addr = 2
     for pid, name in enumerate(EXPECTED[phase] if phase else verify.ROUNDS, 101):
-        if phase:
+        if phase or modern:
             yield ("RUN base bus=0 old=0" if name == "base" else f"RUN {name} bus=1 old={addr}")
         gap = 1900 if name == "fast2" else -1
         if name == "manual2":
@@ -39,7 +39,7 @@ def events(phase=None):
             enum, first = 700, 280
             yield f"ENUM {name} bus=1 device={addr} old={addr-1} stale=0 enum_ms=700 gap_ms={gap}"
         yield f"EXIT {name} pid={pid} status=0 exit_ms={stop}"
-        if phase == "live" and name == "live":
+        if (phase == "live" or modern) and name == "live":
             yield "LIVE_CHECK gap_ms=500"
         yield f"ROUND {name} 1 {addr} {pid} 12 {enum} {first} 260 {gap} {stop}"
         for seq in range(1, 13):
@@ -164,6 +164,14 @@ class ReopenChecks(unittest.TestCase):
                     log[index] = log[index].rsplit(" ", 1)[0] + " 30720"
                     with self.subTest(phase=phase, name=name, seq=seq), self.assertRaises(ValueError):
                         verify.audit(log)
+
+    def test_modern_full_capture_requires_live_check(self):
+        raw = list(events(modern=True))
+        self.assertIsNone(verify.audit_capture(raw)[0])
+        index = raw.index("LIVE_CHECK gap_ms=500")
+        for replacement in ([], ["LIVE_CHECK gap_ms=501"], [raw[index]] * 2):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                verify.audit_capture(raw[:index] + replacement + raw[index + 1:])
 
     def test_live_timing_and_legacy_capture(self):
         raw = "\n".join(events("live"))

@@ -116,7 +116,7 @@ def check_rounds(rows, rounds, phase, timings=None, *, has_run=True):
             enum_row = next(rows, "")
         exit_row = next(rows, "")
         row = next(rows, "")
-        if name == "live" and (phase == "live" or row.startswith("LIVE_CHECK")):
+        if name == "live" and (has_run or phase == "live" or row.startswith("LIVE_CHECK")):
             timing = re.fullmatch(r"LIVE_CHECK gap_ms=([0-9]+)", row)
             check(timing and int(timing[1]) <= 500, "live: last frame at disconnect")
             row = next(rows, "")
