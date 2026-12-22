@@ -56,7 +56,8 @@ def frames(root, tag, model, count, mode, mask=None):
     lines, warmup, rows = workload(root, tag, size)
     meta, = [s for s in lines if s.startswith("META ")]
     fields = meta.split()
-    check(fields[1] == tag and fields[3:5] == [model, str(mask)] and fields[6] == mode, tag)
+    check(len(fields) == 7 and fields[1] == tag and fields[3:5] == [model, str(mask)]
+          and fields[6] == mode, tag)
     n = len(rows)
     if mode == "soak":
         # compare.sh collects a margin above the 60-second acceptance floor;

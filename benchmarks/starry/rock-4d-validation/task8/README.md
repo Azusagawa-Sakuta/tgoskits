@@ -32,7 +32,7 @@
 
 ### 2.1 构建与环境
 
-负载工具采用集成提交 `493a7570f` 中[任务 7](../task7) 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。该版本兼容原板运行库的 `strtol` 接口。在存放工具源码和本目录 C 文件的主机目录编译并核对所需 GLIBC 版本，原板不提供 GLIBC_2.38。
+负载工具采用集成 #51 后[任务 7](../task7) 的 `bench.c`、`gem.h` 与 RKNN 2.3.2 头文件。提交 `fa8abeaff` 使用上一帧实际结束时间判断采集时长。在存放工具源码和本目录 C 文件的主机目录编译并核对所需 GLIBC 版本，原板不提供 GLIBC_2.38。
 
 ```sh
 aarch64-linux-gnu-gcc -O2 -Wall -Wextra -Werror -std=gnu11 -Wl,--build-id=sha1 -s -rdynamic -I"$RKNN_INCLUDE" bench.c -ldl -pthread -o bench

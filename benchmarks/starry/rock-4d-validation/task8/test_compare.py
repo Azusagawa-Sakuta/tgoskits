@@ -39,12 +39,12 @@ class ReadbackTest(unittest.TestCase):
         self.save(tag + ".opp", f"OPP t={sec}.000000000 op={op} before={value} "
                   f"ret={ret} after={value}\n")
 
-    def trace(self, tag, start, size, n):
+    def trace(self, tag, start, size, n, *, offset_ns=0):
         records = []
         for k in range(-2, n):
-            t = (start + k) * 10**9
+            t = (start + k) * 10**9 + offset_ns
             records.append(f"R {k} {t} {t + 1} {t + 2} {t + 10**9} {size} 1 1 1")
-        records.extend([f"MEM {(start + n) * 10**9} 1024 8192", f"END 0 0 {n}"])
+        records.extend([f"MEM {(start + n) * 10**9 + offset_ns} 1024 8192", f"END 0 0 {n}"])
         self.save(tag + ".log", "\n".join(records) + "\n")
 
     def check(self):
@@ -53,6 +53,16 @@ class ReadbackTest(unittest.TestCase):
 
     def test_valid_capture(self):
         self.check()
+
+    def test_start_skew_does_not_lower_the_shared_minimum(self):
+        for seconds in (60, 61):
+            self.trace("fixeda", 10, 3588000, seconds)
+            self.trace("fixedb", 10, 2002, seconds, offset_ns=1_000_000)
+            if seconds == 60:
+                with self.assertRaisesRegex(ValueError, "short shared window fixed"):
+                    self.check()
+            else:
+                self.check()
 
     def test_late_memory_sample_cannot_extend_measurement(self):
         self.trace("fixeda", 10, 3588000, 59)
@@ -124,6 +134,12 @@ class ReadbackTest(unittest.TestCase):
         reordered[1], reordered[2] = reordered[2], reordered[1]
         self.save("console", "\n".join(reordered))
         self.assertEqual(check_board.transitions([self.root / "console"]), saved)
+        # Swapping the hardware operations at fixed timestamps is unsafe.
+        for i, j in ((1, 2), (2, 1)):
+            reordered[i] = saved[i].split("]", 1)[0] + "]" + saved[j].split("]", 1)[1]
+        self.save("console", "\n".join(reordered))
+        with self.assertRaisesRegex(ValueError, "unsafe or incomplete transition"):
+            check_board.transitions([self.root / "console"])
 
     def test_corruption_is_rejected(self):
         cases = [
