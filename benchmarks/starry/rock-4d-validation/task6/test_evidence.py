@@ -34,6 +34,17 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(verify.compare(colors[scene], colors[scene + "_ref"]),
                                  "no initial red excess")
 
+    def test_fast_replay_preserves_recorded_result(self):
+        lines = verify.read("evidence/dec23/fast.txt").splitlines()
+        with self.assertRaisesRegex(ValueError, "gap_ms=9280 exceeds 5000"):
+            verify.audit_capture(lines)
+        self.assertEqual(verify.fast_report(lines),
+                         "gap_ms=9280 recorded_limit_ms=5000 recorded=ordinary "
+                         "current_limit_ms=10000 replay=fast")
+        for bad in (lines[:-1], [line for line in lines if not line.startswith("RGB fast2_ref 12 ")]):
+            with self.assertRaises(ValueError):
+                verify.fast_report(bad)
+
     def test_reopens_then_old_node_visible(self):
         self.prefix("a-reopen", None, verify.PHASES["reopen"],
                     ["RUN plug bus=1 old=4", "REMOVE plug old=4 stale=1"])

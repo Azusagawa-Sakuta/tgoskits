@@ -330,6 +330,8 @@ int main(int argc, char **argv) {
         run(r, "recover", RECOVER);
         run(r, "recover_ref", CONTROL);
     }
+    if (fast)
+        printf("FAST_LIMIT max_gap_ms=%d\n", FAST_GAP_LIMIT_MS);
     if (fast_gap > FAST_GAP_LIMIT_MS) {
         printf("TASK6_ORDINARY_RECONNECT gap_ms=%lld\n", fast_gap);
         return 2;

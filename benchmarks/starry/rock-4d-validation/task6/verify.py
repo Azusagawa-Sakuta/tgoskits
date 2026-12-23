@@ -18,6 +18,8 @@ ROUNDS = ("base",) + tuple(name for k, group in PHASES.items() if k != "manual" 
 MANUAL = {"manual1", "manual2"}
 PLUGS = {"plug", "fast1", "fast2", "recover"} | MANUAL
 OPERATOR_MS = 120000
+# Archived captures predate FAST_LIMIT and were evaluated with a 5 s window.
+LEGACY_FAST_GAP_LIMIT_MS = 5000
 # Use the exact bound compiled into the collector.
 FAST_GAP_LIMIT_MS = int(re.search(
     r"^#define FAST_GAP_LIMIT_MS ([1-9][0-9]*)$",
@@ -65,11 +67,12 @@ def compare(red, control):
 
 def capture_events(lines):
     return [s for s in map(str.strip, lines) if s.startswith(
-        ("PHASE", "RUN ", "REMOVE ", "MANUAL ", "ENUM ", "EXIT ", "LIVE_CHECK", "ROUND ", "RGB ", "TASK6_"))]
+        ("PHASE", "RUN ", "REMOVE ", "MANUAL ", "ENUM ", "EXIT ", "LIVE_CHECK",
+         "ROUND ", "RGB ", "FAST_LIMIT", "TASK6_"))]
 
 
-def audit_capture(lines, timings=None):
-    """Accept one invocation, either the complete run or one named phase."""
+def inspect_capture(lines, timings=None):
+    """Validate a complete invocation, including the collector's recorded decision."""
     events = capture_events(lines)
     phase = None
     rounds = ROUNDS
@@ -84,13 +87,38 @@ def audit_capture(lines, timings=None):
     colors, fast_gap = check_rounds(rows, rounds, phase, timings, has_run=has_run)
     end = "TASK6_PHASE_OK" if phase else "TASK6_CAPTURE_OK"
     tail = list(rows)
-    if fast_gap > FAST_GAP_LIMIT_MS:
+    limit = LEGACY_FAST_GAP_LIMIT_MS
+    marked = bool(tail) and tail[0].startswith("FAST_LIMIT")
+    if marked:
+        check(has_run and fast_gap > 0 and tail[0] == f"FAST_LIMIT max_gap_ms={FAST_GAP_LIMIT_MS}",
+              "invalid fast limit")
+        tail = tail[1:]
+        limit = FAST_GAP_LIMIT_MS
+    if fast_gap > limit:
         # Older captures used the normal terminator even on a late replug.
-        check(tail in ([end], [f"TASK6_ORDINARY_RECONNECT gap_ms={fast_gap}"]),
+        check(tail == [f"TASK6_ORDINARY_RECONNECT gap_ms={fast_gap}"] or (not marked and tail == [end]),
               "incomplete or mixed runs")
-        raise ValueError(f"ordinary reconnect only: gap_ms={fast_gap} exceeds {FAST_GAP_LIMIT_MS}")
-    check(tail == [end], "incomplete or mixed runs")
+    else:
+        check(tail == [end], "incomplete or mixed runs")
+    return phase, colors, fast_gap, limit
+
+
+def audit_capture(lines, timings=None):
+    """Grade the run under the limit in effect at capture time."""
+    phase, colors, fast_gap, limit = inspect_capture(lines, timings)
+    if fast_gap > limit:
+        raise ValueError(f"ordinary reconnect only: gap_ms={fast_gap} exceeds {limit}")
     return phase, colors
+
+
+def fast_report(lines):
+    """Compare a validated measurement without changing the original verdict."""
+    _, _, gap, limit = inspect_capture(lines)
+    check(gap > 0, "missing fast replug interval")
+    recorded = "fast" if gap <= limit else "ordinary"
+    replay = "fast" if gap <= FAST_GAP_LIMIT_MS else "ordinary"
+    return (f"gap_ms={gap} recorded_limit_ms={limit} recorded={recorded} "
+            f"current_limit_ms={FAST_GAP_LIMIT_MS} replay={replay}")
 
 
 def check_rounds(rows, rounds, phase, timings=None, *, has_run=True):
@@ -171,10 +199,15 @@ def audit(lines):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--log", type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--log", type=Path)
+    source.add_argument("--compare-fast", type=Path, metavar="LOG",
+                        help="report the original and current fast replug classifications")
     args = parser.parse_args()
     try:
-        if args.log:
+        if args.compare_fast:
+            print(fast_report(args.compare_fast.read_text(encoding="utf-8").splitlines()))
+        elif args.log:
             timings = []
             phase, colors = audit_capture(args.log.read_text(encoding="utf-8").splitlines(), timings)
             for name, removal, since_close, enum, first, gap in timings:

@@ -46,6 +46,8 @@ def events(phase=None, *, modern=False):
             red = 60000000 if name in ("plug", "fast2", "recover", "manual2") and seq == 1 else 30000000
             changed = 0 if phase == "manual" else 200000
             yield f"RGB {name} {seq} {33*(seq-1)} {red} 30000000 30000000 {changed}"
+    if phase == "fast" or (phase is None and modern):
+        yield "FAST_LIMIT max_gap_ms=10000"
     yield "TASK6_PHASE_OK" if phase else "TASK6_CAPTURE_OK"
 
 
@@ -109,23 +111,34 @@ class ReopenChecks(unittest.TestCase):
 
     def test_rapid_enumeration_boundary(self):
         for phase in ("fast", None):
-            raw = "\n".join(events(phase))
-            for gap in (4999, 5000, 5001, 60000):
-                with self.subTest(phase=phase, gap=gap):
-                    log = raw.replace("1900", str(gap)).splitlines()
-                    if gap <= 5000:
-                        self.assertEqual(verify.audit_capture(log)[0], phase)
-                        continue
-                    for marker in (log[-1], f"TASK6_ORDINARY_RECONNECT gap_ms={gap}"):
-                        log[-1] = marker
-                        with self.assertRaisesRegex(ValueError, f"ordinary reconnect only: gap_ms={gap}"):
+            current = "\n".join(events(phase, modern=True))
+            legacy = current.replace("FAST_LIMIT max_gap_ms=10000\n", "")
+            for limit, raw in ((10000, current), (5000, legacy)):
+                for gap in (limit - 1, limit, limit + 1, 60000):
+                    with self.subTest(phase=phase, limit=limit, gap=gap):
+                        log = raw.replace("1900", str(gap)).splitlines()
+                        if gap <= limit:
+                            self.assertEqual(verify.audit_capture(log)[0], phase)
+                            continue
+                        error = "ordinary reconnect only" if limit == 5000 else "incomplete or mixed"
+                        with self.assertRaisesRegex(ValueError, error):
                             verify.audit_capture(log)
-                    log[-1] = "TASK6_ORDINARY_RECONNECT gap_ms=0"
-                    with self.assertRaisesRegex(ValueError, "incomplete or mixed"):
-                        verify.audit_capture(log)
+                        log[-1] = f"TASK6_ORDINARY_RECONNECT gap_ms={gap}"
+                        with self.assertRaisesRegex(ValueError, f"gap_ms={gap} exceeds {limit}"):
+                            verify.audit_capture(log)
+                        expected = "fast" if gap <= 10000 else "ordinary"
+                        self.assertTrue(verify.fast_report(log).endswith(f"replay={expected}"))
+                        log[-1] = "TASK6_ORDINARY_RECONNECT gap_ms=0"
+                        with self.assertRaisesRegex(ValueError, "incomplete or mixed"):
+                            verify.audit_capture(log)
+            for bad in ("FAST_LIMIT max_gap_ms=60000", "FAST_LIMIT", "FAST_LIMIT max_gap_ms=10000\n" * 2):
+                with self.assertRaises(ValueError):
+                    verify.audit_capture(current.replace("FAST_LIMIT max_gap_ms=10000", bad).splitlines())
 
     def test_manual_separate_from_fast(self):
         raw = "\n".join(events("manual"))
+        with self.assertRaisesRegex(ValueError, "missing fast replug interval"):
+            verify.fast_report(raw.splitlines())
         for gap in (2000, 4000, 6750):
             timings = []
             mode, colors = verify.audit_capture(raw.replace("6750", str(gap)).splitlines(), timings)
