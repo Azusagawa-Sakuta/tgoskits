@@ -758,7 +758,7 @@ pub(crate) mod tests {
         rejected_alternate: Option<u8>,
         release_error: Option<USBError>,
         disconnect_calls: usize,
-        fail_disconnect: bool,
+        pub(crate) fail_disconnect: bool,
     }
 
     impl TestDevice {
