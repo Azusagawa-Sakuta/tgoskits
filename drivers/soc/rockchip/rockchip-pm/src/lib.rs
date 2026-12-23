@@ -239,6 +239,7 @@ impl RockchipPM {
             .domains
             .get(&domain)
             .ok_or(PmError::DomainNotFound)?;
+        let delay_us = domain_info.delay_us;
 
         if domain_info.pwr_mask == 0 {
             return Ok(());
@@ -249,6 +250,10 @@ impl RockchipPM {
 
         // Wait for power domain status to stabilize
         self.wait_power_domain_stable(&domain, power_on)?;
+
+        if power_on && delay_us != 0 {
+            axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
+        }
 
         Ok(())
     }
