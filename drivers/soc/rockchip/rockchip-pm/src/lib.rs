@@ -31,6 +31,7 @@
 
 extern crate alloc;
 
+use alloc::vec::Vec;
 use core::ptr::NonNull;
 
 use mbarrier::mb;
@@ -76,6 +77,38 @@ pub struct RockchipPM {
     _board: RkBoard,
     reg: PmuRegs,
     info: RockchipPmuInfo,
+    qos: Vec<(PowerDomain, QosState)>,
+}
+
+const QOS_OFFSETS: [usize; 5] = [0x08, 0x0c, 0x10, 0x14, 0x18];
+
+struct QosState {
+    address: NonNull<u8>,
+    saved: [u32; 5],
+}
+
+// The QoS registers are MMIO on the RK3576 power-domain fabric. Only the
+// serialized RockchipPM controller thread accesses the snapshots.
+unsafe impl Send for QosState {}
+
+fn default_qos(board: RkBoard) -> Vec<(PowerDomain, QosState)> {
+    if board != RkBoard::Rk3576 {
+        return Vec::new();
+    }
+    // pm_qos phandles 0x70 and 0x71 on ROCK 4D's RK3576 NPU0/NPU1 domains.
+    [0x27f2_0000usize, 0x27f2_1000usize]
+        .into_iter()
+        .enumerate()
+        .map(|(index, address)| {
+            (
+                PowerDomain(index + 2),
+                QosState {
+                    address: NonNull::new(address as *mut u8).unwrap(),
+                    saved: [0; 5],
+                },
+            )
+        })
+        .collect()
 }
 
 impl RockchipPM {
@@ -101,6 +134,7 @@ impl RockchipPM {
             _board: board,
             info: RockchipPmuInfo::new(board),
             reg: PmuRegs::new(base),
+            qos: default_qos(board),
         }
     }
 
@@ -137,6 +171,7 @@ impl RockchipPM {
             _board: board,
             info: RockchipPmuInfo::new(board),
             reg: PmuRegs::new(base),
+            qos: default_qos(board),
         }
     }
 
@@ -249,6 +284,9 @@ impl RockchipPM {
             return Ok(());
         }
 
+        if !power_on {
+            self.save_qos(domain);
+        }
         self.ungate_domain_clock(&domain_info, true);
         if !power_on {
             self.set_idle_request(&domain_info, true)?;
@@ -265,10 +303,43 @@ impl RockchipPM {
             if delay_us != 0 {
                 axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
             }
+            self.restore_qos(domain);
         }
         self.ungate_domain_clock(&domain_info, false);
 
         Ok(())
+    }
+
+    fn save_qos(&mut self, domain: PowerDomain) {
+        for (record_domain, qos) in &mut self.qos {
+            if *record_domain != domain {
+                continue;
+            }
+            for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
+                qos.saved[index] = unsafe {
+                    core::ptr::read_volatile(qos.address.as_ptr().add(offset) as *const u32)
+                };
+            }
+            log::debug!("saved RK3576 QoS state for domain {domain:?}");
+        }
+    }
+
+    fn restore_qos(&mut self, domain: PowerDomain) {
+        for (record_domain, qos) in &mut self.qos {
+            if *record_domain != domain {
+                continue;
+            }
+            for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
+                unsafe {
+                    core::ptr::write_volatile(
+                        qos.address.as_ptr().add(offset) as *mut u32,
+                        qos.saved[index],
+                    );
+                }
+            }
+            mb();
+            log::debug!("restored RK3576 QoS state for domain {domain:?}");
+        }
     }
 
     fn ungate_domain_clock(&self, info: &crate::variants::RockchipDomainInfo, ungate: bool) {
