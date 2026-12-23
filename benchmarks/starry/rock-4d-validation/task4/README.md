@@ -12,7 +12,16 @@ ROCK 4D 启动后 `/dev/shm` 原为 0755。UID 65534 在 UDP 对照中可以传�
 
 ### 1.2 离线复核
 
-进入本目录执行 `python3 -B verify.py`，可核对[实测数据](receipts.txt)。脚本核对普通用户 UID、八帧序号与长度、回环计数及 sticky 保护的实板记录。实板的 image-run 工具和 ROS 环境需另行提供。
+在本目录运行 [`verify.py`](verify.py) 可复核[实测记录](receipts.txt)中的进程 UID、八帧序号与长度、回环计数和目录保护结果。复核只需 Python 3 标准库。
+
+```sh
+python3 -B verify.py
+python3 -B -m unittest -v test_verify
+```
+
+`check_sticky()` 在 `final-probes` 段逐行核对跨用户删除文件、删除目录、改名和覆盖已有目标的拒绝结果，以及文件所有者删除自己文件的成功记录。对删除文件、改名和覆盖目标，还要分别确认操作失败后原有条目仍在。每项必须恰好有一条完整的 `PASS:` 记录。该段出现 `FAIL:` 或归档中出现同名重复段时，脚本以非零状态退出。
+
+[`test_verify.py`](test_verify.py) 在临时目录中运行同一校验脚本，验证原始记录通过，并检查缺行、重复、结果冲突和不完整的成功记录能否被拒绝。测试不改写原始归档。实板复现仍需另行提供 `image-run` 工具和 ROS 环境。
 
 ## 2. 实板复现
 
