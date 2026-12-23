@@ -1,10 +1,42 @@
 # ROCK 4D UVC 重开与热插拔恢复
 
-本目录验证 RK3576 上的 ChenlongOS 能否在重新打开、物理拔插和取流中断后交付新画面。xHCI 根端口与 EP0 清理由 [PR #11](https://github.com/MF-B/tgoskits/pull/11) 负责。第 4 节记录合并前的实板结果，待 #11 合并并同步 `rk3576/integration` 后仍需正式回归。
+本目录验证 RK3576 上的 ChenlongOS 能否在重新打开、物理拔插和取流中断后交付新画面。已同步 `rk3576/integration` 的 `a4dbc4460`，包含 [#11](https://github.com/MF-B/tgoskits/pull/11) 的根端口与 EP0 清理和 [#56](https://github.com/MF-B/tgoskits/pull/56) 的断开通知修复。第 4 节记录合并前的实板结果。
 
 ## 1. 证据范围
 
-旧记录只覆盖进程退出后的重开与拔插。[采集程序](reopen.c) 增加连续重开、二次拔插、取流中断和偏色对照。实板已分别完成普通拔插和取流中拔出后恢复。连续两次人工拔插均恢复取帧。此后独立重开两次，24/24 帧通过。
+12 月 23 日在 ROCK 4D 上从内存启动 `2fa0b3b68`，使用上层根端口的 `1e45:8022` 相机。内核 SHA-256 为 `0474262b8884cca66c66dc7e6bd5a5de78af840fc8379b3a9fe50a8b477a30c3`。以下各阶段分别运行，没有拼接成整组记录。
+
+### 固定画面重开
+
+保持接线不变，镜头前放白纸。每组用两个独立进程依次执行 [采集程序](reopen.c) 的 `BASE` 和 `CONTROL`，每次要求连续 12 帧。首次不通过时另开进程重试一组。[逐次记录](evidence/dec23/fixed.csv)保留每组首次结果和重试结果。缺少完整 `ROUND` 的字段留空。
+
+| 640 × 480 MJPEG 采集配置 | 首次通过 | 独立重试通过 | 完整打开次数 | 无效 MJPEG |
+| --- | --- | --- | --- | --- |
+| 请求 30 fps，使用库默认队列 | 7/10 组 | 2/3 组 | 21/25 | 4 帧 |
+| 请求 15 fps，8 个在途传输，每次最多 128 包 | 10/10 组 | 无需重试 | 20/20 | 0 帧 |
+
+默认配置第 1、5、10 组的对照进程分别在第 9、3、7 帧退出。第 10 组重试时基准进程在第 4 帧退出。第 10 组首次采集期间还出现一次 `transfer event points outside active ring`（槽 1、端点 3）。其余异常没有相同告警，无法认定为同一原因。两种配置都启用严格解码，只有完整的成对记录进入颜色比较。第二种配置的 240 帧全部通过，同时改变了请求帧率和队列参数，尚不能区分两者的影响。
+
+### 换景与断开
+
+以下阶段使用第二种配置。每次从提示插入到确认新地址的时间包含人工操作，首帧耗时从确认新地址和节点起算。
+
+- [换景重开](evidence/dec23/reopen.txt)用白纸、深色书封、白纸依次取景，随后固定白纸连开两次。五个独立进程共取到 60 帧，地址保持 `002`。
+- [普通重连](evidence/dec23/plug.txt)从白纸换成书封。旧节点 `002` 消失，确认 `003` 后 418 ms 取得首帧。前 12 帧中红色占比从 25.32% 升至 29.31%，同景重开对照为 32.59%。首帧平均 RGB 为 (13.2, 17.6, 21.5)，第 12 帧为 (53.3, 60.2, 68.4)。首帧偏暗，未复现偏红。需读回曝光和白平衡才能判断原因。
+- 首次尝试二次拔插时，`003` 到 `004` 成功，进程 278 在确认新地址后 415 ms 取得首帧。第二次拔出后旧节点消失，15 秒内未确认新设备。接稳后重新测试，完整轮次见下表。
+- 在 `007` 取流中拔出时，串口报告 `UsbTransactionError`（中断端点 DCI 7），30 秒内采集端未观察到节点消失。确认插头仍拔出时，`/sys/bus/usb/devices/1-7` 和 `/dev/bus/usb/001/007` 仍在。该次没有有效的 `LIVE_CHECK`，不能算通过。
+
+### 跨内核复测
+
+保持相机在原上层口，用同一个采集程序在含双 USB 修改的 `84981d019` 内核上复测。[取流中拔出记录](https://github.com/DOUSHABAOLIDHONGDOU/tgoskits/blob/11f260db7b87e26c63a8ad38da615c025241fa0d/benchmarks/starry/rock-4d-validation/dual-usb/reconnect/dec23/root.txt)中，最后有效帧与旧节点消失相隔 33 ms，进程 138 在节点消失后 21 ms 退出。相机从 `002` 变为 `003`，确认新节点后 423 ms 取得首帧。恢复和独立重开各 12 帧，首帧红色占比为 23.88%，第 12 帧为 26.66%，重开对照为 30.84%。该结果只覆盖组合内核，原内核的残留现象仍需单独定位。
+
+三次完整二次拔插均确认旧节点消失、换景有效、对照重开成功。表中进程号按第一次重连、第二次重连、同景重开排列。每次插入的枚举耗时含人工操作。采集程序与离线复核一致，**三次均为普通重连，本轮未取得 5 秒内的快速复插样本**。
+
+| 内核 | 地址 | 进程号 | 提示至枚举（ms） | 枚举至首帧（ms） | 两次枚举间隔（ms） |
+| --- | --- | --- | --- | --- | ---: |
+| `2fa0b3b68` | 005 → 006 → 007 | 336、339、342 | 11,173、5,081 | 418、409 | 9,697 |
+| `84981d019` | 003 → 004 → 005 | 169、172、175 | 5,035、4,893 | 419、437 | 10,012 |
+| `84981d019` | 005 → 006 → 007 | 200、203、206 | 4,598、3,566 | 414、425 | 12,231 |
 
 ### 1.1 历史记录
 
@@ -16,7 +48,9 @@
 
 ```sh
 python3 -B verify.py
-python3 -B test_reopen.py -v
+python3 -B -m unittest -v test_reopen test_evidence
+python3 -B verify.py --log evidence/dec23/reopen.txt
+python3 -B verify.py --log evidence/dec23/plug.txt
 OUT=/tmp/reopen-arm64 bash build.sh
 ```
 
@@ -24,7 +58,31 @@ OUT=/tmp/reopen-arm64 bash build.sh
 
 ## 2. 板端回归
 
-上层 USB 口连接唯一一台 Suyin `1e45:8022`。通过板卡会话传入 `reopen-arm64` 并赋予执行权限。程序固定请求 MJPEG 640 × 480、30 fps，图像只存于进程内存。请把标准输出直接写到文件，标准错误留在终端显示操作提示。另行保存串口日志和退出码。
+上层 USB 口连接唯一一台 Suyin `1e45:8022`。默认构建请求 640 × 480 MJPEG、30 fps。复现 12 月 23 日的第二种配置时，在本目录用 Bash 构建临时副本。图像只存于内存，时间上限和解码判据保持不变。
+
+```bash
+set -eu
+D=$(mktemp -d)
+export JPEG_DIR="$PWD/../../orangepi-5-plus-uvc-rknn/rknn-yolov8-image/3rdparty/jpeg_turbo"
+uv=${UV:-$(echo "$HOME"/.cargo/registry/src/*/norm-uvc-src-0.3.0-nc)}
+cp -r "$uv/source" "$D/"
+sed -i -e 's/packets_per_transfer > 32/packets_per_transfer > 128/' \
+       -e 's/packets_per_transfer = 32;/packets_per_transfer = 128;/' "$D/source/src/stream.c"
+cp frame.h timing.h "$D/"
+sed 's/flags=(-static/flags=(-DLIBUVC_NUM_TRANSFER_BUFS=8 -static/' build.sh >"$D/build.sh"
+sed 's/WIDTH, HEIGHT, 30)/WIDTH, HEIGHT, 15)/' reopen.c >"$D/reopen.c"
+OUT="$D/reopen-arm64" UV="$D" bash "$D/build.sh"
+```
+
+固定画面对照只运行两次打开。在两种配置各自的临时副本中将入口改为 `int main(void)`，保留缓冲区初始化，将从 `millis fast_gap = -1;` 开始的剩余部分替换为下列代码，单独构建后每次运行一组。普通分阶段回归使用未裁剪的程序。将程序传到板上并赋予执行权限，标准输出直接写到文件，标准错误留在终端显示操作提示。另行保存串口日志和退出码。
+
+```c
+    run(r, "base", BASE);
+    run(r, "control", CONTROL);
+    puts("PAIR_COMPLETE");
+    return 0;
+}
+```
 
 ### 2.1 同一画面连续拔插两次
 
@@ -70,6 +128,8 @@ OUT=/tmp/reopen-arm64 bash build.sh
 
 在主机对每份日志分别运行 `python3 -B verify.py --log <日志路径>`。单项须由 `PHASE` 标识阶段并以 `TASK6_PHASE_OK` 结束。完整运行从 `base` 到 `recover_ref`，以 `TASK6_CAPTURE_OK` 结束。不得拼接单项记录冒充连续运行。归档仅保留日志和数值，不上传原始照片。
 
+含 `RUN` 的完整日志和单独的 `PHASE live` 均须在 `EXIT live` 与 `ROUND live` 之间记录且仅记录一次 `LIVE_CHECK gap_ms=...`。缺行、重复或超过 500 ms 时拒绝该轮。没有 `RUN` 的历史完整日志沿用旧格式。解码失败单独记录并保留重试结果，颜色对照仅使用完整解码的帧。
+
 ### 3.1 新画面
 
 `decode()` 核对 JPEG 内部尺寸并完整解码，任何解码警告、截断或缺帧均失败。`measure()` 按 RGB 三通道平均绝对差大于 20 统计变化像素。每次规定换景的第 1 帧和第 12 帧相对上一轮末帧都须超过 10%。光照或曝光变化也可能造成像素差，需按规定交替使用灰卡。
@@ -102,7 +162,7 @@ OUT=/tmp/reopen-arm64 bash build.sh
 
 人工两轮从拔出提示到旧节点消失分别为 1590、3537 ms。首次重连后采集进程清理完成至第二次观察到旧节点消失为 3543 ms，两次枚举相隔 6534 ms。随后对照重开时遇到一次无效 MJPEG。同一地址 009 上[第一次](evidence/b-open1.txt)和[第二次](evidence/b-open2.txt)独立重开各成功取 12 帧，首帧分别为 287、285 ms。重开功能独立复测通过。表中人工两轮仅列统计，复测与连续拔插分开记录。
 
-镜像 A 的 `live` 结束后探测不到相机，但没有正常的 `EXIT live` 记录。镜像 B 取流至第 71 帧，最后解码时间与旧节点消失相差 27 ms，旧节点消失后 30 ms 子进程正常退出。重接后和再次打开各取到 12 帧。这符合断开时唤醒等待者的预期，仍应在 #11 合并后重复拔插，排查间歇性的无效 MJPEG。
+镜像 A 的 `live` 结束后探测不到相机，但没有正常的 `EXIT live` 记录。镜像 B 取流至第 71 帧，最后解码时间与旧节点消失相差 27 ms，旧节点消失后 30 ms 子进程正常退出。重接后和再次打开各取到 12 帧。#11 合并后的复测见第 1 节。
 
 ### 4.3 重连后颜色变化
 
