@@ -29,6 +29,11 @@ const AX_HAL_FEATURE_PROFILES: &[PackageFeatureProfile] = &[PackageFeatureProfil
 
 const AX_DRIVER_FEATURE_PROFILES: &[PackageFeatureProfile] = &[
     PackageFeatureProfile {
+        name: "host-test+rknpu",
+        no_default_features: false,
+        features: &["host-test", "rknpu"],
+    },
+    PackageFeatureProfile {
         name: "host-test+rtc+starfive-jh7110-dwmmc",
         no_default_features: false,
         features: &["host-test", "rtc", "starfive-jh7110-dwmmc"],
@@ -168,6 +173,11 @@ const STARRY_KERNEL_FEATURE_PROFILES: &[PackageFeatureProfile] = &[
         name: "default",
         no_default_features: false,
         features: &[],
+    },
+    PackageFeatureProfile {
+        name: "rknpu",
+        no_default_features: false,
+        features: &["rknpu"],
     },
     PackageFeatureProfile {
         name: "vdpu383",

@@ -357,6 +357,48 @@ fn observed<T>(
     result
 }
 
+// Only the power endpoint uses this sleepable lock. No GEM, submit, or
+// descriptor teardown path waits for the governor's I2C transactions.
+#[cfg(target_arch = "aarch64")]
+static POWER_CONTROL: Mutex<()> = Mutex::new(());
+
+#[cfg(target_arch = "aarch64")]
+fn start_governor(worker: rknpu::GovernorWorker) -> Result<(), rknpu::Error> {
+    crate::task::kernel_thread_builder("rknpu-governor".into())
+        .spawn(move || {
+            loop {
+                crate::task::sleep(core::time::Duration::from_millis(100));
+                let result = {
+                    let _guard = POWER_CONTROL.lock();
+                    rknpu::poll_power(&worker)
+                };
+                if let Err(error) = result {
+                    warn!("rknpu governor stopped: {error:?}");
+                    break;
+                }
+            }
+        })
+        .map(|handle| handle.detach())
+        .map_err(|_| rknpu::Error::NoMemory)
+}
+
+fn dispatch_action(kind: RknpuAction, value: u32) -> Result<u32, rknpu::Error> {
+    #[cfg(target_arch = "aarch64")]
+    if matches!(
+        kind,
+        RknpuAction::SetFreq | RknpuAction::GetFreq | RknpuAction::GetVolt
+    ) {
+        let _guard = POWER_CONTROL.lock();
+        if kind == RknpuAction::SetFreq {
+            return rknpu::request_power(value, start_governor);
+        }
+        return rknpu::action(kind);
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    let _ = value;
+    rknpu::action(kind)
+}
+
 struct Card1File {
     monitor_pid: Mutex<Option<usize>>,
     base: KernelFile,
@@ -944,8 +986,18 @@ impl Card1File {
                 let mut action = RknpuUserAction { flags: 0, value: 0 };
                 copy_from_user(current, bytemuck::bytes_of_mut(&mut action), arg)?;
                 let action_kind = decode_rknpu_action(action.flags)?;
-                action.value = observed(Call::Gem, rknpu::action(action_kind), 0, None)
-                    .map_err(map_rknpu_err)?;
+                if matches!(action_kind, RknpuAction::SetFreq | RknpuAction::SetVolt)
+                    && !current.as_thread().cred().has_cap_sys_rawio()
+                {
+                    return Err(VfsError::OperationNotPermitted);
+                }
+                action.value = observed(
+                    Call::Gem,
+                    dispatch_action(action_kind, action.value),
+                    0,
+                    None,
+                )
+                .map_err(map_rknpu_err)?;
                 copy_to_user(current, arg, bytemuck::bytes_of(&action))?;
             }
         }
@@ -1264,7 +1316,9 @@ fn map_rknpu_err(err: rknpu::Error) -> VfsError {
         rknpu::Error::NotFound => VfsError::NotFound,
         rknpu::Error::Busy => VfsError::ResourceBusy,
         rknpu::Error::TimedOut => VfsError::TimedOut,
-        rknpu::Error::Quarantined => VfsError::Io,
+        rknpu::Error::Quarantined | rknpu::Error::PowerSuspended | rknpu::Error::PowerRead => {
+            VfsError::Io
+        }
         rknpu::Error::NoMemory => VfsError::NoMemory,
         rknpu::Error::InvalidData => VfsError::InvalidData,
         rknpu::Error::NotSupported => VfsError::OperationNotSupported,
@@ -1679,6 +1733,8 @@ mod tests {
         assert_eq!(map_rknpu_err(rknpu::Error::NotFound), VfsError::NotFound);
         assert_eq!(map_rknpu_err(rknpu::Error::TimedOut), VfsError::TimedOut);
         assert_eq!(map_rknpu_err(rknpu::Error::Quarantined), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerSuspended), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerRead), VfsError::Io);
         assert_eq!(map_rknpu_err(rknpu::Error::NoMemory), VfsError::NoMemory);
         assert_eq!(
             map_rknpu_err(rknpu::Error::InvalidData),
