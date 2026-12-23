@@ -2,7 +2,7 @@
 
 2026 年 12 月 15 日，使用[修正后的组合内核](../board-q/README.md#版本与记录)从内存启动一次，依次完成 CDC 连续读取、下层拔插、上层取流中拔出三项检查。**下层重连 3/3，单条 UVC 流严格解码 510/510 帧。上层相机重连取到新画面，随后独立重开成功。** 全程只发 `GET_STATUS`，未发车轮运动指令。
 
-内核 SHA-256 为 `17a532c69138cc4ea77b4110d3ad618d6dafa6e57a720617474efdbbc78a7cf9`。集成基线为 `4cfe86690`，包含 [#11](https://github.com/MF-B/tgoskits/pull/11) 的 `feda77b75`。这是合并前验证，待前置改动合入后仍需核对实际集成版本。
+内核 SHA-256 为 `17a532c69138cc4ea77b4110d3ad618d6dafa6e57a720617474efdbbc78a7cf9`。集成基线为 `4cfe86690`，包含 [#11](https://github.com/MF-B/tgoskits/pull/11) 的 `feda77b75`。以下为合并前验证。[12 月 23 日集成后复测](../README.md#1-证据范围)的记录放在 `dec23/`，下方命令默认复核新版。
 
 ## 下层 Hub 与 CDC 通信
 
@@ -40,15 +40,15 @@
 
 ## 离线复核
 
-在仓库根目录执行。下方使用任务 6 的固定提交，只需本地 Git 中已有该提交，无需在任务 13 分支合入其他任务。`events.txt`、`frames.txt` 和 `root.txt` 分别为原始 `events.log`、`frames.log` 和 `capture.log` 的逐字节副本，SHA-256 见 [usb.txt](usb.txt)。该文件保留启动、拔插、枚举和退出时的相关串口行，已去掉终端颜色码。
+在仓库根目录执行。需要本地已有[任务 6 的采集工具提交](https://github.com/DOUSHABAOLIDHONGDOU/tgoskits/commit/2fa0b3b68efa5578c5f2bdc2bb7b579a47400dff)，无需合入该分支。`events.txt`、`frames.txt` 和 `root.txt` 分别是下层拔插事件、逐帧统计和上层恢复的完整成功记录。[串口摘录](dec23/usb.txt)保留对应拓扑和枚举信息。检查 12 月 15 日旧记录时把 `R` 改为 `$B/reconnect`，工具提交改为 `4f3720a6b13802b3c3963101670e9ba9471d1453`。
 
 ```sh
 set -eu
 B="$PWD/benchmarks/starry/rock-4d-validation/dual-usb"
-R="$B/reconnect"
+R="$B/reconnect/dec23"
 V=$(mktemp -d)
 git archive --format=tar --output="$V/src.tar" \
-    4f3720a6b13802b3c3963101670e9ba9471d1453:benchmarks/starry/rock-4d-validation/task6
+    2fa0b3b68efa5578c5f2bdc2bb7b579a47400dff:benchmarks/starry/rock-4d-validation/task6
 tar -xf "$V/src.tar" -C "$V"
 python3 -B "$B/audit.py" "$R/events.txt" "$R/frames.txt"
 python3 -B "$V/verify.py" --log "$R/root.txt"
@@ -66,7 +66,7 @@ B="$PWD/benchmarks/starry/rock-4d-validation/dual-usb"
 D=$(mktemp -d)
 mkdir "$D/task6"
 git archive --format=tar --output="$D/src.tar" \
-    4f3720a6b13802b3c3963101670e9ba9471d1453:benchmarks/starry/rock-4d-validation/task6
+    2fa0b3b68efa5578c5f2bdc2bb7b579a47400dff:benchmarks/starry/rock-4d-validation/task6
 tar -xf "$D/src.tar" -C "$D/task6"
 export JPEG_DIR="$PWD/benchmarks/starry/orangepi-5-plus-uvc-rknn/rknn-yolov8-image/3rdparty/jpeg_turbo"
 uv=$(echo "$HOME"/.cargo/registry/src/*/norm-uvc-src-0.3.0-nc)
@@ -74,7 +74,7 @@ cp -r "$uv/source" "$D/"
 sed -i -e 's/packets_per_transfer > 32/packets_per_transfer > 128/' \
        -e 's/packets_per_transfer = 32;/packets_per_transfer = 128;/' "$D/source/src/stream.c"
 sed 's/flags=(-static/flags=(-DLIBUVC_NUM_TRANSFER_BUFS=8 -static/' "$D/task6/build.sh" >"$D/build.sh"
-cp "$D/task6/frame.h" "$D/"
+cp "$D/task6/frame.h" "$D/task6/timing.h" "$D/"
 for name in concurrent root-live; do
     src="$B/concurrent.c"
     if [ "$name" = root-live ]; then src="$D/task6/reopen.c"; fi
@@ -89,10 +89,10 @@ qemu-aarch64 "$D/esp_status" --selftest
 sha256sum "$D"/{concurrent,root-live,esp_status,probe}
 ```
 
-| 本次板端工具 | SHA-256 |
+| 12 月 23 日板端工具 | SHA-256 |
 | --- | --- |
 | `concurrent` | `780cd1133c76860b6d36860f311653b9e99be3ca446ce48a9e668d7995b847fe` |
-| `root-live` | `98bc7394f5dede07e6f0462d5760e0097c4408fe19210b1dc46f1c5b27615d47` |
+| `root-live` | `a71097a61014c0dbe0d036a19b47d9eb5ae7629edbeb60e0a3fd9c8b0ee14a3b` |
 | `esp_status` | `75aeee4597f3c95707d1124f23ef7f462d0994f6bb9f1444413057191446f7d3` |
 | `probe` | `23c88c58e3bb438436c99dbefc4885da23fc8b360cd392a6788cb3d13dc2eb13` |
 

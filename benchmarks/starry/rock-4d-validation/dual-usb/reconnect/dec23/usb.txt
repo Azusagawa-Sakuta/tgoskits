@@ -1,0 +1,55 @@
+[boot]
+[154.419984 0:4294967296 ax_driver::usb::dwc:194] DWC xHCI driver initialized successfully for usb@23000000 with irq None
+[154.427926 0:4294967296 ax_driver::usb::dwc:194] DWC xHCI driver initialized successfully for usb@23400000 with irq None
+[156.818329 0:4294967296 starry_kernel::pseudofs::usbfs::manager:2103] usbfs: preparing host 206 as bus 1
+[156.818383 0:4294967296 starry_kernel::pseudofs::usbfs::manager:2103] usbfs: preparing host 207 as bus 2
+[156.818417 0:4294967296 starry_kernel::pseudofs::usbfs::manager:2146] usbfs: discovered 2 USB host(s)
+[158.029100 4:4294967342 starry_kernel::pseudofs::usbfs::manager:1999] usbfs: 2 host(s) ready
+[158.040662 4:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 1: 1e45:8022 High
+[158.103508 4:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 1: 1a40:0101 High
+[158.104749 2:8589934638 crab_usb::backend::kmod::hub::device:295] Hub parameters: ports=4, protocol=1, multi_tt=false, tt_think_time=666ns
+[158.205910 1:8589934638 crab_usb::backend::kmod::kcore:240] Added USB hub HubId(2) on HubId(1):1
+[158.206193 2:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: true
+[158.378493 6:8589934638 crab_usb::backend::kmod::hub::device:683] Port 1 reset complete
+[158.378746 1:8589934638 crab_usb::backend::kmod::hub::device:725] Port 1 device ready: speed=Full, enabled=true
+[158.387393 2:8589934638 crab_usb::backend::kmod::xhci::device:318] Setting parent_port_number (TT): 1, parent_hub_slot_id: 1
+[158.390228 1:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 2: 303a:1001 Full
+[158.574871 1:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 3: a69c:8d80 High
+[dual]
+[964.707784 4:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: false
+[975.463772 4:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: true
+[975.635422 4:8589934638 crab_usb::backend::kmod::hub::device:683] Port 1 reset complete
+[975.635638 4:8589934638 crab_usb::backend::kmod::hub::device:725] Port 1 device ready: speed=Full, enabled=true
+[975.642594 4:8589934638 crab_usb::backend::kmod::xhci::device:318] Setting parent_port_number (TT): 1, parent_hub_slot_id: 1
+[975.645372 4:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 2: 303a:1001 Full
+[980.716920 2:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: false
+[991.723538 0:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: true
+[991.895924 5:8589934638 crab_usb::backend::kmod::hub::device:683] Port 1 reset complete
+[991.896117 5:8589934638 crab_usb::backend::kmod::hub::device:725] Port 1 device ready: speed=Full, enabled=true
+[991.903003 5:8589934638 crab_usb::backend::kmod::xhci::device:318] Setting parent_port_number (TT): 1, parent_hub_slot_id: 1
+[991.905849 5:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 2: 303a:1001 Full
+[998.978047 2:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: false
+[1011.735391 1:8589934638 crab_usb::backend::kmod::hub::device:196] Port 1 connection changed: true
+[1011.907385 2:8589934638 crab_usb::backend::kmod::hub::device:683] Port 1 reset complete
+[1011.907652 7:8589934638 crab_usb::backend::kmod::hub::device:725] Port 1 device ready: speed=Full, enabled=true
+[1011.915550 7:8589934638 crab_usb::backend::kmod::xhci::device:318] Setting parent_port_number (TT): 1, parent_hub_slot_id: 1
+[1011.918370 7:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 2: 303a:1001 Full
+[live]
+[1049.204606 1:4294967378 crab_usb::backend::kmod::xhci::endpoint:226] xhci: transfer error dci=7 kind=interrupt code=Stopped remaining=32
+[1066.585918 6:8589934638 crab_usb::backend::kmod::xhci::device:167] xHCI slot 1: 1e45:8022 High
+[probe]
+FOUND camera 1e45:8022 /dev/bus/usb/001/002 node=1
+FOUND hub 1a40:0101 /dev/bus/usb/002/002 node=1
+FOUND esp 303a:1001 /dev/bus/usb/002/003 node=1
+[probe4]
+FOUND camera 1e45:8022 /dev/bus/usb/001/002 node=1
+FOUND hub 1a40:0101 /dev/bus/usb/002/002 node=1
+FOUND esp 303a:1001 /dev/bus/usb/002/007 node=1
+[probe5]
+FOUND camera 1e45:8022 /dev/bus/usb/001/002 node=1
+FOUND hub 1a40:0101 /dev/bus/usb/002/002 node=1
+FOUND esp 303a:1001 /dev/bus/usb/002/010 node=1
+[probe6]
+FOUND camera 1e45:8022 /dev/bus/usb/001/003 node=1
+FOUND hub 1a40:0101 /dev/bus/usb/002/002 node=1
+FOUND esp 303a:1001 /dev/bus/usb/002/010 node=1
