@@ -96,6 +96,21 @@ const CLK_USBDP_COMBO_PHY_IMMORTAL: ClkId = ClkId::new(477);
 const PCLK_PMUPHY_ROOT: ClkId = ClkId::new(500);
 const CLK_PHY_REF_SRC: ClkId = ClkId::new(539);
 
+// RKVDEC / VDPU383 (rkvdec@27b00000)
+const HCLK_RKVDEC_ROOT: ClkId = ClkId::new(323);
+const ACLK_RKVDEC_ROOT: ClkId = ClkId::new(324);
+const HCLK_RKVDEC: ClkId = ClkId::new(325);
+const CLK_RKVDEC_HEVC_CA: ClkId = ClkId::new(326);
+const CLK_RKVDEC_CORE: ClkId = ClkId::new(327);
+const ACLK_RKVDEC_ROOT_BAK: ClkId = ClkId::new(553);
+
+const RKVDEC_GATE_INDEX: u32 = 45;
+const HCLK_RKVDEC_ROOT_GATE: (u32, u32) = (RKVDEC_GATE_INDEX, 1 << 0);
+const ACLK_RKVDEC_ROOT_GATE: (u32, u32) = (RKVDEC_GATE_INDEX, 1 << 1);
+const RKVDEC_ROOT_CLKSEL_INDEX: u32 = 110;
+const RKVDEC_HEVC_CLKSEL_INDEX: u32 = 111;
+const RKVDEC_HCLK_RATES_HZ: [u64; 4] = [200_000_000, 100_000_000, 50_000_000, OSC_HZ];
+
 const PHP_GATE_BASE_INDEX: u32 = 0x8000 / 4;
 const PMU_GATE_BASE_INDEX: u32 = 0x20000 / 4;
 
@@ -119,6 +134,22 @@ const CLOCK_PARENTS: [ClockParent; 3] = [
         rate_hz: OSC_HZ,
     },
 ];
+
+const VDEC_PLL_PARENTS: [ClockParent; 2] = [
+    ClockParent {
+        selector: 0,
+        rate_hz: GPLL_HZ,
+    },
+    ClockParent {
+        selector: 1,
+        rate_hz: CPLL_HZ,
+    },
+];
+
+const VDEC_BAK_PARENTS: [ClockParent; 1] = [ClockParent {
+    selector: 0,
+    rate_hz: CPLL_HZ,
+}];
 
 #[derive(Clone, Copy)]
 struct RateConfig {
@@ -195,6 +226,14 @@ impl Cru {
             PCLK_USBDPPHY => Some((PMU_GATE_BASE_INDEX, 1 << 12)),
             CLK_USBDP_COMBO_PHY_IMMORTAL => Some((PMU_GATE_BASE_INDEX, 1 << 15)),
             PCLK_PMUPHY_ROOT => Some((PMU_GATE_BASE_INDEX + 5, 1 << 0)),
+
+            // RKVDEC / VDPU383
+            HCLK_RKVDEC_ROOT => Some(HCLK_RKVDEC_ROOT_GATE),
+            ACLK_RKVDEC_ROOT => Some(ACLK_RKVDEC_ROOT_GATE),
+            ACLK_RKVDEC_ROOT_BAK => Some((RKVDEC_GATE_INDEX, 1 << 2)),
+            HCLK_RKVDEC => Some((RKVDEC_GATE_INDEX, 1 << 3)),
+            CLK_RKVDEC_HEVC_CA => Some((RKVDEC_GATE_INDEX, 1 << 8)),
+            CLK_RKVDEC_CORE => Some((RKVDEC_GATE_INDEX, 1 << 9)),
             _ => None,
         }
     }
@@ -204,8 +243,8 @@ impl Cru {
             return Ok(());
         }
         let (index, mask) = Self::gate(id).ok_or_else(|| ClockError::unsupported(id))?;
-        // The NPU and SDGMAC blocks use shared parent clocks. Leave them on when
-        // an individual child gate is disabled so sibling consumers keep running.
+        // The NPU, SDGMAC, and RKVDEC blocks use shared parent clocks. Leave them on
+        // when an individual child gate is disabled so sibling consumers keep running.
         let parent = match id {
             ACLK_RKNN0 | ACLK_RKNN1 | ACLK_RKNN_CBUF => Some(RKNN_DSU0_GATE),
             HCLK_RKNN_CBUF => Some(RKNN_HCLK_ROOT_GATE),
@@ -214,6 +253,8 @@ impl Cru {
             CLK_GMAC0_RMII_CRU | CLK_GMAC1_RMII_CRU => Some(CLK_CPLL_DIV20_GATE),
             CLK_GMAC0_PTP_REF => Some(CLK_GMAC0_PTP_REF_SRC_GATE),
             CLK_GMAC1_PTP_REF => Some(CLK_GMAC1_PTP_REF_SRC_GATE),
+            HCLK_RKVDEC => Some(HCLK_RKVDEC_ROOT_GATE),
+            CLK_RKVDEC_CORE => Some(ACLK_RKVDEC_ROOT_GATE),
             _ => None,
         };
         if let Some((parent_index, parent_mask)) = parent {
@@ -313,6 +354,19 @@ impl Cru {
             let divider = ((value >> RKNN_DSU0_DIV_SHIFT) & 0x1f) + 1;
             return Ok(parent_hz / u64::from(divider));
         }
+        if id == HCLK_RKVDEC_ROOT || id == HCLK_RKVDEC {
+            let mux = (self.read(clksel_con(RKVDEC_ROOT_CLKSEL_INDEX)) & 0x3) as usize;
+            return Ok(RKVDEC_HCLK_RATES_HZ[mux]);
+        }
+        if id == ACLK_RKVDEC_ROOT || id == CLK_RKVDEC_CORE {
+            return self.composite_get_rate(id, RKVDEC_ROOT_CLKSEL_INDEX, 7, 2, &VDEC_PLL_PARENTS);
+        }
+        if id == ACLK_RKVDEC_ROOT_BAK {
+            return self.composite_get_rate(id, RKVDEC_ROOT_CLKSEL_INDEX, 14, 9, &VDEC_BAK_PARENTS);
+        }
+        if id == CLK_RKVDEC_HEVC_CA {
+            return self.composite_get_rate(id, RKVDEC_HEVC_CLKSEL_INDEX, 5, 0, &VDEC_PLL_PARENTS);
+        }
         if id != CCLK_SRC_SDMMC0 {
             return Err(ClockError::unsupported(id));
         }
@@ -324,6 +378,41 @@ impl Cru {
             .find(|parent| parent.selector == selector)
             .ok_or_else(|| ClockError::invalid_clock_source(id, selector))?;
         Ok(parent.rate_hz / u64::from(divider))
+    }
+
+    fn composite_get_rate(
+        &self,
+        id: ClkId,
+        con_index: u32,
+        mux_shift: u32,
+        div_shift: u32,
+        parents: &[ClockParent],
+    ) -> ClockResult<u64> {
+        let value = self.read(clksel_con(con_index));
+        let selector = (value >> mux_shift) & 0x3;
+        let divider = ((value >> div_shift) & 0x1f) + 1;
+        let parent = parents
+            .iter()
+            .find(|parent| parent.selector == selector)
+            .ok_or_else(|| ClockError::invalid_clock_source(id, selector))?;
+        Ok(parent.rate_hz / u64::from(divider))
+    }
+
+    fn composite_set_rate(
+        &mut self,
+        id: ClkId,
+        con_index: u32,
+        mux_shift: u32,
+        div_shift: u32,
+        parents: &[ClockParent],
+        rate_hz: u64,
+    ) -> ClockResult<u64> {
+        let config = select_rate_from(parents, 32, rate_hz)
+            .ok_or_else(|| ClockError::invalid_rate(id, rate_hz))?;
+        let mask = (0x3 << mux_shift) | (0x1f << div_shift);
+        let value = (config.parent.selector << mux_shift) | ((config.divider - 1) << div_shift);
+        self.write_mask(clksel_con(con_index), mask, value);
+        Ok(config.rate_hz)
     }
 
     fn clk_set_rate(&mut self, id: ClkId, rate_hz: u64) -> ClockResult<u64> {
@@ -369,10 +458,41 @@ impl Cru {
             );
             return self.clk_get_rate(id);
         }
+        if id == ACLK_RKVDEC_ROOT || id == CLK_RKVDEC_CORE {
+            return self.composite_set_rate(
+                id,
+                RKVDEC_ROOT_CLKSEL_INDEX,
+                7,
+                2,
+                &VDEC_PLL_PARENTS,
+                rate_hz,
+            );
+        }
+        if id == ACLK_RKVDEC_ROOT_BAK {
+            return self.composite_set_rate(
+                id,
+                RKVDEC_ROOT_CLKSEL_INDEX,
+                14,
+                9,
+                &VDEC_BAK_PARENTS,
+                rate_hz,
+            );
+        }
+        if id == CLK_RKVDEC_HEVC_CA {
+            return self.composite_set_rate(
+                id,
+                RKVDEC_HEVC_CLKSEL_INDEX,
+                5,
+                0,
+                &VDEC_PLL_PARENTS,
+                rate_hz,
+            );
+        }
         if id != CCLK_SRC_SDMMC0 {
             return Err(ClockError::unsupported(id));
         }
-        let config = select_rate(rate_hz).ok_or_else(|| ClockError::invalid_rate(id, rate_hz))?;
+        let config = select_rate_from(&CLOCK_PARENTS, 64, rate_hz)
+            .ok_or_else(|| ClockError::invalid_rate(id, rate_hz))?;
         let value =
             (config.parent.selector << SDMMC_MUX_SHIFT) | ((config.divider - 1) << SDMMC_DIV_SHIFT);
         self.write_mask(
@@ -467,10 +587,10 @@ fn select_pll_div(request_hz: u64, max_div: u32) -> Option<(u32, u32)> {
     best
 }
 
-fn select_rate(request_hz: u64) -> Option<RateConfig> {
+fn select_rate_from(parents: &[ClockParent], max_div: u32, request_hz: u64) -> Option<RateConfig> {
     let mut best = None;
-    for parent in CLOCK_PARENTS {
-        for divider in 1..=64 {
+    for &parent in parents {
+        for divider in 1..=max_div {
             let rate_hz = parent.rate_hz / u64::from(divider);
             if rate_hz > request_hz {
                 continue;
@@ -520,5 +640,63 @@ mod tests {
         assert_eq!(cru.clk_get_rate(id).unwrap(), 1_000_000);
         assert!(cru.clk_set_rate(id, 2_000_000).is_err());
         assert_eq!(regs[select], 23);
+    }
+
+    #[test]
+    fn rkvdec_clocks_enable_and_configure_assigned_rates() {
+        let mut regs = vec![0_u32; 0x5_0000 / 4];
+        // Hardware default gate bits start disabled (1 = gated).
+        let gate_idx = clkgate_con(RKVDEC_GATE_INDEX) as usize / 4;
+        regs[gate_idx] = 0xffff;
+        let base = core::ptr::NonNull::new(regs.as_mut_ptr().cast()).unwrap();
+        let mut cru = Cru::new(base, base);
+
+        assert!(!cru.clk_is_enabled(CLK_RKVDEC_CORE).unwrap());
+        cru.clk_enable(CLK_RKVDEC_CORE).unwrap();
+        // write_mask writes `(mask << 16) | value` directly into raw memory; apply
+        // the simulated hi16 write-mask to observe hardware readback semantics.
+        regs[gate_idx] = (regs[gate_idx] >> 16 ^ 0xffff) & regs[gate_idx];
+        assert!(cru.clk_is_enabled(CLK_RKVDEC_CORE).unwrap());
+        assert!(cru.clk_is_enabled(ACLK_RKVDEC_ROOT).unwrap());
+
+        cru.clk_enable(HCLK_RKVDEC).unwrap();
+        assert_eq!(regs[gate_idx] & ((1 << 3) | (1 << 0)), 0);
+        assert_eq!(cru.clk_get_rate(HCLK_RKVDEC).unwrap(), 200_000_000);
+
+        let root_sel = clksel_con(RKVDEC_ROOT_CLKSEL_INDEX) as usize / 4;
+        assert_eq!(
+            cru.clk_set_rate(ACLK_RKVDEC_ROOT, 600_000_000).unwrap(),
+            594_000_000
+        );
+        // GPLL (0) / 2 -> div field = 1 at bit 2, mux = 0 at bit 7.
+        assert_eq!(
+            regs[root_sel],
+            (((0x3 << 7) | (0x1f << 2)) << 16) | (1 << 2)
+        );
+        regs[root_sel] &= 0xffff;
+        assert_eq!(cru.clk_get_rate(CLK_RKVDEC_CORE).unwrap(), 594_000_000);
+
+        assert_eq!(
+            cru.clk_set_rate(ACLK_RKVDEC_ROOT_BAK, 500_000_000).unwrap(),
+            500_000_000
+        );
+        // CPLL (0) / 2 -> div field = 1 at bit 9, mux = 0 at bit 14.
+        assert_eq!(
+            regs[root_sel] & (0xffff << 16),
+            ((0x3 << 14) | (0x1f << 9)) << 16
+        );
+        assert_eq!(regs[root_sel] & 0xfe00, 1 << 9);
+        regs[root_sel] &= 0xffff;
+        assert_eq!(cru.clk_get_rate(ACLK_RKVDEC_ROOT_BAK).unwrap(), 500_000_000);
+
+        let hevc_sel = clksel_con(RKVDEC_HEVC_CLKSEL_INDEX) as usize / 4;
+        assert_eq!(
+            cru.clk_set_rate(CLK_RKVDEC_HEVC_CA, 1_000_000_000).unwrap(),
+            1_000_000_000
+        );
+        // CPLL (1) / 1 -> div field = 0 at bit 0, mux = 1 at bit 5.
+        assert_eq!(regs[hevc_sel], (((0x3 << 5) | 0x1f) << 16) | (1 << 5));
+        regs[hevc_sel] &= 0xffff;
+        assert_eq!(cru.clk_get_rate(CLK_RKVDEC_HEVC_CA).unwrap(), 1_000_000_000);
     }
 }

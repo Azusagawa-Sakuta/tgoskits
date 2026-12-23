@@ -226,6 +226,67 @@ pub(crate) fn open_card1_file(
 // no driver lock is acquired by the reader, even on the single-lock baseline.
 const READ_NPU_STATS: u32 = 0x80e8_4e71;
 type NpuStats = [u64; 29];
+
+// Private read-only device-level telemetry ioctl: _IOR('N', 0x72, __u64[18]).
+// Lock-free atomic snapshot outside `Card1File::operation`, `MONITORS`, and
+// deferred GEM cleanup; remains readable when the device is quarantined.
+const READ_NPU_DEVICE_STATS: u32 = 0x8090_4e72;
+type NpuDeviceStats = [u64; 18];
+
+fn encode_device_stats(s: rknpu::TelemetrySnapshot) -> NpuDeviceStats {
+    [
+        s.submit_total,
+        s.submit_ok,
+        s.busy_rejects,
+        s.wait_contentions,
+        s.wait_ns_total,
+        s.timeout_recoveries,
+        s.shared_reset_skips,
+        u64::from(s.max_concurrent_cores),
+        s.per_core_jobs[0],
+        s.per_core_jobs[1],
+        s.per_core_jobs[2],
+        s.per_core_completed[0],
+        s.per_core_completed[1],
+        s.per_core_completed[2],
+        s.per_core_busy_ns[0],
+        s.per_core_busy_ns[1],
+        s.per_core_busy_ns[2],
+        u64::from(s.quarantined),
+    ]
+}
+
+fn dispatch_card1_ioctl<F, G, H, LLock, GGuard, L>(
+    cmd: u32,
+    arg: usize,
+    has_cap_rawio: F,
+    fetch_snapshot: G,
+    copy_out: H,
+    acquire_operation_lock: LLock,
+    legacy_locked: L,
+) -> StarryResult<usize>
+where
+    F: FnOnce() -> bool,
+    G: FnOnce() -> Option<rknpu::TelemetrySnapshot>,
+    H: FnOnce(&[u8]) -> Result<(), VfsError>,
+    LLock: FnOnce() -> GGuard,
+    L: FnOnce() -> StarryResult<usize>,
+{
+    if arg == 0 {
+        return Err(StarryError::BadAddress);
+    }
+    if cmd == READ_NPU_DEVICE_STATS {
+        if !has_cap_rawio() {
+            return Err(VfsError::OperationNotPermitted.into());
+        }
+        let snapshot = fetch_snapshot().ok_or(VfsError::NotFound)?;
+        let encoded = encode_device_stats(snapshot);
+        copy_out(bytemuck::bytes_of(&encoded))?;
+        return Ok(0);
+    }
+    let _operation = acquire_operation_lock();
+    legacy_locked()
+}
 static MONITORS: Mutex<BTreeMap<usize, NpuStats>> = Mutex::new(BTreeMap::new());
 static ACTIVE_MONITORS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
@@ -294,6 +355,48 @@ fn observed<T>(
         }
     }
     result
+}
+
+// Only the power endpoint uses this sleepable lock. No GEM, submit, or
+// descriptor teardown path waits for the governor's I2C transactions.
+#[cfg(target_arch = "aarch64")]
+static POWER_CONTROL: Mutex<()> = Mutex::new(());
+
+#[cfg(target_arch = "aarch64")]
+fn start_governor(worker: rknpu::GovernorWorker) -> Result<(), rknpu::Error> {
+    crate::task::kernel_thread_builder("rknpu-governor".into())
+        .spawn(move || {
+            loop {
+                crate::task::sleep(core::time::Duration::from_millis(100));
+                let result = {
+                    let _guard = POWER_CONTROL.lock();
+                    rknpu::poll_power(&worker)
+                };
+                if let Err(error) = result {
+                    warn!("rknpu governor stopped: {error:?}");
+                    break;
+                }
+            }
+        })
+        .map(|handle| handle.detach())
+        .map_err(|_| rknpu::Error::NoMemory)
+}
+
+fn dispatch_action(kind: RknpuAction, value: u32) -> Result<u32, rknpu::Error> {
+    #[cfg(target_arch = "aarch64")]
+    if matches!(
+        kind,
+        RknpuAction::SetFreq | RknpuAction::GetFreq | RknpuAction::GetVolt
+    ) {
+        let _guard = POWER_CONTROL.lock();
+        if kind == RknpuAction::SetFreq {
+            return rknpu::request_power(value, start_governor);
+        }
+        return rknpu::action(kind);
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    let _ = value;
+    rknpu::action(kind)
 }
 
 struct Card1File {
@@ -637,51 +740,8 @@ impl Card1File {
         }
         Ok(())
     }
-}
 
-/// Return whether `[address, address + length)` is fully contained in a GEM
-/// buffer. All arithmetic is checked because both values originate in ioctl
-/// data and are later programmed into a device-visible address register.
-fn range_contains(base: u64, size: usize, address: u64, length: u64) -> bool {
-    let Some(buffer_end) = base.checked_add(size as u64) else {
-        return false;
-    };
-    let Some(end) = address.checked_add(length) else {
-        return false;
-    };
-    address >= base && end <= buffer_end
-}
-
-fn task_base_addr_is_valid(address: u64, dma_range_valid: bool) -> bool {
-    address == 0 || (address <= u32::MAX as u64 && dma_range_valid)
-}
-
-impl FileLike for Card1File {
-    fn validate_write_access(&self) -> StarryResult {
-        self.base.validate_write_access()
-    }
-
-    fn read(&self, dst: &mut IoDst) -> StarryResult<usize> {
-        self.base.read(dst)
-    }
-
-    fn write(&self, src: &mut IoSrc) -> StarryResult<usize> {
-        self.base.write(src)
-    }
-
-    fn stat(&self) -> StarryResult<Kstat> {
-        self.base.stat()
-    }
-
-    fn path(&self) -> Cow<'_, str> {
-        self.base.path()
-    }
-
-    fn ioctl(&self, current: &UserTaskRef, cmd: u32, arg: usize) -> StarryResult<usize> {
-        if arg == 0 {
-            return Err(StarryError::BadAddress);
-        }
-        let _operation = self.operation.lock();
+    fn ioctl_locked(&self, current: &UserTaskRef, cmd: u32, arg: usize) -> StarryResult<usize> {
         if cmd == READ_NPU_STATS {
             if !current.as_thread().cred().has_cap_sys_rawio() {
                 return Err(VfsError::OperationNotPermitted.into());
@@ -759,6 +819,57 @@ impl FileLike for Card1File {
             rollback.commit();
         }
         Ok(0)
+    }
+}
+
+/// Return whether `[address, address + length)` is fully contained in a GEM
+/// buffer. All arithmetic is checked because both values originate in ioctl
+/// data and are later programmed into a device-visible address register.
+fn range_contains(base: u64, size: usize, address: u64, length: u64) -> bool {
+    let Some(buffer_end) = base.checked_add(size as u64) else {
+        return false;
+    };
+    let Some(end) = address.checked_add(length) else {
+        return false;
+    };
+    address >= base && end <= buffer_end
+}
+
+fn task_base_addr_is_valid(address: u64, dma_range_valid: bool) -> bool {
+    address == 0 || (address <= u32::MAX as u64 && dma_range_valid)
+}
+
+impl FileLike for Card1File {
+    fn validate_write_access(&self) -> StarryResult {
+        self.base.validate_write_access()
+    }
+
+    fn read(&self, dst: &mut IoDst) -> StarryResult<usize> {
+        self.base.read(dst)
+    }
+
+    fn write(&self, src: &mut IoSrc) -> StarryResult<usize> {
+        self.base.write(src)
+    }
+
+    fn stat(&self) -> StarryResult<Kstat> {
+        self.base.stat()
+    }
+
+    fn path(&self) -> Cow<'_, str> {
+        self.base.path()
+    }
+
+    fn ioctl(&self, current: &UserTaskRef, cmd: u32, arg: usize) -> StarryResult<usize> {
+        dispatch_card1_ioctl(
+            cmd,
+            arg,
+            || current.as_thread().cred().has_cap_sys_rawio(),
+            rknpu::telemetry_snapshot,
+            |bytes| copy_to_user(current, arg, bytes),
+            || self.operation.lock(),
+            || self.ioctl_locked(current, cmd, arg),
+        )
     }
 
     fn device_mmap(&self, offset: u64, _length: u64) -> StarryResult<DeviceMmap> {
@@ -875,8 +986,18 @@ impl Card1File {
                 let mut action = RknpuUserAction { flags: 0, value: 0 };
                 copy_from_user(current, bytemuck::bytes_of_mut(&mut action), arg)?;
                 let action_kind = decode_rknpu_action(action.flags)?;
-                action.value = observed(Call::Gem, rknpu::action(action_kind), 0, None)
-                    .map_err(map_rknpu_err)?;
+                if matches!(action_kind, RknpuAction::SetFreq | RknpuAction::SetVolt)
+                    && !current.as_thread().cred().has_cap_sys_rawio()
+                {
+                    return Err(VfsError::OperationNotPermitted);
+                }
+                action.value = observed(
+                    Call::Gem,
+                    dispatch_action(action_kind, action.value),
+                    0,
+                    None,
+                )
+                .map_err(map_rknpu_err)?;
                 copy_to_user(current, arg, bytemuck::bytes_of(&action))?;
             }
         }
@@ -1195,7 +1316,9 @@ fn map_rknpu_err(err: rknpu::Error) -> VfsError {
         rknpu::Error::NotFound => VfsError::NotFound,
         rknpu::Error::Busy => VfsError::ResourceBusy,
         rknpu::Error::TimedOut => VfsError::TimedOut,
-        rknpu::Error::Quarantined => VfsError::Io,
+        rknpu::Error::Quarantined | rknpu::Error::PowerSuspended | rknpu::Error::PowerRead => {
+            VfsError::Io
+        }
         rknpu::Error::NoMemory => VfsError::NoMemory,
         rknpu::Error::InvalidData => VfsError::InvalidData,
         rknpu::Error::NotSupported => VfsError::OperationNotSupported,
@@ -1610,6 +1733,8 @@ mod tests {
         assert_eq!(map_rknpu_err(rknpu::Error::NotFound), VfsError::NotFound);
         assert_eq!(map_rknpu_err(rknpu::Error::TimedOut), VfsError::TimedOut);
         assert_eq!(map_rknpu_err(rknpu::Error::Quarantined), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerSuspended), VfsError::Io);
+        assert_eq!(map_rknpu_err(rknpu::Error::PowerRead), VfsError::Io);
         assert_eq!(map_rknpu_err(rknpu::Error::NoMemory), VfsError::NoMemory);
         assert_eq!(
             map_rknpu_err(rknpu::Error::InvalidData),
@@ -1618,6 +1743,222 @@ mod tests {
         assert_eq!(
             map_rknpu_err(rknpu::Error::NotSupported),
             VfsError::OperationNotSupported
+        );
+    }
+
+    #[test]
+    fn encode_device_stats_maps_all_18_slots() {
+        let base = rknpu::TelemetrySnapshot {
+            submit_total: 101,
+            submit_ok: 97,
+            busy_rejects: 13,
+            wait_contentions: 7,
+            wait_ns_total: 123_456_789,
+            timeout_recoveries: 2,
+            shared_reset_skips: 1,
+            per_core_jobs: [41, 35, 25],
+            per_core_completed: [40, 33, 24],
+            per_core_busy_ns: [11_000, 22_000, 33_000],
+            max_concurrent_cores: 3,
+            quarantined: false,
+        };
+        assert_eq!(
+            encode_device_stats(base),
+            [
+                101,
+                97,
+                13,
+                7,
+                123_456_789,
+                2,
+                1,
+                3,
+                41,
+                35,
+                25,
+                40,
+                33,
+                24,
+                11_000,
+                22_000,
+                33_000,
+                0,
+            ]
+        );
+
+        let quarantined = rknpu::TelemetrySnapshot {
+            quarantined: true,
+            ..base
+        };
+        assert_eq!(encode_device_stats(quarantined)[17], 1);
+    }
+
+    #[test]
+    fn read_npu_device_stats_ioctl_encoding() {
+        let expected_ior = (2u32 << 30)
+            | ((mem::size_of::<NpuDeviceStats>() as u32) << 16)
+            | ((b'N' as u32) << 8)
+            | 0x72;
+        assert_eq!(mem::size_of::<NpuDeviceStats>(), 144);
+        assert_eq!(READ_NPU_DEVICE_STATS, 0x8090_4e72);
+        assert_eq!(READ_NPU_DEVICE_STATS, expected_ior);
+        assert_ne!(READ_NPU_DEVICE_STATS, READ_NPU_STATS);
+    }
+
+    #[test]
+    fn device_stats_ioctl_dispatch_guards_and_isolation() {
+        extern crate std;
+        use std::{
+            sync::{Arc as StdArc, Mutex as StdMutex, mpsc},
+            thread,
+            time::Duration,
+        };
+
+        let op = StdArc::new(StdMutex::new(()));
+        let active_before = ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire);
+
+        // 1. arg == 0 returns BadAddress before cap check, snapshot, or operation lock.
+        let held_for_null = op.lock().unwrap();
+        let res_null = dispatch_card1_ioctl(
+            READ_NPU_DEVICE_STATS,
+            0,
+            || panic!("cap check must not run for arg == 0"),
+            || panic!("snapshot must not run for arg == 0"),
+            |_| panic!("copy_out must not run for arg == 0"),
+            || panic!("operation lock must not run for arg == 0"),
+            || panic!("legacy path must not run for arg == 0"),
+        );
+        assert!(matches!(res_null, Err(StarryError::BadAddress)));
+        drop(held_for_null);
+
+        // 2. Missing CAP_SYS_RAWIO returns OperationNotPermitted without snapshot or legacy lock.
+        let res_perm = dispatch_card1_ioctl(
+            READ_NPU_DEVICE_STATS,
+            0x1000,
+            || false,
+            || panic!("snapshot must not run without CAP_SYS_RAWIO"),
+            |_| panic!("copy_out must not run without CAP_SYS_RAWIO"),
+            || panic!("operation lock must not run for READ_NPU_DEVICE_STATS"),
+            || panic!("legacy path must not run for READ_NPU_DEVICE_STATS"),
+        );
+        assert!(matches!(
+            res_perm,
+            Err(StarryError::Vfs(VfsError::OperationNotPermitted))
+        ));
+
+        // 3. Uninitialized / missing NPU device returns NotFound.
+        let res_missing = dispatch_card1_ioctl(
+            READ_NPU_DEVICE_STATS,
+            0x1000,
+            || true,
+            || None,
+            |_| panic!("copy_out must not run when device is missing"),
+            || panic!("operation lock must not run for READ_NPU_DEVICE_STATS"),
+            || panic!("legacy path must not run for READ_NPU_DEVICE_STATS"),
+        );
+        assert!(matches!(
+            res_missing,
+            Err(StarryError::Vfs(VfsError::NotFound))
+        ));
+
+        // 4. Quarantined device remains readable with d[17] == 1 and skips legacy path.
+        let q_snap = rknpu::TelemetrySnapshot {
+            submit_total: 9,
+            submit_ok: 7,
+            busy_rejects: 2,
+            wait_contentions: 3,
+            wait_ns_total: 444,
+            timeout_recoveries: 1,
+            shared_reset_skips: 1,
+            per_core_jobs: [4, 3, 2],
+            per_core_completed: [3, 2, 2],
+            per_core_busy_ns: [100, 200, 300],
+            max_concurrent_cores: 2,
+            quarantined: true,
+        };
+        let mut copied = Vec::new();
+        let res_quarantined = dispatch_card1_ioctl(
+            READ_NPU_DEVICE_STATS,
+            0x1000,
+            || true,
+            || Some(q_snap),
+            |bytes| {
+                copied.extend_from_slice(bytes);
+                Ok(())
+            },
+            || panic!("operation lock must not run for READ_NPU_DEVICE_STATS"),
+            || panic!("legacy path must not run for READ_NPU_DEVICE_STATS"),
+        );
+        assert!(matches!(res_quarantined, Ok(0)));
+        assert_eq!(copied.len(), 144);
+        assert_eq!(
+            copied.as_slice(),
+            bytemuck::bytes_of(&encode_device_stats(q_snap))
+        );
+
+        // 5. copy_to_user error propagates unchanged.
+        let res_copy_err = dispatch_card1_ioctl(
+            READ_NPU_DEVICE_STATS,
+            0x1000,
+            || true,
+            || Some(q_snap),
+            |_| Err(VfsError::BadAddress),
+            || panic!("operation lock must not run for READ_NPU_DEVICE_STATS"),
+            || panic!("legacy path must not run for READ_NPU_DEVICE_STATS"),
+        );
+        assert!(matches!(
+            res_copy_err,
+            Err(StarryError::Vfs(VfsError::BadAddress))
+        ));
+
+        // 6. Held operation lock never blocks READ_NPU_DEVICE_STATS (timeout-guarded).
+        let held = op.lock().unwrap();
+        let op_worker = op.clone();
+        let (tx, rx) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            let res = dispatch_card1_ioctl(
+                READ_NPU_DEVICE_STATS,
+                0x1000,
+                || true,
+                || Some(q_snap),
+                |_| Ok(()),
+                || op_worker.lock().unwrap(),
+                || panic!("legacy path must not run for READ_NPU_DEVICE_STATS"),
+            );
+            let _ = tx.send(res);
+        });
+        let worker_res = rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("READ_NPU_DEVICE_STATS blocked on held operation lock");
+        assert!(matches!(worker_res, Ok(0)));
+        drop(held);
+        worker.join().unwrap();
+
+        // 7. Legacy READ_NPU_STATS and wrong-sized same-nr ioctls fall through to locked legacy path.
+        for other_cmd in [READ_NPU_STATS, 0x8088_4e72, 0x8098_4e72] {
+            let res_legacy = dispatch_card1_ioctl(
+                other_cmd,
+                0x1000,
+                || panic!("new branch cap check must not run for {other_cmd:#x}"),
+                || panic!("new branch snapshot must not run for {other_cmd:#x}"),
+                |_| panic!("new branch copy_out must not run for {other_cmd:#x}"),
+                || op.lock().unwrap(),
+                || {
+                    assert!(matches!(
+                        op.try_lock(),
+                        Err(std::sync::TryLockError::WouldBlock)
+                    ));
+                    Ok(42)
+                },
+            );
+            assert!(matches!(res_legacy, Ok(42)));
+            assert!(op.try_lock().is_ok());
+        }
+
+        // 8. No side effects on ACTIVE_MONITORS (and panicking legacy_locked proves MONITORS/cleanup are untouched).
+        assert_eq!(
+            ACTIVE_MONITORS.load(core::sync::atomic::Ordering::Acquire),
+            active_before
         );
     }
 }

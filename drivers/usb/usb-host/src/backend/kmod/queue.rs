@@ -308,4 +308,18 @@ mod waiter_tests {
         queue.set_finished(addr, 42);
         assert_eq!(Pin::new(&mut new).poll(&mut cx), Poll::Ready(42));
     }
+
+    #[test]
+    fn command_slot_can_be_reused_after_completion() {
+        let addr = BusAddr(0x1000);
+        let queue = Finished::new(core::iter::once(addr));
+        let mut cx = Context::from_waker(Waker::noop());
+        for value in [1, 2] {
+            queue.clear_finished(addr);
+            let mut waiter = queue.try_take_waiter(addr).unwrap();
+            assert_eq!(Pin::new(&mut waiter).poll(&mut cx), Poll::Pending);
+            queue.set_finished(addr, value);
+            assert_eq!(Pin::new(&mut waiter).poll(&mut cx), Poll::Ready(value));
+        }
+    }
 }

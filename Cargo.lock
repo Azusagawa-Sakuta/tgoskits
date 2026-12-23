@@ -976,6 +976,7 @@ dependencies = [
  "rockchip-pwm",
  "rockchip-rga",
  "rockchip-soc",
+ "rockchip-vdpu383",
  "sdhci-host",
  "sdmmc-host",
  "sdmmc-protocol",
@@ -7187,6 +7188,14 @@ dependencies = [
  "mbarrier",
  "thiserror 2.0.21",
  "tock-registers 0.10.1",
+]
+
+[[package]]
+name = "rockchip-vdpu383"
+version = "0.1.0"
+dependencies = [
+ "dma-api",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

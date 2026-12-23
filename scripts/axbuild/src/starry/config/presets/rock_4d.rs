@@ -21,7 +21,7 @@ pub(super) static ROCK_4D: StarryPreset = StarryPreset {
             "ax-driver/rockchip-dwc-xhci",
         ],
         boards::features::SDHCI_DWMMC,
-        &["rknpu"],
+        &["rknpu", "vdpu383"],
     ]),
     fit_its: None,
 };
