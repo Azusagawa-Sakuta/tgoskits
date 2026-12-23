@@ -83,13 +83,9 @@ pub struct RockchipPM {
 const QOS_OFFSETS: [usize; 5] = [0x08, 0x0c, 0x10, 0x14, 0x18];
 
 struct QosState {
-    address: NonNull<u8>,
+    regs: mmio_api::MmioRaw,
     saved: [u32; 5],
 }
-
-// The QoS registers are MMIO on the RK3576 power-domain fabric. Only the
-// serialized RockchipPM controller thread accesses the snapshots.
-unsafe impl Send for QosState {}
 
 fn default_qos(board: RkBoard) -> Vec<(PowerDomain, QosState)> {
     if board != RkBoard::Rk3576 {
@@ -99,14 +95,17 @@ fn default_qos(board: RkBoard) -> Vec<(PowerDomain, QosState)> {
     [0x27f2_0000usize, 0x27f2_1000usize]
         .into_iter()
         .enumerate()
-        .map(|(index, address)| {
-            (
+        .filter_map(|(index, address)| {
+            let regs = axklib::mmio::ioremap_raw(mmio_api::MmioAddr::from(address as u64), 0x20)
+                .map_err(|error| log::warn!("RK3576 QoS map {address:#x}: {error:?}"))
+                .ok()?;
+            Some((
                 PowerDomain(index + 2),
                 QosState {
-                    address: NonNull::new(address as *mut u8).unwrap(),
+                    regs,
                     saved: [0; 5],
                 },
-            )
+            ))
         })
         .collect()
 }
@@ -316,9 +315,7 @@ impl RockchipPM {
                 continue;
             }
             for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
-                qos.saved[index] = unsafe {
-                    core::ptr::read_volatile(qos.address.as_ptr().add(offset) as *const u32)
-                };
+                qos.saved[index] = qos.regs.read::<u32>(offset);
             }
             log::debug!("saved RK3576 QoS state for domain {domain:?}");
         }
@@ -330,12 +327,7 @@ impl RockchipPM {
                 continue;
             }
             for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
-                unsafe {
-                    core::ptr::write_volatile(
-                        qos.address.as_ptr().add(offset) as *mut u32,
-                        qos.saved[index],
-                    );
-                }
+                qos.regs.write::<u32>(offset, qos.saved[index]);
             }
             mb();
             log::debug!("restored RK3576 QoS state for domain {domain:?}");
