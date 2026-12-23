@@ -118,3 +118,32 @@ impl Debug for NpuIrq {
         f.debug_struct("NpuIrq").field("name", &self.name).finish()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rk3576_data_preserves_verified_hardware_params() {
+        let data = RknpuData::new(RknpuType::Rk3576);
+        assert_eq!(data.core_mask, 0x3);
+        assert_eq!(data.irqs.len(), 2);
+        assert_eq!(data.pc_task_number_bits, 16);
+        assert_eq!(data.pc_task_number_mask, 0xffff);
+        assert_eq!(data.pc_task_status_offset, 0x48);
+        assert_eq!(data.pc_dma_ctrl, 1);
+        assert_eq!(data.max_submit_number, 0xffff);
+    }
+
+    #[test]
+    fn rk3588_data_preserves_three_core_params() {
+        let data = RknpuData::new(RknpuType::Rk3588);
+        assert_eq!(data.core_mask, 0x7);
+        assert_eq!(data.irqs.len(), 3);
+        assert_eq!(data.pc_task_number_bits, 12);
+        assert_eq!(data.pc_task_number_mask, 0xfff);
+        assert_eq!(data.pc_task_status_offset, 0x3c);
+        assert_eq!(data.pc_dma_ctrl, 0);
+        assert_eq!(data.max_submit_number, 0xfff);
+    }
+}

@@ -62,7 +62,7 @@ pub fn is_driver_ioctl(nr: u32) -> bool {
 mod tests {
     use super::*;
 
-    const IOCTL_VERSION: u32 = 0xc038_6400;
+    const IOCTL_VERSION: u32 = 0xc040_6400;
     const IOCTL_GET_UNIQUE: u32 = 0xc010_6401;
     const IOCTL_PRIME_HANDLE_TO_FD: u32 = 0xc010_642d;
     const IOCTL_MODE_GETRESOURCES: u32 = 0xc010_64a0;

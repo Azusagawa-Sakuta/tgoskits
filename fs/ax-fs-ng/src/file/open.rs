@@ -1,9 +1,13 @@
+#[cfg(feature = "vfs")]
+mod scoped;
 use alloc::sync::Arc;
 
 use axfs_ng_vfs::{
     Location, MutationCredentials, NodeFlags, NodePermission, NodeType, VfsError, VfsResult,
     path::Path,
 };
+#[cfg(feature = "vfs")]
+pub use scoped::ResolveFlags;
 
 use super::{
     WriteAccess,

@@ -1,0 +1,61 @@
+[ 19.087912 0:4294967296 ax_driver::vdpu383:150] VDPU383 probed: regs=0x27b00100 link=0x27b00000 id=0x38321746 irq=Some(Source(FdtInterrupt(FdtIrqSpec { controller: 577, cells: [0, 308, 4] })))
+[ 22.678348 0:4294967296 starry_kernel::pseudofs::dev::mpp_service:279] mpp_service: VDPU383 IRQ IrqId { domain: IrqDomainId(7), hwirq: HwIrq(340) } enabled
+available: true
+submitted: 0
+completed: 0
+irq_handled: 1
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 320x192-idr
+[378.434415 0:25769803839 starry_kernel::pseudofs::dev::mpp_service:613] mpp_service: VDPU383 first task start write_ranges=3 read_windows=1 has_irq=true
+[378.434818 0:25769803839 starry_kernel::pseudofs::dev::mpp_service:641] mpp_service: VDPU383 task done irq_status=0x1 dec_len=0
+T9_END 320x192-idr code=0
+available: true
+submitted: 28
+completed: 28
+irq_handled: 29
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 320x192-ip
+T9_END 320x192-ip code=0
+available: true
+submitted: 56
+completed: 56
+irq_handled: 57
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 1280x720-idr
+T9_END 1280x720-idr code=0
+available: true
+submitted: 84
+completed: 84
+irq_handled: 85
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 1280x720-ip
+T9_END 1280x720-ip code=0
+available: true
+submitted: 112
+completed: 112
+irq_handled: 113
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 1920x1080-idr
+T9_END 1920x1080-idr code=0
+available: true
+submitted: 140
+completed: 140
+irq_handled: 141
+hw_errors: 0
+timeouts: 0
+T9_BEGIN 1920x1080-ip
+T9_END 1920x1080-ip code=0
+available: true
+submitted: 168
+completed: 168
+irq_handled: 169
+hw_errors: 0
+timeouts: 0
+38534656
+af9849184c85de6a23e92a3dc51506c964088553d1a8eb08c0f1cb11f6871e41  result9.tar
+T9_DONE code=0
