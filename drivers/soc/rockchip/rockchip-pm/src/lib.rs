@@ -238,11 +238,20 @@ impl RockchipPM {
             .info
             .domains
             .get(&domain)
+            .cloned()
             .ok_or(PmError::DomainNotFound)?;
         let delay_us = domain_info.delay_us;
 
         if domain_info.pwr_mask == 0 {
             return Ok(());
+        }
+        if self.is_domain_on(&domain)? == power_on {
+            return Ok(());
+        }
+
+        self.ungate_domain_clock(&domain_info, true);
+        if !power_on {
+            self.set_idle_request(&domain_info, true)?;
         }
 
         // Write power control register
@@ -251,10 +260,83 @@ impl RockchipPM {
         // Wait for power domain status to stabilize
         self.wait_power_domain_stable(&domain, power_on)?;
 
-        if power_on && delay_us != 0 {
-            axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
+        if power_on {
+            self.set_idle_request(&domain_info, false)?;
+            if delay_us != 0 {
+                axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
+            }
         }
+        self.ungate_domain_clock(&domain_info, false);
 
+        Ok(())
+    }
+
+    fn ungate_domain_clock(&self, info: &crate::variants::RockchipDomainInfo, ungate: bool) {
+        let mask = info.clk_ungate_mask as u32;
+        if mask == 0 || self.info.clk_ungate_offset == 0 {
+            return;
+        }
+        let value = if ungate {
+            mask | (mask << 16)
+        } else {
+            mask << 16
+        };
+        self.reg
+            .write_u32(self.info.clk_ungate_offset as usize, value);
+    }
+
+    fn set_idle_request(
+        &self,
+        info: &crate::variants::RockchipDomainInfo,
+        idle: bool,
+    ) -> PmResult<()> {
+        if info.req_mask == 0 {
+            return Ok(());
+        }
+        let offset = (self.info.req_offset + info.req_offset) as usize;
+        if info.req_w_mask != 0 {
+            let value = if idle {
+                (info.req_mask as u32) | (info.req_w_mask as u32)
+            } else {
+                info.req_w_mask as u32
+            };
+            self.reg.write_u32(offset, value);
+        } else {
+            let current = self.reg.read_u32(offset);
+            let value = if idle {
+                current | info.req_mask as u32
+            } else {
+                current & !(info.req_mask as u32)
+            };
+            self.reg.write_u32(offset, value);
+        }
+        mb();
+        let mask = info.ack_mask as u32;
+        let target = if idle { mask } else { 0 };
+        let mut acked = false;
+        for _ in 0..10_000 {
+            if self.reg.read_u32(self.info.ack_offset as usize) & mask == target {
+                acked = true;
+                break;
+            }
+            core::hint::spin_loop();
+        }
+        if !acked {
+            return Err(PmError::Timeout);
+        }
+        let idle_mask = info.idle_mask as u32;
+        let mut is_idle = false;
+        for _ in 0..10_000 {
+            let value = self.reg.read_u32(self.info.idle_offset as usize);
+            if (value & idle_mask != 0) == idle {
+                is_idle = true;
+                break;
+            }
+            core::hint::spin_loop();
+        }
+        if !is_idle {
+            return Err(PmError::Timeout);
+        }
         Ok(())
     }
 
