@@ -6,9 +6,11 @@ import os
 from pathlib import Path
 import random
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 from telemetry import snapshot
@@ -63,6 +65,8 @@ def options(argv):
     parser.add_argument('--executor', choices=['single', 'multi'], default='single', help='one or two spinner threads')
     parser.add_argument('--domain', type=int, default=82, help='isolated ROS domain ID, 0..100')
     parser.add_argument('--output', type=Path, help='new result directory, must not exist')
+    parser.add_argument('--spool-dir', type=Path,
+                        help='run in a temporary directory here (e.g. /tmp) and copy results to --output afterwards')
     parser.add_argument('--max-loss-pct', type=float, help='reject loss above this percentage, default 0 except recovery')
     parser.add_argument('--ready-timeout', type=float, default=45, help='discovery deadline in seconds')
     parser.add_argument('--stagger-ms', type=int, default=150, help='delay between worker launches, use 0 for simultaneous startup')
@@ -333,10 +337,19 @@ class Round:
 
 def main(argv):
     cfg, output = options(argv)
+    spool_dir = cfg.pop('spool_dir', None)
     run_id = 'rb_' + secrets.token_hex(6)
-    root = (output or Path.cwd() / run_id).resolve()
-    root.mkdir(parents=True, exist_ok=False)
-    print('RESULTS', root, flush=True)
+    final_root = (output or Path.cwd() / run_id).resolve()
+    if spool_dir:
+        if not spool_dir.is_dir():
+            raise ValueError(f'spool directory does not exist: {spool_dir}')
+        if final_root.exists():
+            raise FileExistsError(f'{final_root} already exists')
+        root = Path(tempfile.mkdtemp(prefix='rb_', dir=spool_dir)).resolve()
+    else:
+        root = final_root
+        root.mkdir(parents=True, exist_ok=False)
+    print('RESULTS', final_root, flush=True)
     worker = HERE / 'robot-worker'
     check(os.access(worker, os.X_OK), 'install robot-worker next to robot-bench')
     nodes, groups = topology(cfg)
@@ -367,7 +380,14 @@ def main(argv):
     for i, row in enumerate(result['rounds'], 1):
         for violation in row['violations']:
             print(f'round {i}: {violation}', file=sys.stderr)
-    print(f"{result['status']} rounds={count} results={root}", flush=True)
+    if spool_dir:
+        # Measured logs live on tmpfs so SD-card writeback cannot pause the
+        # workers mid-window. Persist the complete result directory only after
+        # all workers have exited and the audit has finished.
+        final_root.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(root, final_root)
+        shutil.rmtree(root)
+    print(f"{result['status']} rounds={count} results={final_root}", flush=True)
     return 0 if result['status'] == 'PASS' else 1
 
 

@@ -25,6 +25,8 @@ sha256sum -c SHA256SUMS
 
 `--output` 和短测脚本的目录参数都要求使用新路径。省略时自动创建。保留完整结果目录，并在每次高负载测试前将前一组日志复制到主机。若使用 Docker，建议给混合负载留出充足的 `/dev/shm` 空间，例如 `--shm-size=256m`。
 
+在 ROCK 4D 的 StarryOS + ext4 SD rootfs 上，运行期日志/资源采样直接写盘会间歇造成 350–700 ms 的全局停顿：4 分钟 10 进程 SHM 对照在 ext4 上出现停顿并丢 1/11984，在 tmpfs 上零丢包且无 >320 ms tick；30 分钟 tmpfs soak 也全链路零丢包 PASS。建议高负载测试加 `--spool-dir /tmp`：测量期间所有结果先写 tmpfs，worker 退出和复核结束后再自动复制到 `--output` 指定的持久路径（`--spool-dir` 不能与已有 `--output` 同时创建）。
+
 ## 从源码构建
 
 在 Ubuntu 22.04 上安装 CMake、C++17 编译器以及 Humble 的 `ament_cmake`、`rclcpp`、`std_msgs` 和 Fast DDS RMW。进入本目录执行以下命令。安装到独立目录后，启动脚本和 `robot-worker` 会放在一起。

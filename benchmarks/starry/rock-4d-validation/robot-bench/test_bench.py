@@ -36,6 +36,9 @@ class WorkloadTests(unittest.TestCase):
             with self.subTest(args=args), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 config(*args.split())
 
+    def test_spool_dir_option(self):
+        self.assertEqual(config('ipc', '--spool-dir', '/tmp')['spool_dir'], Path('/tmp'))
+
     def test_matching_topologies(self):
         for n in [1, 5, 10, 20]:
             cfg = config('concurrent', '--processes', str(n), '--workload', 'mixed')
