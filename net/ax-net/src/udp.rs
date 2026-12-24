@@ -48,7 +48,10 @@ use crate::{
     SOCKET_SET, SendFlags, SendOptions, Shutdown, SocketAddrEx, SocketDeferPollWake, SocketOps,
     addr::allocate_ephemeral_port,
     config::{DeviceBinding, InterfaceId},
-    consts::{UDP_RX_BUF_LEN, UDP_TX_BUF_LEN},
+    consts::{
+        SO_RCVBUF_MIN, SO_RCVBUF_REQUEST_MAX, UDP_RX_BUF_LEN, UDP_RX_BYTES_PER_PACKET_SLOT,
+        UDP_TX_BUF_LEN,
+    },
     flush_egress,
     general::GeneralOptions,
     get_control, interface_by_id,
@@ -120,7 +123,13 @@ impl UdpSocket {
     pub fn new() -> Self {
         Self {
             handle: SOCKET_SET.add(smol::Socket::new(
-                smol::PacketBuffer::new(vec![PacketMetadata::EMPTY; 256], vec![0; UDP_RX_BUF_LEN]),
+                smol::PacketBuffer::new(
+                    vec![
+                        PacketMetadata::EMPTY;
+                        UDP_RX_BUF_LEN.div_ceil(UDP_RX_BYTES_PER_PACKET_SLOT)
+                    ],
+                    vec![0; UDP_RX_BUF_LEN],
+                ),
                 smol::PacketBuffer::new(vec![PacketMetadata::EMPTY; 256], vec![0; UDP_TX_BUF_LEN]),
             )),
             bind_lock: Mutex::new(()),
@@ -367,7 +376,7 @@ impl Configurable for UdpSocket {
                 **size = UDP_TX_BUF_LEN;
             }
             O::ReceiveBuffer(size) => {
-                **size = UDP_RX_BUF_LEN;
+                **size = self.with_smol_socket(|socket| socket.receive_buffer_limit());
             }
             O::Ipv4MulticastInterface(interface) => {
                 **interface = self.multicast.lock().output;
@@ -389,6 +398,14 @@ impl Configurable for UdpSocket {
         if let O::IpTos(tos) = option {
             self.general.set_ip_tos(*tos);
             self.sync_tracked_egress_ip_tos();
+            return Ok(true);
+        }
+
+        if let O::ReceiveBuffer(requested) = option {
+            let bytes = (2 * (*requested).min(SO_RCVBUF_REQUEST_MAX)).max(SO_RCVBUF_MIN);
+            let packets = bytes.div_ceil(UDP_RX_BYTES_PER_PACKET_SLOT);
+            self.with_smol_socket(|socket| socket.set_receive_buffer_limit(packets, bytes))
+                .map_err(|_| NetError::NoMemory)?;
             return Ok(true);
         }
 
@@ -569,7 +586,6 @@ impl SocketOps for UdpSocket {
             None => self.remote_endpoint().ok(),
         };
 
-        request_poll();
         let mut cork_guard = self.cork.lock();
         // When flushing corked data, always use the endpoint captured
         // at the first MSG_MORE call (matching Linux semantics).
@@ -676,8 +692,7 @@ impl SocketOps for UdpSocket {
             },
         };
 
-        request_poll();
-        self.with_smol_socket(|socket| {
+        let mut receive = |socket: &mut smol::Socket| {
             if !socket.can_recv() {
                 // Linux dequeues datagrams before considering SHUT_RD. Its
                 // empty-queue EOF path is reached only by blocking receives;
@@ -762,6 +777,12 @@ impl SocketOps for UdpSocket {
                     }
                 }
             }
+        };
+        self.with_smol_socket(|socket| {
+            let result = receive(socket);
+            // The payload borrow must end before shrinking the ring.
+            socket.reclaim_receive_buffer();
+            result
         })
     }
 
@@ -920,3 +941,6 @@ fn max_payload_len(remote: IpAddress) -> usize {
     };
     protocol_limit.min(UDP_TX_BUF_LEN)
 }
+
+#[cfg(all(test, feature = "host-test"))]
+mod rcvbuf_tests;

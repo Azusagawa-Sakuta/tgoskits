@@ -60,7 +60,27 @@ cmake --install build --prefix "$PWD/build/run"
 
 `--size` 是 `UInt8MultiArray.data` 的字节数，包含 40 字节测试帧头，范围为 64 B 至 4 MiB。`K`、`M` 分别按 KiB、MiB 换算。序号、单调时钟时间戳和可重算内容用于校验。默认 QoS 为 `reliable`、`volatile`、Keep Last 深度 8。每次运行只配置一种传输，UDP 限定在 `127.0.0.1`。默认 ROS 域为 82，避免与其他测试共享域或同时占用回环网络。
 
+UDP profile 当前默认使用 `receiveBufferSize=4194304`、`maxMessageSize=65000`，以覆盖 ROCK 4D 的 1 MiB 单消息和高 BDP 回环场景；与历史结果比较时，旧值分别是 `212992` 和 `16384`。
+
 `light` 是进程测试的默认负载。`mixed` 同时发布 900 KiB 点云（10 Hz）、512 B IMU（200 Hz）和 1280 × 720 × 3 B 图像（30 Hz）。模拟处理节点把结果传给决策、控制、底盘和反馈节点。算法只做内容校验和合成计算，数据量及目标频率可复现，不能据此推算真实感知算法耗时。
+
+### 自动参数矩阵
+
+`matrix.py` 把单变量扫描写成可直接重放的命令。每个用例要求一个新的输出目录；
+即使用例非零退出或超时，也会保留完整日志并将其记录为失败，默认让矩阵最终非零退出。
+
+```sh
+python3 matrix.py --list
+python3 matrix.py --output matrix-results             # 全部 14 个去重用例
+python3 matrix.py --output matrix-results --sweep size
+python3 -m unittest -v test_matrix.py                # 矩阵编排自身的离线测试
+```
+
+扫描维度为 `size`、`rate`、`subscribers`、`transport`、`qos` 和 `mixed`，重复参数只运行一次。
+在 ROCK 4D 上做 Issue #70 的 CPU 隔离复现时，可在启动 `robot-bench` 前设置
+`ROBOT_BENCH_WORKER_CPUS=0,1,2,3,4,5,6`：工作进程（以及它们的线程）被限制在
+Cortex-A53 0–3 和 Cortex-A72 4–6，把 CPU 7 留给内核网络中唯一的协议执行器。
+不设置该变量时保持全部 CPU 可用。
 
 ### 并发、启停与故障恢复
 

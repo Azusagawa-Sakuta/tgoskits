@@ -97,8 +97,11 @@ class Worker:
         self.pending = b''
         with self.path.open('xb') as log:
             self.reader = self.path.open('rb', buffering=0)
+            cpus = os.environ.get('ROBOT_BENCH_WORKER_CPUS')
+            preexec = (lambda: os.sched_setaffinity(0, {int(x) for x in cpus.split(',')})) if cpus else None
             self.proc = subprocess.Popen(command, env=env, stdin=subprocess.PIPE,
-                                         stdout=log, stderr=subprocess.STDOUT)
+                                         stdout=log, stderr=subprocess.STDOUT,
+                                         preexec_fn=preexec)
         self.record = dict(slot=slot, generation=generation, pid=self.proc.pid)
 
     def update(self):

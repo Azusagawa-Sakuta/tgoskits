@@ -11,7 +11,7 @@ use core::{
     sync::atomic::{AtomicBool, AtomicI32, Ordering},
 };
 
-use ax_io::{Cursor, IoBuf, IoBufMut, Read, Write};
+use ax_io::{IoBuf, IoBufMut, Read, Write};
 use ax_net::{
     ConnectStatus, InterfaceFlags, InterfaceId, InterfaceInfo, InterfaceKind, NetError, RecvFlags,
     RecvOptions, SendFlags, SendOptions, Socket as SocketInner, SocketAddrEx, SocketOps,
@@ -71,6 +71,7 @@ const RT_FLAGS: usize = 56;
 const RT_DEV: usize = 88;
 const RTF_GATEWAY: u16 = 0x0002;
 const RTF_HOST: u16 = 0x0004;
+#[allow(dead_code)]
 const SOCKET_RECEIVE_STAGING_LIMIT: usize = 64 * 1024;
 
 pub struct Socket {
@@ -103,9 +104,6 @@ impl Socket {
     where
         S: Read + IoBuf + ?Sized,
     {
-        let mut staging = allocate_socket_staging(src.remaining())?;
-        src.read_exact(&mut staging)?;
-        let mut staging = Cursor::new(staging.as_slice());
         let policy = self
             .inner
             .send_wait_policy(options.flags.contains(SendFlags::DONTWAIT))?;
@@ -115,17 +113,10 @@ impl Socket {
             IoEvents::OUT,
             policy,
             StarryError::WouldBlock,
-            || self.inner.try_send(&mut staging, &mut options),
+            || self.inner.try_send(&mut *src, &mut options),
         )
     }
 
-    /// Receives into kernel memory and copies to the task only after ax-net
-    /// releases its transport locks.
-    ///
-    /// A bounded staging buffer avoids allocating an attacker-controlled read
-    /// length. Returning a short stream read is valid, while 64 KiB still
-    /// covers the maximum IP datagram. Datagram `MSG_TRUNC` keeps the transport
-    /// return length even when only the staged prefix is copied.
     pub(crate) fn recv_to_user<D>(
         &self,
         dst: &mut D,
@@ -134,23 +125,17 @@ impl Socket {
     where
         D: Write + IoBufMut + ?Sized,
     {
-        let capacity = dst.remaining_mut().min(SOCKET_RECEIVE_STAGING_LIMIT);
-        let mut buffer = allocate_socket_staging(capacity)?;
-        let mut staging = Cursor::new(buffer.as_mut_slice());
         let policy = self
             .inner
             .recv_wait_policy(options.flags.contains(RecvFlags::DONTWAIT))?;
-        let received = wait_socket_io(
+        wait_socket_io(
             &current_user_task(),
             self,
             IoEvents::IN,
             policy,
             StarryError::WouldBlock,
-            || self.inner.try_recv(&mut staging, &mut options),
-        )?;
-        let copied = staging.position() as usize;
-        dst.write_all(&buffer[..copied])?;
-        Ok(received)
+            || self.inner.try_recv(&mut *dst, &mut options),
+        )
     }
 
     /// Starts and, when required, waits for one connection attempt.
@@ -254,6 +239,7 @@ where
     }
 }
 
+#[allow(dead_code)]
 fn allocate_socket_staging(len: usize) -> StarryResult<Vec<u8>> {
     let mut buffer = Vec::new();
     buffer

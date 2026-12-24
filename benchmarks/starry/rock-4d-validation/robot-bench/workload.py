@@ -62,8 +62,8 @@ def profile(config, workers):
     # payloads. SHM is explicitly selected instead of relying on DDS fallback.
     if config['transport'] == 'udp':
         descriptor = f'''<type>UDPv4</type>
-      <receiveBufferSize>212992</receiveBufferSize>
-      <maxMessageSize>16384</maxMessageSize>
+      <receiveBufferSize>4194304</receiveBufferSize>
+      <maxMessageSize>65000</maxMessageSize>
       <maxInitialPeersRange>{max(8, workers + 3)}</maxInitialPeersRange>
       <interfaceWhiteList><address>127.0.0.1</address></interfaceWhiteList>'''
         discovery = '''<builtin><initialPeersList><locator><udpv4>
