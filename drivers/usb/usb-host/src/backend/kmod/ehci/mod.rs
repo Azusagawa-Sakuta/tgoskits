@@ -26,7 +26,7 @@ use usb_if::{
 };
 
 use super::{
-    hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState},
+    hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState, ScanMode},
     kcore::CoreOp,
     osal::{Kernel, KernelOp},
 };
@@ -932,7 +932,7 @@ impl EhciRootHub {
         Ok(info)
     }
 
-    async fn changed_ports_inner(&mut self) -> Result<Vec<PortEvent>> {
+    async fn changed_ports_inner(&mut self, mode: ScanMode) -> Result<Vec<PortEvent>> {
         let mut out = Vec::new();
 
         for port_id in 1..=self.regs.ports() {
@@ -949,6 +949,9 @@ impl EhciRootHub {
                 continue;
             }
 
+            if mode == ScanMode::RemovalsOnly {
+                continue;
+            }
             let status = self.regs.port_read(port_id);
             if !status.connected() {
                 continue;
@@ -997,8 +1000,8 @@ impl HubOp for EhciRootHub {
         self.init_ports(info).boxed()
     }
 
-    fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>>> {
-        self.changed_ports_inner().boxed()
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>>> {
+        self.changed_ports_inner(mode).boxed()
     }
 
     fn slot_id(&self) -> u8 {

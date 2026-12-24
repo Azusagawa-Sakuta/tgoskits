@@ -12,7 +12,7 @@ use usb_if::{err::USBError, host::hub::Speed};
 use super::reg::{MemMapper, PortStatusRegisters};
 use crate::{
     KernelOp,
-    backend::kmod::hub::{HubInfo, HubOp, PortChangeInfo, PortEvent},
+    backend::kmod::hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, ScanMode},
 };
 
 // A late reset completion can arrive in another scan. Keep its retry budget
@@ -39,11 +39,11 @@ pub struct XhciRootHub {
 }
 
 impl HubOp for XhciRootHub {
-    fn changed_ports(&mut self) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
-        async {
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
+        async move {
             let mut events = Vec::new();
             for index in 0..self.ports.len() {
-                self.handle_port_change(index, &mut events);
+                self.handle_port_change(index, &mut events, mode);
             }
             events.sort_by_key(|event| matches!(event, PortEvent::Connected(_)));
             Ok(events)
@@ -95,7 +95,7 @@ impl XhciRootHub {
         }
     }
 
-    fn handle_port_change(&mut self, index: usize, events: &mut Vec<PortEvent>) {
+    fn handle_port_change(&mut self, index: usize, events: &mut Vec<PortEvent>, mode: ScanMode) {
         // MaxPorts is an 8-bit field and xHCI numbers root ports from one.
         let port_id = (index + 1) as u8;
         let mut status = self.portsc.read_volatile_at(index);
@@ -105,6 +105,9 @@ impl XhciRootHub {
                 events.push(PortEvent::Disconnected { port_id });
             }
             self.ports[index] = RootPort::default();
+        }
+        if mode == ScanMode::RemovalsOnly {
+            return;
         }
         // A timed-out reset may have completed between scans.
         if self.ports[index].reset_attempts > 0
@@ -260,7 +263,10 @@ mod tests {
     }
 
     fn scan(hub: &mut XhciRootHub) -> Vec<PortEvent> {
-        hub.changed_ports().now_or_never().unwrap().unwrap()
+        hub.changed_ports(ScanMode::Probe)
+            .now_or_never()
+            .unwrap()
+            .unwrap()
     }
 
     std::thread_local! {

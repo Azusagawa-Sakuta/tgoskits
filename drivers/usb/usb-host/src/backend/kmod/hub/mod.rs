@@ -1,11 +1,13 @@
 pub mod device;
+mod port;
 
 use alloc::{boxed::Box, collections::btree_map::BTreeMap, vec::Vec};
 use core::{any::Any, fmt::Debug};
 
 // 重新导出常用类型
-pub use device::{HubDevice, PortState};
+pub use device::HubDevice;
 use futures::future::BoxFuture;
+pub use port::PortState;
 use usb_if::{err::USBError, host::hub::Speed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -17,9 +19,18 @@ impl HubId {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScanMode {
+    Probe,
+    /// Observe removals without resetting new devices onto address zero.
+    RemovalsOnly,
+}
+
 pub trait HubOp: Send + 'static + Any {
     fn init<'a>(&'a mut self, info: HubInfo) -> BoxFuture<'a, Result<HubInfo, USBError>>;
-    fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>, USBError>>;
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>>;
+    /// Commit the external hub's candidate only after a successful probe.
+    fn port_addressed(&mut self, _port_id: u8) {}
     fn disconnect(&mut self) -> BoxFuture<'_, Result<(), USBError>> {
         Box::pin(async { Ok(()) })
     }

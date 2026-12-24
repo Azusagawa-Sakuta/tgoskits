@@ -14,7 +14,7 @@ use crate::{
     DeviceAddressInfo,
     backend::{
         BackendOp, DisconnectHandler,
-        kmod::hub::{Hub, HubDevice, HubId, HubInfo, HubOp, PortChangeInfo, PortEvent},
+        kmod::hub::{Hub, HubDevice, HubId, HubInfo, HubOp, PortChangeInfo, PortEvent, ScanMode},
         ty::{DeviceInfoOp, DeviceOp, EventHandlerOp, ProbeChangesOp, ProbedDeviceInfoOp},
     },
 };
@@ -52,29 +52,24 @@ pub struct Core {
     pending_root_hub: Option<Box<dyn HubOp>>,
     topology: BTreeMap<(HubId, u8), TopologyDevice>,
     inited_devices: BTreeMap<usize, Box<dyn DeviceOp>>,
-    quarantined: Vec<RemovedDevice>,
+    // A later port can fail after an earlier event has already changed the
+    // topology. Retain both the notification and any unquiesced ownership.
+    changes: ProbeChangesOp,
+    retiring: Vec<Retiring>,
+    quarantined: Option<Retiring>,
     next_hub_id: usize,
     next_device_id: usize,
+}
+
+enum Retiring {
+    Hub(Box<dyn HubOp>),
+    Device(Box<dyn DeviceOp>),
 }
 
 #[derive(Clone, Copy)]
 struct TopologyDevice {
     device_id: usize,
     child_hub: Option<HubId>,
-}
-
-enum RemovedDevice {
-    Hub(Box<dyn HubOp>),
-    Device(Box<dyn DeviceOp>),
-}
-
-impl RemovedDevice {
-    async fn disconnect(&mut self) -> Result<(), USBError> {
-        match self {
-            Self::Hub(hub) => hub.disconnect().await,
-            Self::Device(device) => device.disconnect().await,
-        }
-    }
 }
 
 impl Core {
@@ -86,7 +81,9 @@ impl Core {
             hubs: BTreeMap::new(),
             topology: BTreeMap::new(),
             inited_devices: BTreeMap::new(),
-            quarantined: Vec::new(),
+            changes: ProbeChangesOp::default(),
+            retiring: Vec::new(),
+            quarantined: None,
             next_hub_id: 1,
             next_device_id: 1,
         }
@@ -111,23 +108,20 @@ impl Core {
         id
     }
 
-    async fn probe_hubs(
+    async fn probe_pass(
         &mut self,
-        changes: &mut ProbeChangesOp,
         on_disconnect: &mut DisconnectHandler<'_>,
     ) -> Result<bool, USBError> {
-        let mut pending = Vec::new();
-        let mut removed_devices = Vec::new();
+        let mut rescan = false;
         let mut first_error = None;
-        let first_removal = changes.disconnected.len();
         let hub_ids = self.hubs.keys().copied().collect::<Vec<_>>();
 
         for id in hub_ids {
-            // Removing a parent port also removes all its downstream hubs.
-            if !self.hubs.contains_key(&id) {
+            // A parent disconnect can have removed this entire subtree.
+            let Some(hub) = self.hubs.get_mut(&id) else {
                 continue;
-            }
-            let events = match self.hub_changed_ports(id).await {
+            };
+            let events = match hub.backend.changed_ports(ScanMode::Probe).await {
                 Ok(events) => events,
                 Err(err) => {
                     warn!("USB port scan failed on {id:?}: {err:?}");
@@ -135,52 +129,50 @@ impl Core {
                     continue;
                 }
             };
+            let external = self.root_hub != Some(id);
+            let mut removed = false;
+            let first = self.changes.disconnected.len();
+            // Do not lose a sibling's acknowledged event if the first
+            // teardown fails. A root hub may also return new connections.
+            for event in &events {
+                if let PortEvent::Disconnected { port_id } = event {
+                    self.detach_port(id, *port_id);
+                    removed = true;
+                }
+            }
+            if removed {
+                if self.changes.disconnected.len() > first {
+                    on_disconnect(&self.changes.disconnected[first..]);
+                }
+                self.finish_removals().await?;
+                if external {
+                    return Ok(false);
+                }
+            }
             for event in events {
-                match event {
-                    PortEvent::Connected(info) => pending.push((id, info)),
-                    PortEvent::Disconnected { port_id } => {
-                        self.detach_port(id, port_id, changes, &mut removed_devices);
-                    }
+                if let PortEvent::Connected(info) = event {
+                    let port = info.port_id;
+                    let (device, added_hub) = self.connect_port(id, info).await?;
+                    self.changes.connected.push(device);
+                    self.hubs
+                        .get_mut(&id)
+                        .ok_or(USBError::NotFound)?
+                        .backend
+                        .port_addressed(port);
+                    // An external hub yields only one new device per pass
+                    // to keep default address zero exclusive until now.
+                    rescan |= added_hub || external;
                 }
             }
         }
 
-        if changes.disconnected.len() > first_removal {
-            on_disconnect(&changes.disconnected[first_removal..]);
-        }
-
-        for mut device in removed_devices {
-            if let Err(err) = device.disconnect().await {
-                warn!("USB backend cleanup failed after logical disconnect: {err:?}");
-                // Hardware may still own resources, or may have already freed its slot.
-                self.quarantined.push(device);
-                first_error.get_or_insert(err);
-            }
-        }
-
-        let mut added_hub = false;
-        for (id, info) in pending {
-            let port = info.port_id;
-            match self.connect_port(id, info).await {
-                Ok((device, is_hub)) => {
-                    changes.connected.push(device);
-                    added_hub |= is_hub;
-                }
-                Err(err) => {
-                    warn!("USB enumeration failed on {id:?} port {port}: {err:?}");
-                    first_error.get_or_insert(err);
-                }
-            }
-        }
-        // ProbeChangesOp cannot carry an error together with already committed
-        // changes. Never discard a removal that the next scan cannot reproduce.
-        if changes.connected.is_empty()
-            && changes.disconnected.is_empty()
+        if self.changes.connected.is_empty()
+            && self.changes.disconnected.is_empty()
             && let Some(err) = first_error
         {
             return Err(err);
         }
-        Ok(added_hub)
+        Ok(rescan)
     }
 
     async fn connect_port(
@@ -228,7 +220,14 @@ impl Core {
                 address.port_id,
                 Some(parent_hub),
             );
-            hub.info = hub.backend.init(hub.info.clone()).await?;
+            hub.info = match hub.backend.init(hub.info.clone()).await {
+                Ok(info) => info,
+                Err(err) => {
+                    self.retiring.push(Retiring::Hub(hub.backend));
+                    self.finish_removals().await?;
+                    return Err(err);
+                }
+            };
             let hub_id = self.allocate_hub_id();
             self.hubs.insert(hub_id, hub);
             self.topology.insert(
@@ -262,13 +261,7 @@ impl Core {
         }
     }
 
-    fn detach_port(
-        &mut self,
-        parent_hub: HubId,
-        port_id: u8,
-        changes: &mut ProbeChangesOp,
-        removed_devices: &mut Vec<RemovedDevice>,
-    ) {
+    fn detach_port(&mut self, parent_hub: HubId, port_id: u8) {
         let Some(root) = self.topology.remove(&(parent_hub, port_id)) else {
             return;
         };
@@ -288,46 +281,144 @@ impl Core {
             }
         }
 
-        for device in devices.into_iter().rev() {
+        // Parents precede children here. Drain the stack from the leaves.
+        for device in devices {
             if let Some(hub_id) = device.child_hub {
                 if let Some(hub) = self.hubs.remove(&hub_id) {
-                    removed_devices.push(RemovedDevice::Hub(hub.backend));
+                    self.retiring.push(Retiring::Hub(hub.backend));
                 }
             } else if let Some(unopened) = self.inited_devices.remove(&device.device_id) {
-                removed_devices.push(RemovedDevice::Device(unopened));
+                self.retiring.push(Retiring::Device(unopened));
             }
-
-            // A device removed before publication needs no disconnect notification.
-            let before = changes.connected.len();
-            changes.connected.retain(|pending| match pending {
-                ProbedDeviceInfoOp::Device(info) | ProbedDeviceInfoOp::Hub(info) => {
-                    info.id() != device.device_id
-                }
+            // A device added and removed during one scan was never published.
+            let id = device.device_id;
+            let before = self.changes.connected.len();
+            self.changes.connected.retain(|device| match device {
+                ProbedDeviceInfoOp::Device(d) | ProbedDeviceInfoOp::Hub(d) => d.id() != id,
             });
-            if changes.connected.len() == before {
-                changes.disconnected.push(device.device_id);
+            if self.changes.connected.len() == before {
+                self.changes.disconnected.push(id);
             }
         }
     }
 
-    async fn hub_changed_ports(&mut self, hub_id: HubId) -> Result<Vec<PortEvent>, USBError> {
-        let hub = self.hubs.get_mut(&hub_id).ok_or(USBError::NotFound)?;
-        hub.backend.changed_ports().await
+    async fn finish_removals(&mut self) -> Result<(), USBError> {
+        if self.quarantined.is_some() {
+            return Err(USBError::InterfaceBroken);
+        }
+        while let Some(retiring) = self.retiring.last_mut() {
+            let result = match retiring {
+                Retiring::Hub(hub) => hub.disconnect().await,
+                Retiring::Device(device) => device.disconnect().await,
+            };
+            if matches!(result, Err(USBError::InterfaceBroken)) {
+                // Disable Slot may already have succeeded. Keep the owner alive
+                // but never submit another teardown against this slot.
+                self.quarantined = self.retiring.pop();
+            }
+            result?;
+            self.retiring.pop();
+        }
+        Ok(())
+    }
+
+    /// Keep address zero idle while a slot is unsafe to reuse. Detach
+    /// unrelated devices logically even if another hub stops responding.
+    async fn poll_removals(
+        &mut self,
+        on_disconnect: &mut DisconnectHandler<'_>,
+    ) -> Result<(), USBError> {
+        let first = self.changes.disconnected.len();
+        let mut first_error = None;
+        for id in self.hubs.keys().copied().collect::<Vec<_>>() {
+            let Some(hub) = self.hubs.get_mut(&id) else {
+                continue;
+            };
+            let events = match hub.backend.changed_ports(ScanMode::RemovalsOnly).await {
+                Ok(events) => events,
+                Err(err) => {
+                    warn!("USB removal scan failed on {id:?}: {err:?}");
+                    first_error.get_or_insert(err);
+                    continue;
+                }
+            };
+            for event in events {
+                if let PortEvent::Disconnected { port_id } = event {
+                    self.detach_port(id, port_id);
+                }
+            }
+        }
+        if self.changes.disconnected.len() > first {
+            on_disconnect(&self.changes.disconnected[first..]);
+        }
+        first_error.map_or(Ok(()), Err)
+    }
+
+    async fn scan_devices(
+        &mut self,
+        on_disconnect: &mut DisconnectHandler<'_>,
+    ) -> Result<(), USBError> {
+        if let Err(err) = self.finish_removals().await {
+            let scan = self.poll_removals(on_disconnect).await;
+            // The quarantine was reported on the first pass. Later polls
+            // only report new removals or a fresh scan error.
+            return if self.quarantined.is_some() {
+                scan
+            } else {
+                Err(err)
+            };
+        }
+        if !self.changes.disconnected.is_empty() {
+            return Ok(());
+        }
+        let retry = !self.changes.connected.is_empty();
+        loop {
+            match self.probe_pass(on_disconnect).await {
+                Ok(true) => continue,
+                Ok(false) => return Ok(()),
+                Err(err)
+                    if retry
+                        && !self.changes.connected.is_empty()
+                        && self.retiring.is_empty()
+                        && self.quarantined.is_none() =>
+                {
+                    // Give a transient fault one retry. On another failure, check
+                    // every hub for unplugs without resetting another port at
+                    // address zero. The failed port remains pending for later.
+                    self.poll_removals(on_disconnect).await?;
+                    self.finish_removals().await?;
+                    if self.changes.connected.is_empty() && self.changes.disconnected.is_empty() {
+                        return Err(err);
+                    }
+                    warn!("USB scan incomplete, publishing pending changes: {err:?}");
+                    return Ok(());
+                }
+                Err(err) => return Err(err),
+            }
+        }
     }
 
     async fn probe_devices(
         &mut self,
         on_disconnect: &mut DisconnectHandler<'_>,
     ) -> Result<ProbeChangesOp, USBError> {
-        let mut result = ProbeChangesOp {
-            connected: Vec::new(),
-            disconnected: Vec::new(),
-        };
-
-        while self.probe_hubs(&mut result, on_disconnect).await? {
-            // Newly discovered hubs need their first scan.
+        match self.scan_devices(on_disconnect).await {
+            Ok(()) if self.quarantined.is_some() => Ok(ProbeChangesOp {
+                connected: Vec::new(),
+                disconnected: core::mem::take(&mut self.changes.disconnected),
+            }),
+            Ok(()) => Ok(core::mem::take(&mut self.changes)),
+            Err(err) if !self.changes.disconnected.is_empty() => {
+                // A failed teardown retains its resources and may permanently
+                // block addressing. USBFS must still invalidate the old handles.
+                warn!("USB cleanup pending after logical disconnect: {err:?}");
+                Ok(ProbeChangesOp {
+                    connected: Vec::new(),
+                    disconnected: core::mem::take(&mut self.changes.disconnected),
+                })
+            }
+            Err(err) => Err(err),
         }
-        Ok(result)
     }
 }
 
@@ -460,10 +551,18 @@ mod tests {
     use super::*;
     use crate::backend::ty::{Event, EventHandlerOp};
 
+    enum AddressTimeout {
+        None,
+        Once(u8),
+        Always(u8),
+    }
+
     struct TestCore {
         calls: Arc<Mutex<Vec<&'static str>>>,
         fail_root_hub: bool,
+        timeout: AddressTimeout,
         addressed_device: Option<Box<dyn DeviceOp>>,
+        external: bool,
     }
 
     impl CoreOp for TestCore {
@@ -476,16 +575,38 @@ mod tests {
             Box::new(TestRootHub {
                 calls: self.calls.clone(),
                 fail_init: self.fail_root_hub,
-                events: Vec::new(),
+                fail_disconnect: false,
+                batch: false,
+                events: vec![],
             })
         }
 
         fn new_addressed_device<'a>(
             &'a mut self,
-            _addr: DeviceAddressInfo,
+            addr: DeviceAddressInfo,
         ) -> BoxFuture<'a, Result<Box<dyn DeviceOp>, USBError>> {
-            self.calls.lock().unwrap().push("enumerate");
-            async { self.addressed_device.take().ok_or(USBError::NotSupported) }.boxed()
+            if !self.external {
+                self.calls.lock().unwrap().push("enumerate");
+                return async { self.addressed_device.take().ok_or(USBError::NotSupported) }
+                    .boxed();
+            }
+            self.calls.lock().unwrap().push(match addr.port_id {
+                1 => "address-1",
+                4 => "address-4",
+                _ => panic!("unexpected child port"),
+            });
+            match self.timeout {
+                AddressTimeout::Once(port) if port == addr.port_id => {
+                    self.timeout = AddressTimeout::None;
+                    return async { Err(USBError::Timeout) }.boxed();
+                }
+                AddressTimeout::Always(port) if port == addr.port_id => {
+                    return async { Err(USBError::Timeout) }.boxed();
+                }
+                _ => {}
+            }
+            let device: Box<dyn DeviceOp> = Box::new(crate::device::tests::TestDevice::new(None));
+            async { Ok(device) }.boxed()
         }
 
         fn create_event_handler(&mut self) -> Box<dyn EventHandlerOp> {
@@ -510,6 +631,8 @@ mod tests {
     struct TestRootHub {
         calls: Arc<Mutex<Vec<&'static str>>>,
         fail_init: bool,
+        fail_disconnect: bool,
+        batch: bool,
         events: Vec<PortEvent>,
     }
 
@@ -520,7 +643,10 @@ mod tests {
             async { Ok(info) }.boxed()
         }
 
-        fn changed_ports(&mut self) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
+        fn changed_ports(
+            &mut self,
+            _mode: ScanMode,
+        ) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
             async { Err(USBError::InterfaceBroken) }.boxed()
         }
 
@@ -542,8 +668,48 @@ mod tests {
             .boxed()
         }
 
-        fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>, USBError>> {
-            async { Ok(core::mem::take(&mut self.events)) }.boxed()
+        fn changed_ports(
+            &mut self,
+            mode: ScanMode,
+        ) -> BoxFuture<'_, Result<Vec<PortEvent>, USBError>> {
+            if self.batch {
+                return async { Ok(core::mem::take(&mut self.events)) }.boxed();
+            }
+            let mut events = Vec::new();
+            if mode == ScanMode::RemovalsOnly {
+                self.calls.lock().unwrap().push("removals-only");
+                if matches!(self.events.last(), Some(PortEvent::Connected(_))) {
+                    return async move { Ok(events) }.boxed();
+                }
+            }
+            if let Some(event) = self.events.pop() {
+                if let PortEvent::Connected(port) = &event {
+                    self.calls.lock().unwrap().push(match port.port_id {
+                        1 => "reset-1",
+                        4 => "reset-4",
+                        _ => panic!("unexpected reset"),
+                    });
+                }
+                events.push(event);
+            }
+            async move { Ok(events) }.boxed()
+        }
+
+        fn port_addressed(&mut self, _port_id: u8) {
+            self.calls.lock().unwrap().push("commit");
+        }
+
+        fn disconnect(&mut self) -> BoxFuture<'_, Result<(), USBError>> {
+            self.calls.lock().unwrap().push("disconnect");
+            let failed = self.fail_disconnect;
+            async move {
+                if failed {
+                    Err(USBError::InterfaceBroken)
+                } else {
+                    Ok(())
+                }
+            }
+            .boxed()
         }
 
         fn slot_id(&self) -> u8 {
@@ -588,11 +754,243 @@ mod tests {
     }
 
     #[test]
+    fn core_arms_irq_before_root_hub_commands() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: false,
+            timeout: AddressTimeout::None,
+            addressed_device: None,
+            external: false,
+        });
+
+        block_on_ready(core.init()).unwrap();
+
+        assert_eq!(
+            *calls.lock().unwrap(),
+            vec!["prepare", "enable", "root-hub-init"]
+        );
+    }
+
+    #[test]
+    fn external_hub_addresses_one_child_before_the_next_reset() {
+        use usb_if::host::hub::Speed;
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: false,
+            timeout: AddressTimeout::Once(4),
+            addressed_device: None,
+            external: true,
+        });
+        block_on_ready(core.init()).unwrap();
+        let port = |port_id, port_speed| {
+            PortEvent::Connected(PortChangeInfo {
+                root_port_id: 1,
+                port_id,
+                port_speed,
+            })
+        };
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls: calls.clone(),
+                fail_init: false,
+                fail_disconnect: false,
+                batch: false,
+                events: vec![
+                    port(4, Speed::High),
+                    port(4, Speed::High),
+                    port(1, Speed::Full),
+                ],
+            }),
+            &core.hub_infos(),
+            1,
+            core.root_hub,
+        );
+        let id = core.allocate_hub_id();
+        core.hubs.insert(id, hub);
+        let root = core.root_hub.unwrap();
+        let hub_device = core.allocate_device_id();
+        core.topology.insert(
+            (root, 1),
+            TopologyDevice {
+                device_id: hub_device,
+                child_hub: Some(id),
+            },
+        );
+        calls.lock().unwrap().clear();
+        // The second child's failure must not lose the first notification.
+        assert!(matches!(
+            block_on_ready(core.device_list()),
+            Err(USBError::Timeout)
+        ));
+        let events = block_on_ready(core.device_list()).unwrap();
+        assert_eq!(events.connected.len(), 2);
+        assert!(events.disconnected.is_empty());
+        assert!(
+            block_on_ready(core.device_list())
+                .unwrap()
+                .connected
+                .is_empty()
+        );
+        assert_eq!(
+            *calls.lock().unwrap(),
+            vec![
+                "reset-1",
+                "address-1",
+                "commit",
+                "reset-4",
+                "address-4",
+                "reset-4",
+                "address-4",
+                "commit"
+            ]
+        );
+
+        // The hub ID still appears in this scan's snapshot after root removal.
+        let mut expected = vec![hub_device];
+        for child in events.connected {
+            let ProbedDeviceInfoOp::Device(info) = child else {
+                panic!("unexpected hub")
+            };
+            expected.push(info.id());
+        }
+        core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
+            calls,
+            fail_init: false,
+            fail_disconnect: false,
+            batch: false,
+            events: vec![PortEvent::Disconnected { port_id: 1 }],
+        });
+        let removed = block_on_ready(core.device_list()).unwrap();
+        assert_eq!(removed.disconnected, expected);
+        assert!(core.inited_devices.is_empty() && core.topology.is_empty());
+        assert!(
+            block_on_ready(core.device_list())
+                .unwrap()
+                .disconnected
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn failed_removal_keeps_ownership_without_resubmitting_disconnect() {
+        let mut core = Core::new(TestCore {
+            calls: Arc::default(),
+            fail_root_hub: false,
+            timeout: AddressTimeout::None,
+            addressed_device: None,
+            external: false,
+        });
+        block_on_ready(core.init()).unwrap();
+        let root = core.root_hub.unwrap();
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let retained = Arc::downgrade(&calls);
+        let child = core.allocate_hub_id();
+        let device_id = core.allocate_device_id();
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls,
+                fail_init: false,
+                fail_disconnect: true,
+                batch: false,
+                events: vec![],
+            }),
+            &core.hub_infos(),
+            1,
+            Some(root),
+        );
+        core.hubs.insert(child, hub);
+        core.topology.insert(
+            (root, 1),
+            TopologyDevice {
+                device_id,
+                child_hub: Some(child),
+            },
+        );
+        core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
+            calls: Arc::default(),
+            fail_init: false,
+            fail_disconnect: false,
+            batch: false,
+            events: vec![PortEvent::Disconnected { port_id: 1 }],
+        });
+
+        let other = core.allocate_device_id();
+        core.topology.insert(
+            (root, 2),
+            TopologyDevice {
+                device_id: other,
+                child_hub: None,
+            },
+        );
+        let mut notices = Vec::new();
+        let mut on_remove = |ids: &[usize]| notices.extend_from_slice(ids);
+        let removed = block_on_ready(core.device_list_with_disconnect(&mut on_remove)).unwrap();
+        assert_eq!(removed.disconnected, [device_id]);
+        assert!(removed.connected.is_empty() && core.topology.contains_key(&(root, 2)));
+        assert!(core.quarantined.is_some());
+        let scans = Arc::new(Mutex::new(Vec::new()));
+        core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
+            calls: scans.clone(),
+            fail_init: false,
+            fail_disconnect: false,
+            batch: false,
+            events: vec![
+                PortEvent::Connected(PortChangeInfo {
+                    root_port_id: 1,
+                    port_id: 1,
+                    port_speed: usb_if::host::hub::Speed::Full,
+                }),
+                PortEvent::Disconnected { port_id: 2 },
+            ],
+        });
+        let second = block_on_ready(core.device_list_with_disconnect(&mut on_remove));
+        assert!(
+            matches!(second, Ok(ref list) if list.disconnected == [other]),
+            "unrelated unplug was not reported after quarantine"
+        );
+        for _ in 0..3 {
+            let retry = block_on_ready(core.device_list_with_disconnect(&mut on_remove)).unwrap();
+            assert!(retry.connected.is_empty() && retry.disconnected.is_empty());
+            assert!(core.quarantined.is_some());
+        }
+        assert_eq!(notices, [device_id, other]);
+        assert_eq!(*scans.lock().unwrap(), ["removals-only"; 4]);
+        assert!(core.topology.is_empty());
+        assert!(core.changes.disconnected.is_empty());
+        assert_eq!(*retained.upgrade().unwrap().lock().unwrap(), ["disconnect"]);
+        drop(core);
+        assert!(retained.upgrade().is_none());
+    }
+
+    #[test]
+    fn root_hub_failure_masks_controller_once() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: true,
+            timeout: AddressTimeout::None,
+            addressed_device: None,
+            external: false,
+        });
+
+        assert!(block_on_ready(core.init()).is_err());
+
+        assert_eq!(
+            *calls.lock().unwrap(),
+            vec!["prepare", "enable", "root-hub-init", "disable"]
+        );
+    }
+
+    #[test]
     fn enumeration_failure_preserves_other_ports_disconnects() {
         let calls = Arc::new(Mutex::new(Vec::new()));
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: false,
+            external: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
         });
         let connect = PortEvent::Connected(PortChangeInfo {
@@ -603,6 +1001,8 @@ mod tests {
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls: calls.clone(),
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![connect.clone(), PortEvent::Disconnected { port_id: 2 }],
         }));
         block_on_ready(core.init()).unwrap();
@@ -643,6 +1043,8 @@ mod tests {
         core.hubs.get_mut(&root).unwrap().backend = Box::new(TestRootHub {
             calls: Arc::new(Mutex::new(Vec::new())),
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![connect],
         });
         assert!(matches!(
@@ -652,50 +1054,20 @@ mod tests {
     }
 
     #[test]
-    fn core_arms_irq_before_root_hub_commands() {
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut core = Core::new(TestCore {
-            calls: calls.clone(),
-            fail_root_hub: false,
-            addressed_device: None,
-        });
-
-        block_on_ready(core.init()).unwrap();
-
-        assert_eq!(
-            *calls.lock().unwrap(),
-            vec!["prepare", "enable", "root-hub-init"]
-        );
-    }
-
-    #[test]
-    fn root_hub_failure_masks_controller_once() {
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut core = Core::new(TestCore {
-            calls: calls.clone(),
-            fail_root_hub: true,
-            addressed_device: None,
-        });
-
-        assert!(block_on_ready(core.init()).is_err());
-
-        assert_eq!(
-            *calls.lock().unwrap(),
-            vec!["prepare", "enable", "root-hub-init", "disable"]
-        );
-    }
-
-    #[test]
     fn review_second_pass_discards_pending_device() {
         let calls = Arc::new(Mutex::new(Vec::new()));
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: false,
+            external: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls: calls.clone(),
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![PortEvent::Disconnected { port_id: 2 }],
         }));
         block_on_ready(core.init()).unwrap();
@@ -722,17 +1094,17 @@ mod tests {
             num_configurations: 0,
         };
         let pending = ProbedDeviceInfoOp::Device(Box::new(DeviceInfo::new(42, desc, &[])));
-        let mut changes = ProbeChangesOp {
+        core.changes = ProbeChangesOp {
             connected: vec![pending],
             disconnected: Vec::new(),
         };
-        block_on_ready(core.probe_hubs(&mut changes, &mut |_| {})).unwrap();
+        block_on_ready(core.probe_pass(&mut |_| {})).unwrap();
         assert!(!core.topology.contains_key(&(root, 2)));
         assert!(
-            changes.connected.is_empty(),
+            core.changes.connected.is_empty(),
             "device 42 still scheduled for publication after removal"
         );
-        assert!(changes.disconnected.is_empty());
+        assert!(core.changes.disconnected.is_empty());
     }
 
     #[test]
@@ -743,6 +1115,8 @@ mod tests {
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: false,
+            external: false,
+            timeout: AddressTimeout::None,
             addressed_device: Some(Box::new(replacement)),
         });
         let connect = PortEvent::Connected(PortChangeInfo {
@@ -753,6 +1127,8 @@ mod tests {
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls: calls.clone(),
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![connect, PortEvent::Disconnected { port_id: 2 }],
         }));
         block_on_ready(core.init()).unwrap();
@@ -762,6 +1138,8 @@ mod tests {
             Box::new(TestRootHub {
                 calls,
                 fail_init: false,
+                fail_disconnect: false,
+                batch: true,
                 events: Vec::new(),
             }),
             &core.hub_infos(),
@@ -787,7 +1165,7 @@ mod tests {
         }
         // 40 and 41 were discovered during this probe; 42 was visible earlier.
         core.next_device_id = 43;
-        let mut changes = ProbeChangesOp {
+        core.changes = ProbeChangesOp {
             connected: vec![
                 ProbedDeviceInfoOp::Hub(Box::new(DeviceInfo::new(40, descriptor.clone(), &[]))),
                 ProbedDeviceInfoOp::Device(Box::new(DeviceInfo::new(41, descriptor, &[]))),
@@ -796,15 +1174,15 @@ mod tests {
         };
         let mut notifications = Vec::new();
         let mut disconnect = |ids: &[usize]| notifications.extend_from_slice(ids);
-        block_on_ready(core.probe_hubs(&mut changes, &mut disconnect)).unwrap();
-        block_on_ready(core.probe_hubs(&mut changes, &mut disconnect)).unwrap();
+        block_on_ready(core.probe_pass(&mut disconnect)).unwrap();
+        block_on_ready(core.probe_pass(&mut disconnect)).unwrap();
         assert_eq!(notifications, [42]);
-        assert_eq!(changes.disconnected, [42]);
+        assert_eq!(core.changes.disconnected, [42]);
         assert!(!core.hubs.contains_key(&child));
         assert!(!core.topology.keys().any(|(owner, _)| *owner == child));
         assert_eq!(core.topology.get(&(root, 2)).unwrap().device_id, 43);
         assert!(matches!(
-            changes.connected.as_slice(),
+            core.changes.connected.as_slice(),
             [ProbedDeviceInfoOp::Device(info)] if info.id() == 43
         ));
     }
@@ -816,10 +1194,14 @@ mod tests {
             calls: calls.clone(),
             fail_root_hub: false,
             addressed_device: None,
+            external: false,
+            timeout: AddressTimeout::None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls,
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![
                 PortEvent::Disconnected { port_id: 1 },
                 PortEvent::Disconnected { port_id: 2 },
@@ -862,10 +1244,14 @@ mod tests {
             calls: calls.clone(),
             fail_root_hub: false,
             addressed_device: None,
+            external: false,
+            timeout: AddressTimeout::None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls,
             fail_init: false,
+            fail_disconnect: false,
+            batch: true,
             events: vec![PortEvent::Disconnected { port_id: 1 }],
         }));
         block_on_ready(core.init()).unwrap();
@@ -894,5 +1280,114 @@ mod tests {
         assert_eq!(notices, [41]);
         assert_eq!(first.unwrap().disconnected, [41]);
         assert!(matches!(retry, Err(USBError::InterfaceBroken)));
+    }
+
+    #[test]
+    fn review_publish_addressed_child_despite_persistent_sibling_timeouts() {
+        check_sibling_timeouts(false);
+    }
+
+    #[test]
+    fn unplug_before_timeout_recovery_cancels_unpublished_child() {
+        check_sibling_timeouts(true);
+    }
+
+    fn check_sibling_timeouts(unplug_before_publish: bool) {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: false,
+            timeout: AddressTimeout::Always(1),
+            addressed_device: None,
+            external: true,
+        });
+        block_on_ready(core.init()).unwrap();
+        let port = |port_id| {
+            PortEvent::Connected(PortChangeInfo {
+                root_port_id: 1,
+                port_id,
+                port_speed: usb_if::host::hub::Speed::Full,
+            })
+        };
+        // TestRootHub pops the last event. First remove port 4, then try
+        // 1 (fails), 4 (succeeds), then only 1 (still fails) on each pass.
+        let mut events = vec![port(1); 20];
+        if unplug_before_publish {
+            // Unplug after the failing rescan and its retry, just before
+            // the removals-only check that precedes publication.
+            events.extend([PortEvent::Disconnected { port_id: 4 }, port(1), port(1)]);
+        }
+        events.push(port(4));
+        events.push(port(1));
+        events.push(PortEvent::Disconnected { port_id: 4 });
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls: calls.clone(),
+                fail_init: false,
+                fail_disconnect: false,
+                batch: false,
+                events,
+            }),
+            &core.hub_infos(),
+            1,
+            core.root_hub,
+        );
+        let id = core.allocate_hub_id();
+        core.hubs.insert(id, hub);
+        let hub_device = core.allocate_device_id();
+        core.topology.insert(
+            (core.root_hub.unwrap(), 1),
+            TopologyDevice {
+                device_id: hub_device,
+                child_hub: Some(id),
+            },
+        );
+        let old = core.allocate_device_id();
+        core.topology.insert(
+            (id, 4),
+            TopologyDevice {
+                device_id: old,
+                child_hub: None,
+            },
+        );
+        let mut unplugs = Vec::new();
+        let mut seen = Vec::new();
+        let mut errors = 0;
+        for round in 0..17 {
+            let result = block_on_ready(
+                core.device_list_with_disconnect(&mut |ids| unplugs.extend_from_slice(ids)),
+            );
+            match result {
+                Ok(list) => {
+                    for dev in list.connected {
+                        let ProbedDeviceInfoOp::Device(info) = dev else {
+                            panic!("unexpected hub")
+                        };
+                        assert!(round <= 3, "pending connection starved until round {round}");
+                        seen.push(info.id());
+                    }
+                }
+                Err(USBError::Timeout) => errors += 1,
+                Err(other) => panic!("unexpected {other:?}"),
+            }
+        }
+        assert_eq!(unplugs, [old]);
+        let calls = calls.lock().unwrap();
+        assert_eq!(calls.iter().filter(|&&s| s == "address-4").count(), 1);
+        assert!(calls.ends_with(&["reset-1", "address-1"]));
+        if unplug_before_publish {
+            assert!(seen.is_empty() && !core.topology.contains_key(&(id, 4)));
+            assert!(core.changes.connected.is_empty());
+            return;
+        }
+        let new_id = core.topology[&(id, 4)].device_id;
+        assert_ne!(new_id, old);
+        assert_eq!(
+            seen,
+            [new_id],
+            "timeouts={errors}, queued={}",
+            core.changes.connected.len()
+        );
+        assert!(core.changes.connected.is_empty());
     }
 }
