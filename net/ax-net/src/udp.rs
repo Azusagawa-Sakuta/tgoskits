@@ -586,6 +586,7 @@ impl SocketOps for UdpSocket {
             None => self.remote_endpoint().ok(),
         };
 
+        request_poll();
         let mut cork_guard = self.cork.lock();
         // When flushing corked data, always use the endpoint captured
         // at the first MSG_MORE call (matching Linux semantics).
@@ -692,6 +693,7 @@ impl SocketOps for UdpSocket {
             },
         };
 
+        request_poll();
         let mut receive = |socket: &mut smol::Socket| {
             if !socket.can_recv() {
                 // Linux dequeues datagrams before considering SHUT_RD. Its

@@ -424,6 +424,9 @@ pub fn init_network(
 
     let routes: SharedRouteTable = Arc::new(ax_sync::RawSpinRwLock::new(RouteTable::new()));
     let mut router = Router::new(routes.clone());
+    // Let the single smoltcp interface carry jumbo loopback datagrams. The
+    // router fragments IPv4 unicast before physical egress (STANDARD_MTU).
+    router.set_mtu(consts::ROUTER_MTU);
     let mut interfaces = Vec::new();
     let mut dns = Vec::new();
 
@@ -644,7 +647,7 @@ fn register_loopback(router: &mut Router, interfaces: &mut Vec<NetInterface>) ->
         mac: None,
         ipv4: Some(lo_ip),
         gateway: None,
-        mtu: consts::STANDARD_MTU,
+        mtu: consts::ROUTER_MTU,
         metric: 0,
         flags: InterfaceFlags::UP | InterfaceFlags::RUNNING | InterfaceFlags::LOOPBACK,
     });
