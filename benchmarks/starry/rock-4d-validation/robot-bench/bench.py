@@ -18,6 +18,37 @@ from verify import audit, check, events
 HERE = Path(__file__).resolve().parent
 NS = 1_000_000_000
 now = time.monotonic_ns
+SHM_DIR = Path('/dev/shm')
+SHM_PORT_PREFIX = 'fastrtps_port'
+
+
+def shm_port_names(directory=SHM_DIR):
+    """Names of Fast DDS shared-memory port files in `directory`."""
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return set()
+    return {name for name in names
+            if name.startswith(SHM_PORT_PREFIX) and name[len(SHM_PORT_PREFIX):].isdigit()}
+
+
+def cleanup_fastrtps_ports(before, directory=SHM_DIR):
+    """Remove Fast DDS port files created during this round.
+
+    Fast DDS can leave one or two `fastrtps_port<N>` files behind after many
+    SHM participants shut down together (intermittent on StarryOS). Only files
+    that were absent from `before` are removed; pre-existing files are kept.
+    """
+    removed = []
+    for name in sorted(shm_port_names(directory) - set(before)):
+        try:
+            (Path(directory) / name).unlink()
+            removed.append(name)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass
+    return removed
 
 
 def options(argv):
@@ -153,6 +184,7 @@ class Round:
         self.windows = []
         self.next_sample = 0
         self.next_report = 0
+        self.cleanup_record = {}
 
     def spawn(self, slot, generation):
         args = [str(HERE / 'robot-worker'), self.namespace, str(generation), self.cfg['qos'],
@@ -265,6 +297,7 @@ class Round:
             c.proc.stdin.close()
 
     def run(self, number):
+        self.shm_before = shm_port_names()
         with (self.directory / 'resources.jsonl').open('x') as self.samples:
             self.sample('before')
             try:
@@ -285,12 +318,17 @@ class Round:
                 for c in self.active.values():
                     c.reap(limit)
                 self.active.clear()
+                removed = cleanup_fastrtps_ports(self.shm_before)
+                if removed:
+                    self.cleanup_record['shm_removed'] = removed
+                    print('CLEANED_SHM ' + ' '.join(removed), flush=True)
                 self.sample('after')
                 leaked = [r['pid'] for r in self.records if Path(f"/proc/{r['pid']}").is_dir()]
                 check(not leaked, f'worker pid still present after wait: {leaked}')
             finally:
                 self.cleanup()
-                save(self.directory / 'processes.json', dict(workers=self.records, windows=self.windows))
+                save(self.directory / 'processes.json', dict(workers=self.records, windows=self.windows,
+                                                              cleanup=self.cleanup_record))
 
 
 def main(argv):

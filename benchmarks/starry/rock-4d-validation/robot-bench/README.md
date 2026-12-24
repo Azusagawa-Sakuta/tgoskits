@@ -77,6 +77,11 @@ python3 -m unittest -v test_matrix.py                # 矩阵编排自身的离�
 ```
 
 扫描维度为 `size`、`rate`、`subscribers`、`transport`、`qos` 和 `mixed`，重复参数只运行一次。
+`best_effort` 用例按无重传语义只允许约 1 个启动样本的丢包上限（其余 `reliable` 用例仍要求 0 丢包）。
+在 Linux 6.1 上，fresh match 后第一个 `best_effort` 样本可能丢失；逐消息 trace 已确认缺的是 `seq=1`
+且 `2..N` 连续，StarryOS 同样例 `seq=1..N` 完整。该现象是 startup/匹配时序，不是回环中途丢包；
+生产代码/worker 的预热修复尚未实现。每轮所有 worker 退出后，supervisor 会删除本轮新创建的
+`fastrtps_port*` 文件并打印 `CLEANED_SHM`；运行前已存在或非 Fast DDS 的文件不删除。
 在 ROCK 4D 上做 Issue #70 的 CPU 隔离复现时，可在启动 `robot-bench` 前设置
 `ROBOT_BENCH_WORKER_CPUS=0,1,2,3,4,5,6`：工作进程（以及它们的线程）被限制在
 Cortex-A53 0–3 和 Cortex-A72 4–6，把 CPU 7 留给内核网络中唯一的协议执行器。
@@ -109,7 +114,7 @@ Cortex-A53 0–3 和 Cortex-A72 4–6，把 CPU 7 留给内核网络中唯一的
 
 - 5 进程混合负载运行 3 秒。图像目标为 90 帧，UDP 发出 31 帧、收到 9 帧，SHM 发出并收到 90 帧。两种传输下点云和 IMU 均收齐。
 - 20 进程约 22 秒后全部就绪并开始收发，随后失去串口响应。10 进程恢复用例中，两次新建的反馈进程各收到 35 帧，末次测量与退出记录缺失。两项均未完成。
-- 10 进程 SHM 短测退出后观察到两个 Fast DDS 端口文件。需要分开检查进程回收与共享内存对象的生命周期。
+- 10 进程 SHM 短测退出后观察到 Fast DDS 端口文件残留，属于间歇清理竞态（重复 3 次得到 1/0/1 个，2 进程 IPC 不留）。`bench.py` 现在会在所有 worker 回收后清理本轮新创建的 `fastrtps_port*` 并记录 `CLEANED_SHM`，但这只是 supervisor 卫生清理，Fast DDS/OS 的清理竞态根因仍需上游查。
 
 ## 复核结果
 

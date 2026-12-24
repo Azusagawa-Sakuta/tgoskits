@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from xml.etree import ElementTree
 
-from bench import options
+from bench import cleanup_fastrtps_ports, options, shm_port_names
 from verify import events, links, worker_log
 from workload import parse_size, profile, specs, topology
 
@@ -100,6 +100,21 @@ class VerificationTests(unittest.TestCase):
                 run(rows, exit=-11)
             with self.assertRaises(ValueError):
                 run(rows[:-1])
+
+
+class ShmCleanupTests(unittest.TestCase):
+    def test_only_new_fastrtps_ports_are_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / 'fastrtps_port12345').write_bytes(b'new')
+            (directory / 'fastrtps_port99999').write_bytes(b'old')
+            (directory / 'unrelated').write_text('keep')
+            before = {'fastrtps_port99999', 'unrelated'}
+            self.assertEqual(shm_port_names(directory), {'fastrtps_port12345', 'fastrtps_port99999'})
+            self.assertEqual(cleanup_fastrtps_ports(before, directory), ['fastrtps_port12345'])
+            self.assertFalse((directory / 'fastrtps_port12345').exists())
+            self.assertTrue((directory / 'fastrtps_port99999').exists())
+            self.assertTrue((directory / 'unrelated').exists())
 
 
 if __name__ == '__main__':
