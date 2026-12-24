@@ -324,7 +324,11 @@ impl Core {
 
     /// Keep address zero idle while a slot is unsafe to reuse. Detach
     /// unrelated devices logically even if another hub stops responding.
-    async fn poll_removals(&mut self) -> Result<(), USBError> {
+    async fn poll_removals(
+        &mut self,
+        on_disconnect: &mut DisconnectHandler<'_>,
+    ) -> Result<(), USBError> {
+        let first = self.changes.disconnected.len();
         let mut first_error = None;
         for id in self.hubs.keys().copied().collect::<Vec<_>>() {
             let Some(hub) = self.hubs.get_mut(&id) else {
@@ -344,6 +348,9 @@ impl Core {
                 }
             }
         }
+        if self.changes.disconnected.len() > first {
+            on_disconnect(&self.changes.disconnected[first..]);
+        }
         first_error.map_or(Ok(()), Err)
     }
 
@@ -352,11 +359,7 @@ impl Core {
         on_disconnect: &mut DisconnectHandler<'_>,
     ) -> Result<(), USBError> {
         if let Err(err) = self.finish_removals().await {
-            let first = self.changes.disconnected.len();
-            let scan = self.poll_removals().await;
-            if self.changes.disconnected.len() > first {
-                on_disconnect(&self.changes.disconnected[first..]);
-            }
+            let scan = self.poll_removals(on_disconnect).await;
             // The quarantine was reported on the first pass. Later polls
             // only report new removals or a fresh scan error.
             return if self.quarantined.is_some() {
@@ -365,10 +368,34 @@ impl Core {
                 Err(err)
             };
         }
-        if self.changes.disconnected.is_empty() {
-            while self.probe_pass(on_disconnect).await? {}
+        if !self.changes.disconnected.is_empty() {
+            return Ok(());
         }
-        Ok(())
+        let retry = !self.changes.connected.is_empty();
+        loop {
+            match self.probe_pass(on_disconnect).await {
+                Ok(true) => continue,
+                Ok(false) => return Ok(()),
+                Err(err)
+                    if retry
+                        && !self.changes.connected.is_empty()
+                        && self.retiring.is_empty()
+                        && self.quarantined.is_none() =>
+                {
+                    // Give a transient fault one retry. On another failure, check
+                    // every hub for unplugs without resetting another port at
+                    // address zero. The failed port remains pending for later.
+                    self.poll_removals(on_disconnect).await?;
+                    self.finish_removals().await?;
+                    if self.changes.connected.is_empty() && self.changes.disconnected.is_empty() {
+                        return Err(err);
+                    }
+                    warn!("USB scan incomplete, publishing pending changes: {err:?}");
+                    return Ok(());
+                }
+                Err(err) => return Err(err),
+            }
+        }
     }
 
     async fn probe_devices(
@@ -524,10 +551,16 @@ mod tests {
     use super::*;
     use crate::backend::ty::{Event, EventHandlerOp};
 
+    enum AddressTimeout {
+        None,
+        Once(u8),
+        Always(u8),
+    }
+
     struct TestCore {
         calls: Arc<Mutex<Vec<&'static str>>>,
         fail_root_hub: bool,
-        fail_address_once: bool,
+        timeout: AddressTimeout,
         addressed_device: Option<Box<dyn DeviceOp>>,
         external: bool,
     }
@@ -562,8 +595,15 @@ mod tests {
                 4 => "address-4",
                 _ => panic!("unexpected child port"),
             });
-            if addr.port_id == 4 && core::mem::take(&mut self.fail_address_once) {
-                return async { Err(USBError::Timeout) }.boxed();
+            match self.timeout {
+                AddressTimeout::Once(port) if port == addr.port_id => {
+                    self.timeout = AddressTimeout::None;
+                    return async { Err(USBError::Timeout) }.boxed();
+                }
+                AddressTimeout::Always(port) if port == addr.port_id => {
+                    return async { Err(USBError::Timeout) }.boxed();
+                }
+                _ => {}
             }
             let device: Box<dyn DeviceOp> = Box::new(crate::device::tests::TestDevice::new(None));
             async { Ok(device) }.boxed()
@@ -719,7 +759,7 @@ mod tests {
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
             external: false,
         });
@@ -739,7 +779,7 @@ mod tests {
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: false,
-            fail_address_once: true,
+            timeout: AddressTimeout::Once(4),
             addressed_device: None,
             external: true,
         });
@@ -838,7 +878,7 @@ mod tests {
         let mut core = Core::new(TestCore {
             calls: Arc::default(),
             fail_root_hub: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
             external: false,
         });
@@ -930,7 +970,7 @@ mod tests {
         let mut core = Core::new(TestCore {
             calls: calls.clone(),
             fail_root_hub: true,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
             external: false,
         });
@@ -950,7 +990,7 @@ mod tests {
             calls: calls.clone(),
             fail_root_hub: false,
             external: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
         });
         let connect = PortEvent::Connected(PortChangeInfo {
@@ -1020,7 +1060,7 @@ mod tests {
             calls: calls.clone(),
             fail_root_hub: false,
             external: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
@@ -1076,7 +1116,7 @@ mod tests {
             calls: calls.clone(),
             fail_root_hub: false,
             external: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
             addressed_device: Some(Box::new(replacement)),
         });
         let connect = PortEvent::Connected(PortChangeInfo {
@@ -1155,7 +1195,7 @@ mod tests {
             fail_root_hub: false,
             addressed_device: None,
             external: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls,
@@ -1205,7 +1245,7 @@ mod tests {
             fail_root_hub: false,
             addressed_device: None,
             external: false,
-            fail_address_once: false,
+            timeout: AddressTimeout::None,
         });
         core.pending_root_hub = Some(Box::new(TestRootHub {
             calls,
@@ -1240,5 +1280,114 @@ mod tests {
         assert_eq!(notices, [41]);
         assert_eq!(first.unwrap().disconnected, [41]);
         assert!(matches!(retry, Err(USBError::InterfaceBroken)));
+    }
+
+    #[test]
+    fn review_publish_addressed_child_despite_persistent_sibling_timeouts() {
+        check_sibling_timeouts(false);
+    }
+
+    #[test]
+    fn unplug_before_timeout_recovery_cancels_unpublished_child() {
+        check_sibling_timeouts(true);
+    }
+
+    fn check_sibling_timeouts(unplug_before_publish: bool) {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut core = Core::new(TestCore {
+            calls: calls.clone(),
+            fail_root_hub: false,
+            timeout: AddressTimeout::Always(1),
+            addressed_device: None,
+            external: true,
+        });
+        block_on_ready(core.init()).unwrap();
+        let port = |port_id| {
+            PortEvent::Connected(PortChangeInfo {
+                root_port_id: 1,
+                port_id,
+                port_speed: usb_if::host::hub::Speed::Full,
+            })
+        };
+        // TestRootHub pops the last event. First remove port 4, then try
+        // 1 (fails), 4 (succeeds), then only 1 (still fails) on each pass.
+        let mut events = vec![port(1); 20];
+        if unplug_before_publish {
+            // Unplug after the failing rescan and its retry, just before
+            // the removals-only check that precedes publication.
+            events.extend([PortEvent::Disconnected { port_id: 4 }, port(1), port(1)]);
+        }
+        events.push(port(4));
+        events.push(port(1));
+        events.push(PortEvent::Disconnected { port_id: 4 });
+        let hub = Hub::new(
+            Box::new(TestRootHub {
+                calls: calls.clone(),
+                fail_init: false,
+                fail_disconnect: false,
+                batch: false,
+                events,
+            }),
+            &core.hub_infos(),
+            1,
+            core.root_hub,
+        );
+        let id = core.allocate_hub_id();
+        core.hubs.insert(id, hub);
+        let hub_device = core.allocate_device_id();
+        core.topology.insert(
+            (core.root_hub.unwrap(), 1),
+            TopologyDevice {
+                device_id: hub_device,
+                child_hub: Some(id),
+            },
+        );
+        let old = core.allocate_device_id();
+        core.topology.insert(
+            (id, 4),
+            TopologyDevice {
+                device_id: old,
+                child_hub: None,
+            },
+        );
+        let mut unplugs = Vec::new();
+        let mut seen = Vec::new();
+        let mut errors = 0;
+        for round in 0..17 {
+            let result = block_on_ready(
+                core.device_list_with_disconnect(&mut |ids| unplugs.extend_from_slice(ids)),
+            );
+            match result {
+                Ok(list) => {
+                    for dev in list.connected {
+                        let ProbedDeviceInfoOp::Device(info) = dev else {
+                            panic!("unexpected hub")
+                        };
+                        assert!(round <= 3, "pending connection starved until round {round}");
+                        seen.push(info.id());
+                    }
+                }
+                Err(USBError::Timeout) => errors += 1,
+                Err(other) => panic!("unexpected {other:?}"),
+            }
+        }
+        assert_eq!(unplugs, [old]);
+        let calls = calls.lock().unwrap();
+        assert_eq!(calls.iter().filter(|&&s| s == "address-4").count(), 1);
+        assert!(calls.ends_with(&["reset-1", "address-1"]));
+        if unplug_before_publish {
+            assert!(seen.is_empty() && !core.topology.contains_key(&(id, 4)));
+            assert!(core.changes.connected.is_empty());
+            return;
+        }
+        let new_id = core.topology[&(id, 4)].device_id;
+        assert_ne!(new_id, old);
+        assert_eq!(
+            seen,
+            [new_id],
+            "timeouts={errors}, queued={}",
+            core.changes.connected.len()
+        );
+        assert!(core.changes.connected.is_empty());
     }
 }

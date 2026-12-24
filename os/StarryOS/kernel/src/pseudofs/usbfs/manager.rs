@@ -154,7 +154,10 @@ fn check_control_access(
 }
 
 pub(crate) struct LiveDeviceState {
+    #[cfg(not(all(test, axtest)))]
     device: Mutex<Device>,
+    #[cfg(all(test, axtest))]
+    device: Mutex<disconnect_tests::TestDevice>,
     interfaces: Mutex<BTreeMap<u8, LiveInterfaceSession>>,
 }
 
@@ -656,9 +659,7 @@ impl UsbFsManager {
             .devices
             .retain(|_, record| record.host_device_id != device_id || record.open_count != 0);
         drop(state);
-        for live_device in disconnected {
-            let _ = crate::task::future::block_on(live_device.device.lock().disconnect());
-        }
+        self.quiesce_disconnected(disconnected);
         files
     }
 
@@ -1123,17 +1124,7 @@ impl UsbFsManager {
         if added_hub {
             self.hub_ready.notify_all();
         }
-        let wake_workers = !disconnected_devices.is_empty();
-        for live_device in disconnected_devices {
-            let result = crate::task::future::block_on(live_device.device.lock().disconnect());
-            if let Err(err) = result {
-                warn!("usbfs: failed to quiesce disconnected USB device: {err:?}");
-                self.state.lock_irqsave().quarantined.push(live_device);
-            }
-        }
-        if wake_workers {
-            self.notify_urb_workers();
-        }
+        self.quiesce_disconnected(disconnected_devices);
         files
     }
 
@@ -1155,16 +1146,23 @@ impl UsbFsManager {
                 })
                 .collect::<Vec<_>>()
         };
-        let wake_workers = !disconnected_devices.is_empty();
-        for live_device in disconnected_devices {
-            let mut device = live_device.device.lock();
-            if let Err(err) = crate::task::future::block_on(device.disconnect()) {
+        self.quiesce_disconnected(disconnected_devices);
+    }
+
+    // Only the path that took the device owns teardown. In particular the
+    // early callback may run before apply_probe_results publishes the removal.
+    fn quiesce_disconnected(&self, devices: Vec<Arc<LiveDeviceState>>) {
+        if devices.is_empty() {
+            return;
+        }
+        for live_device in devices {
+            let result = crate::task::future::block_on(live_device.device.lock().disconnect());
+            if let Err(err) = result {
                 warn!("usbfs: failed to quiesce disconnected USB device: {err:?}");
+                self.state.lock_irqsave().quarantined.push(live_device);
             }
         }
-        if wake_workers {
-            self.notify_urb_workers();
-        }
+        self.notify_urb_workers();
     }
 
     fn ensure_live_device(&self, stable_id: UsbStableId) -> crate::StarryResult<()> {
@@ -1240,6 +1238,8 @@ impl UsbFsManager {
                     let _ = crate::task::future::block_on(live_device.disconnect());
                     return Err(crate::StarryError::NoSuchDevice);
                 }
+                #[cfg(all(test, axtest))]
+                let live_device = disconnect_tests::TestDevice::Hardware(live_device);
                 record.live_device = Some(Arc::new(LiveDeviceState {
                     device: Mutex::new(live_device),
                     interfaces: Mutex::new(BTreeMap::new()),
@@ -2154,6 +2154,114 @@ mod disconnect_tests {
     use axpoll::{ExclusiveConsumer, IoEvents, PollRegistrar, Pollable, SharedObserver};
 
     use super::*;
+
+    // Only the controller's completion is synthetic. Use the real record,
+    // lease, disconnect callback, poll registration and publication path.
+    pub(super) enum TestDevice {
+        Hardware(Device),
+        Broken { attempts: usize },
+    }
+
+    impl TestDevice {
+        pub(super) async fn disconnect(&mut self) -> Result<(), USBError> {
+            match self {
+                Self::Hardware(device) => device.disconnect().await,
+                Self::Broken { attempts } => {
+                    *attempts += 1;
+                    Err(USBError::InterfaceBroken)
+                }
+            }
+        }
+    }
+
+    impl core::ops::Deref for TestDevice {
+        type Target = Device;
+
+        fn deref(&self) -> &Device {
+            let Self::Hardware(device) = self else {
+                panic!("unexpected access to broken USB slot");
+            };
+            device
+        }
+    }
+
+    impl core::ops::DerefMut for TestDevice {
+        fn deref_mut(&mut self) -> &mut Device {
+            let Self::Hardware(device) = self else {
+                panic!("unexpected access to broken USB slot");
+            };
+            device
+        }
+    }
+
+    #[axtest::axtest]
+    fn early_disconnect_quarantines_broken_slot_once() {
+        let file = super::super::reap_tests::device_file();
+        let manager = &file.manager;
+        let host = RDriveDeviceId::from(0);
+        let id = ROOT_HUB_STABLE_DEVICE_ID;
+        let live = Arc::new(LiveDeviceState {
+            device: Mutex::new(TestDevice::Broken { attempts: 0 }),
+            interfaces: Mutex::new(BTreeMap::new()),
+        });
+        let weak = Arc::downgrade(&live);
+        {
+            let mut state = manager.state.lock_irqsave();
+            state.devices.values_mut().next().unwrap().live_device = Some(live);
+        }
+        let lease = manager
+            .acquire_device(1, 1, None, Some(file.generation))
+            .unwrap();
+        let mut waiter = PollRegistrar::<ExclusiveConsumer>::new(Waker::noop());
+        // SAFETY: The test task registers before disconnect, outside USB locks.
+        unsafe { file.register_exclusive(&mut waiter, IoEvents::IN) };
+        assert!(waiter.is_armed());
+        let seq = manager.usb_activity_seq();
+        let publish = || {
+            manager
+                .apply_probe_results(
+                    host,
+                    1,
+                    ProbeChanges {
+                        connected: vec![],
+                        disconnected: vec![id],
+                    },
+                )
+                .wake_all();
+        };
+
+        manager.disconnect_devices(host, &[id]);
+        assert_eq!(
+            lease.ensure_current().unwrap_err().linux_errno(),
+            Errno::ENODEV
+        );
+        assert_eq!(manager.usb_activity_seq(), seq + 1);
+        publish();
+        assert!(waiter.was_exclusively_notified());
+        assert_eq!(file.poll(), IoEvents::ERR | IoEvents::HUP);
+        assert_eq!(
+            file.ensure_current().unwrap_err().linux_errno(),
+            Errno::ENODEV
+        );
+
+        // Replay the same removal while the old lease still pins its record.
+        manager.disconnect_devices(host, &[id]);
+        publish();
+        assert_eq!(manager.usb_activity_seq(), seq + 1);
+        drop(lease);
+        let retained = weak
+            .upgrade()
+            .expect("lost the slot after failed disconnect");
+        {
+            let state = manager.state.lock_irqsave();
+            assert_eq!(state.quarantined.len(), 1);
+            assert!(Arc::ptr_eq(&state.quarantined[0], &retained));
+        }
+        assert!(matches!(
+            &*retained.device.lock(),
+            TestDevice::Broken { attempts: 1 }
+        ));
+    }
 
     #[axtest::axtest]
     fn disconnect_wakes_all_waiters_and_stays_visible_to_late_pollers() {
