@@ -60,11 +60,12 @@ cmake --install build --prefix "$PWD/build/run"
 ./robot-bench --mode concurrent --workload mixed --processes 5 --transport udp --duration 3
 ```
 
-`--size` 是 `UInt8MultiArray.data` 的字节数，包含 40 字节测试帧头，范围为 64 B 至 4 MiB。`K`、`M` 分别按 KiB、MiB 换算。序号、单调时钟时间戳和可重算内容用于校验。默认 QoS 为 `reliable`、`volatile`、Keep Last 深度 8。每次运行只配置一种传输，UDP 限定在 `127.0.0.1`。默认 ROS 域为 82，避免与其他测试共享域或同时占用回环网络。
+`--size` 是 `UInt8MultiArray.data` 的字节数，包含 40 字节测试帧头，范围为 64 B 至 4 MiB。`K`、`M` 分别按 KiB、MiB 换算。序号、单调时钟时间戳和可重算内容用于校验。默认 QoS 为 `reliable`、`volatile`、Keep Last 深度 8；`mixed` 模式默认深度 **32**（camera 2.76 MB 帧的 writer/reader 需要，显式 `--depth` 可覆盖）。每次运行只配置一种传输，UDP 限定在 `127.0.0.1`。默认 ROS 域为 82，避免与其他测试共享域或同时占用回环网络。
 
 UDP profile 当前默认使用 `receiveBufferSize=4194304`、`maxMessageSize=65000`，以覆盖 ROCK 4D 的 1 MiB 单消息和高 BDP 回环场景；与历史结果比较时，旧值分别是 `212992` 和 `16384`。
 
 `light` 是进程测试的默认负载。`mixed` 同时发布 900 KiB 点云（10 Hz）、512 B IMU（200 Hz）和 1280 × 720 × 3 B 图像（30 Hz）。模拟处理节点把结果传给决策、控制、底盘和反馈节点。算法只做内容校验和合成计算，数据量及目标频率可复现，不能据此推算真实感知算法耗时。
+`mixed` 的 SHM profile 默认 `segment_size=67108864`（64 MiB，原 16 MiB），用于吸收启动首秒 2.76 MB 大帧的冷缓冲；无需更改 UDP 路径。
 
 ### 自动参数矩阵
 

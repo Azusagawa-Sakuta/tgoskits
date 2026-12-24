@@ -47,6 +47,10 @@ class MatrixTests(unittest.TestCase):
             else:
                 self.assertEqual(limit, 0.0)
 
+    def test_mixed_uses_depth_32(self):
+        for case in matrix.selected_cases(['mixed']):
+            self.assertEqual(case['arguments'][case['arguments'].index('--depth') + 1], '32')
+
     def test_dry_run_lists_new_output_per_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'not-created'

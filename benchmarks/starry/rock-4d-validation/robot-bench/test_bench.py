@@ -39,6 +39,11 @@ class WorkloadTests(unittest.TestCase):
     def test_spool_dir_option(self):
         self.assertEqual(config('ipc', '--spool-dir', '/tmp')['spool_dir'], Path('/tmp'))
 
+    def test_mixed_default_depth_is_32(self):
+        self.assertEqual(config('concurrent', '--workload', 'mixed')['depth'], 32)
+        self.assertEqual(config('concurrent', '--workload', 'light')['depth'], 8)
+        self.assertEqual(config('concurrent', '--workload', 'mixed', '--depth', '8')['depth'], 8)
+
     def test_matching_topologies(self):
         for n in [1, 5, 10, 20]:
             cfg = config('concurrent', '--processes', str(n), '--workload', 'mixed')

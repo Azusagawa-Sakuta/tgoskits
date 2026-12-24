@@ -30,7 +30,7 @@ def _ipc(size, rate, subscribers, transport, qos):
 
 def _mixed(transport):
     return ['--mode', 'concurrent', '--workload', 'mixed', '--processes', '5',
-            '--depth', '8', '--transport', transport, '--qos', 'reliable']
+            '--depth', '32', '--transport', transport, '--qos', 'reliable']
 
 
 def _ipc_id(size, rate, subscribers, transport, qos):

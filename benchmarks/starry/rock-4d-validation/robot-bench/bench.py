@@ -59,7 +59,8 @@ def options(argv):
     parser.add_argument('--mode', choices=['ipc', 'concurrent', 'restart', 'recovery', 'soak'], required=True)
     parser.add_argument('--transport', choices=['udp', 'shm'], default='udp', help='only this Fast DDS transport')
     parser.add_argument('--qos', choices=['best_effort', 'reliable'], default='reliable', help='volatile, keep last')
-    parser.add_argument('--depth', type=int, default=8, help='history depth per endpoint')
+    parser.add_argument('--depth', type=int,
+                        help='history depth per endpoint (default 8; mixed defaults to 32)')
     parser.add_argument('--duration', type=float, help='seconds per window (ipc/concurrent 5, restart/recovery 2, soak 60)')
     parser.add_argument('--cycles', type=int, help='restart rounds or recovery injections, default 1')
     parser.add_argument('--executor', choices=['single', 'multi'], default='single', help='one or two spinner threads')
@@ -105,6 +106,8 @@ def options(argv):
                              max_loss_pct=0).items():
         if cfg[key] is None:
             cfg[key] = default
+    if cfg['depth'] is None:
+        cfg['depth'] = 32 if (not is_ipc and cfg['workload'] == 'mixed') else 8
     for key, low, high in [('depth', 1, 64), ('subscribers', 1, 3), ('processes', 1, 20),
                            ('cycles', 1, 10000), ('rate', 1, 1000), ('duration', 1, 86400),
                            ('domain', 0, 100), ('max_loss_pct', 0, 100), ('interval', .25, 300),

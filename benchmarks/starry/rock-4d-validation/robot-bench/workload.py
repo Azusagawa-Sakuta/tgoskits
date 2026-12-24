@@ -71,7 +71,7 @@ def profile(config, workers):
       </udpv4></locator></initialPeersList></builtin>'''
     else:
         descriptor = '''<type>SHM</type>
-      <segment_size>16777216</segment_size>
+      <segment_size>67108864</segment_size>
       <port_queue_capacity>1024</port_queue_capacity>'''
         discovery = ''
     return f'''<?xml version="1.0" encoding="UTF-8"?>
