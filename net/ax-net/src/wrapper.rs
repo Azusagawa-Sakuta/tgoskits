@@ -96,11 +96,7 @@ impl<'a> SocketSetWrapper<'a> {
     /// Returns the uniquely bound UDP receiver for an IPv4 loopback datagram.
     /// Ambiguous reuse-port groups and wildcard overlaps fall back to the
     /// normal router path.
-    pub fn udp_loopback_target(
-        &self,
-        dst_addr: IpAddress,
-        dst_port: u16,
-    ) -> Option<SocketHandle> {
+    pub fn udp_loopback_target(&self, dst_addr: IpAddress, dst_port: u16) -> Option<SocketHandle> {
         let binds = self.udp_binds.lock();
         let entries = binds.get(&dst_port)?;
         let mut matching = entries

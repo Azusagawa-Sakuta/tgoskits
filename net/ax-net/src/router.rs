@@ -592,7 +592,8 @@ impl Router {
         let dev = self.device_index_for_interface_id(interface_id)?;
         self.devices[dev] = None;
         self.pending_fanout.retain(|&index| index != dev);
-        self.pending_fragments.retain(|fragment| fragment.dev != dev);
+        self.pending_fragments
+            .retain(|fragment| fragment.dev != dev);
         self.ipv4_multicast_memberships
             .retain(|(_, id)| *id != interface_id);
         Some(dev)
@@ -917,10 +918,7 @@ impl Router {
         } = self;
         loop {
             while let Some(fragment) = pending_fragments.front() {
-                let Some(device) = devices
-                    .get_mut(fragment.dev)
-                    .and_then(Option::as_mut)
-                else {
+                let Some(device) = devices.get_mut(fragment.dev).and_then(Option::as_mut) else {
                     pending_fragments.pop_front();
                     continue;
                 };
@@ -1340,7 +1338,10 @@ fn dispatch_ipv4_multicast_packet(
         if bytes.len() > STANDARD_MTU {
             let fragments = fragment_ipv4(bytes);
             if fragments.is_empty() {
-                warn!("{}: multicast packet exceeds MTU and cannot be fragmented", device.name);
+                warn!(
+                    "{}: multicast packet exceeds MTU and cannot be fragmented",
+                    device.name
+                );
                 device.count_tx_dropped(1);
                 device.drain_device_counters();
             } else {
@@ -3349,7 +3350,8 @@ mod jumbo_ipv4_tests {
         bytes[6] = 17; // UDP
         bytes[7] = 64;
         bytes[8..24].copy_from_slice(&[0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
-        bytes[24..40].copy_from_slice(&[0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3]);
+        bytes[24..40]
+            .copy_from_slice(&[0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3]);
         for (index, byte) in bytes[40..].iter_mut().enumerate() {
             *byte = index.wrapping_mul(37) as u8;
         }

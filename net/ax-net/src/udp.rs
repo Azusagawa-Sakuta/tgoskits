@@ -631,8 +631,7 @@ impl SocketOps for UdpSocket {
         if cork_guard.is_none()
             && let Some((dst4, src4)) = loopback4
             && src.remaining() == payload_len
-            && let Some(handle) =
-                SOCKET_SET.udp_loopback_target(endpoint.addr, endpoint.port)
+            && let Some(handle) = SOCKET_SET.udp_loopback_target(endpoint.addr, endpoint.port)
         {
             let local_port = self.local_addr.lock().map_or(0, |entry| entry.port);
             let metadata = UdpMetadata {
@@ -645,9 +644,8 @@ impl SocketOps for UdpSocket {
             };
             let mut read = 0usize;
             let mut read_ok = true;
-            let delivered = SOCKET_SET.try_with_socket_mut::<smol::Socket, _, _>(
-                handle,
-                |socket| {
+            let delivered =
+                SOCKET_SET.try_with_socket_mut::<smol::Socket, _, _>(handle, |socket| {
                     socket.loopback_enqueue_with(payload_len, metadata, |buf| {
                         while read < buf.len() {
                             match src.read(&mut buf[read..]) {
@@ -663,8 +661,7 @@ impl SocketOps for UdpSocket {
                             }
                         }
                     })
-                },
-            );
+                });
             if delivered == Some(true) {
                 assert!(read_ok, "loopback UDP source read failed");
                 assert_eq!(read, payload_len, "loopback UDP source read was short");
