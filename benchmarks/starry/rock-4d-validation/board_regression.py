@@ -60,7 +60,24 @@ def snapshot(root, *, ignore=()):
     return files
 
 
-def seal(root, *, suite, commit, image, console_logs=(), ignore=()):
+def _utc(value, label):
+    try:
+        parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError) as error:
+        raise ManifestError(f"invalid {label}: {error}") from error
+    require(parsed.tzinfo is not None, f"{label} needs timezone")
+    return parsed
+
+
+def _input_digest(path):
+    path = Path(path)
+    require(path.is_file(), f"input does not exist: {path}")
+    return {"name": path.name, "size": path.stat().st_size, "sha256": sha256_file(path)}
+
+
+def seal(root, *, suite, commit, image, console_logs=(), ignore=(), environment=None,
+         commands=None, started_utc=None, finished_utc=None, result=None, dtb=(),
+         loader=(), model=(), inputs=()):
     root = Path(root).resolve()
     require(root.is_dir(), "trial directory does not exist")
     require(bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]*", suite)), "invalid suite name")
@@ -73,11 +90,29 @@ def seal(root, *, suite, commit, image, console_logs=(), ignore=()):
         canonical, _ = relative_file(root, name)
         require(canonical not in normalized_consoles, f"duplicate console: {name}")
         normalized_consoles.append(canonical)
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    started = started_utc or now
+    finished = finished_utc or started
+    require(_utc(finished, "finished_utc") >= _utc(started, "started_utc"),
+            "finished_utc precedes started_utc")
+    run = {
+        "environment": environment or {},
+        "commands": list(commands or []),
+        "started_utc": started,
+        "finished_utc": finished,
+        "result": result or "not-evaluated",
+        "image": {"name": image.name, "size": image.stat().st_size, "sha256": image_sha},
+        "dtb": [_input_digest(path) for path in dtb],
+        "loaders": [_input_digest(path) for path in loader],
+        "models": [_input_digest(path) for path in model],
+        "inputs": [_input_digest(path) for path in inputs],
+    }
     return {
         "schema": SCHEMA,
         "suite": suite,
         "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "source": {"commit": commit, "image_sha256": image_sha},
+        "run": run,
         "console_logs": normalized_consoles,
         "artifacts": snapshot(root, ignore=ignore),
     }
@@ -102,14 +137,44 @@ def verify(root, manifest_path=None):
     except (OSError, json.JSONDecodeError) as error:
         raise ManifestError(f"invalid manifest: {error}") from error
     require(isinstance(manifest, dict) and manifest.get("schema") == SCHEMA, "unsupported manifest schema")
-    require(set(manifest) == {"schema", "suite", "created_utc", "source", "console_logs", "artifacts"},
+    require(set(manifest) == {"schema", "suite", "created_utc", "source", "run",
+                              "console_logs", "artifacts"},
             "unexpected manifest fields")
-    datetime.datetime.fromisoformat(manifest["created_utc"])
+    _utc(manifest["created_utc"], "created_utc")
     source = manifest["source"]
     require(isinstance(source, dict) and set(source) == {"commit", "image_sha256"}, "invalid source")
     require(isinstance(source["commit"], str) and HEX40.fullmatch(source["commit"]), "invalid source commit")
     require(isinstance(source["image_sha256"], str) and HEX64.fullmatch(source["image_sha256"]),
             "invalid source image hash")
+    run = manifest["run"]
+    require(isinstance(run, dict) and set(run) == {
+        "environment", "commands", "started_utc", "finished_utc", "result", "image",
+        "dtb", "loaders", "models", "inputs",
+    }, "invalid run metadata")
+    require(isinstance(run["environment"], dict), "invalid run environment")
+    require(isinstance(run["commands"], list) and all(isinstance(x, str) for x in run["commands"]),
+            "invalid run command")
+    require(_utc(run["finished_utc"], "finished_utc") >= _utc(run["started_utc"], "started_utc"),
+            "finished_utc precedes started_utc")
+    require(isinstance(run["result"], str) and run["result"], "missing run result")
+    for kind in ("image",):
+        record = run[kind]
+        require(isinstance(record, dict) and set(record) == {"name", "size", "sha256"},
+                f"invalid run {kind}")
+        require(isinstance(record["name"], str) and record["name"], f"invalid run {kind} name")
+        require(isinstance(record["size"], int) and record["size"] >= 0, f"invalid run {kind} size")
+        require(isinstance(record["sha256"], str) and HEX64.fullmatch(record["sha256"]),
+                f"invalid run {kind} hash")
+    require(run["image"]["sha256"] == source["image_sha256"], "run image hash disagrees with source")
+    for kind in ("dtb", "loaders", "models", "inputs"):
+        require(isinstance(run[kind], list), f"invalid run {kind}")
+        for record in run[kind]:
+            require(isinstance(record, dict) and set(record) == {"name", "size", "sha256"},
+                    f"invalid run {kind} record")
+            require(isinstance(record["name"], str) and record["name"], f"invalid {kind} name")
+            require(isinstance(record["size"], int) and record["size"] >= 0, f"invalid {kind} size")
+            require(isinstance(record["sha256"], str) and HEX64.fullmatch(record["sha256"]),
+                    f"invalid {kind} hash")
     require(isinstance(manifest["console_logs"], list), "invalid console list")
     for name in manifest["console_logs"]:
         require(isinstance(name, str), "console name must be a string")
@@ -137,23 +202,67 @@ def verify(root, manifest_path=None):
     return manifest
 
 
+def _sealed_console_paths(root, manifest, supplied):
+    if supplied is None:
+        names = list(manifest["console_logs"])
+    else:
+        names = []
+        for raw in supplied:
+            candidate = Path(raw)
+            path = candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
+            require(root in path.parents, f"console log is outside trial directory: {raw}")
+            names.append(path.relative_to(root).as_posix())
+    require(names, "manifest has no sealed console log")
+    require(names == manifest["console_logs"],
+            "console logs do not match sealed files and order")
+    require(len(set(names)) == len(names), "duplicate console log")
+    return [str(root / name) for name in names]
+
+
+def _sealed_input_path(root, manifest, raw, *, directory, root_relative=False):
+    candidate = Path(raw)
+    if candidate.is_absolute():
+        path = candidate.resolve()
+    elif root_relative:
+        path = (root / candidate).resolve()
+    else:
+        from_cwd = candidate.resolve()
+        path = from_cwd if from_cwd.exists() and root in from_cwd.parents else (root / candidate).resolve()
+    require(root in path.parents or path == root,
+            f"input is outside trial directory: {raw}")
+    if directory:
+        require(path.is_dir(), f"expected a sealed directory: {raw}")
+        for item in path.rglob("*"):
+            require(not item.is_symlink(), f"symlink not allowed in sealed input: {item}")
+            if item.is_file():
+                name = item.relative_to(root).as_posix()
+                require(name in manifest["artifacts"], f"unsealed input: {name}")
+    else:
+        require(path.is_file(), f"expected a sealed file: {raw}")
+        name = path.relative_to(root).as_posix()
+        require(name in manifest["artifacts"], f"unsealed input: {name}")
+    return path
+
+
 def check_task8(args):
-    if args.manifest:
-        manifest = verify(args.root, args.manifest)
-        require(manifest["suite"] == "task8", "manifest is not for task8")
-    command = [sys.executable, "-B", str(ROOT / "task8" / "check_board.py"), str(args.root)]
-    for flag, value in (("--repeat", args.repeat), ("--placement", args.placement)):
+    root = Path(args.root).resolve()
+    manifest = verify(root, args.manifest)
+    require(manifest["suite"] == "task8", "manifest is not for task8")
+    command = [sys.executable, "-B", str(ROOT / "task8" / "check_board.py"), str(root)]
+    for flag, value, directory in (("--repeat", args.repeat, True),
+                                   ("--placement", args.placement, True)):
         if value:
-            command.extend([flag, str(value)])
-    if args.console:
-        command.append("--console")
-        command.extend(str(path) for path in args.console)
+            path = _sealed_input_path(root, manifest, value, directory=directory)
+            command.extend([flag, str(path)])
+    command.append("--console")
+    command.extend(_sealed_console_paths(root, manifest, args.console))
     return subprocess.call(command)
 
 
 def _verified_manifest(root, manifest_path, suite):
     manifest = verify(root, manifest_path)
     require(manifest["suite"] == suite, f"manifest is not for {suite}")
+    return manifest
 
 
 def check_task7(args):
@@ -165,11 +274,13 @@ def check_task7(args):
 
 
 def check_task9(args):
-    _verified_manifest(args.root, args.manifest, "task9")
+    root = Path(args.root).resolve()
+    manifest = _verified_manifest(root, args.manifest, "task9")
     command = [sys.executable, "-B", str(ROOT.parent / "rock-4d-vdpu383" / "replay.py"),
-               "--results", str(args.root)]
+               "--results", str(root)]
     if args.cases:
-        command.extend(["--cases", str(args.cases)])
+        path = _sealed_input_path(root, manifest, args.cases, directory=True)
+        command.extend(["--cases", str(path)])
     if args.require_health:
         command.append("--require-health")
     return subprocess.call(command)
@@ -184,6 +295,15 @@ def parser():
     seal_parser.add_argument("--commit", required=True)
     seal_parser.add_argument("--image", type=Path, required=True)
     seal_parser.add_argument("--console", action="append", default=[])
+    seal_parser.add_argument("--environment", action="append", default=[], metavar="KEY=VALUE")
+    seal_parser.add_argument("--command", dest="run_commands", action="append", default=[])
+    seal_parser.add_argument("--started-utc")
+    seal_parser.add_argument("--finished-utc")
+    seal_parser.add_argument("--result")
+    seal_parser.add_argument("--dtb", action="append", default=[], type=Path)
+    seal_parser.add_argument("--loader", action="append", default=[], type=Path)
+    seal_parser.add_argument("--model", action="append", default=[], type=Path)
+    seal_parser.add_argument("--input", action="append", default=[], type=Path)
     seal_parser.add_argument("--output", type=Path)
     verify_parser = commands.add_parser("verify", help="verify every sealed file")
     verify_parser.add_argument("root", type=Path)
@@ -211,9 +331,20 @@ if __name__ == "__main__":
     try:
         if arguments.command == "seal":
             target = arguments.output or arguments.root / "manifest.json"
+            environment = {}
+            for entry in arguments.environment:
+                key, separator, value = entry.partition("=")
+                require(bool(separator and key), f"invalid environment entry: {entry}")
+                environment[key] = value
             manifest = write_seal(arguments.root, target, suite=arguments.suite,
                                   commit=arguments.commit, image=arguments.image,
-                                  console_logs=arguments.console)
+                                  console_logs=arguments.console, environment=environment,
+                                  commands=arguments.run_commands or [str(x) for x in sys.argv],
+                                  started_utc=arguments.started_utc,
+                                  finished_utc=arguments.finished_utc,
+                                  result=arguments.result, dtb=arguments.dtb,
+                                  loader=arguments.loader, model=arguments.model,
+                                  inputs=arguments.input)
             print(f"PASS sealed {len(manifest['artifacts'])} artifacts -> {target}")
         elif arguments.command == "verify":
             manifest = verify(arguments.root, arguments.manifest)
