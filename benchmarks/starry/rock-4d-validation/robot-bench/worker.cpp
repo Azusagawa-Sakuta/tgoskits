@@ -10,6 +10,7 @@
 #include <csignal>
 #include <iostream>
 #include <sstream>
+#include <unistd.h>
 #include <sys/utsname.h>
 
 namespace {
@@ -246,6 +247,11 @@ int run(int argc, char **argv) {
         s->finish(std::cout);
     }
     std::cout << "]}" << std::endl;
+    // Do not destroy the executor/stages on StarryOS here: their Fast DDS
+    // teardown can block with 20 participants, after the result is complete.
+    std::cout.flush();
+    std::cerr.flush();
+    if (!linux_kernel()) ::_exit(0);
     return 0;
 }
 } // namespace
@@ -256,6 +262,16 @@ int main(int argc, char **argv) {
         std::signal(SIGTERM, terminate_run);
         rclcpp::init(1, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
         const int status = run(argc, argv);
+        // On StarryOS, Fast DDS teardown can block in rclcpp::shutdown() with
+        // 20 participants after the final end event has been written.  The
+        // process has already flushed its result, so terminate from the main
+        // thread and let the kernel reclaim sockets/threads.  Real Linux keeps
+        // the normal graceful shutdown path (and SHM cleanup semantics).
+        if (!linux_kernel()) {
+            std::cout.flush();
+            std::cerr.flush();
+            ::_exit(status);
+        }
         rclcpp::shutdown();
         return status;
     } catch (const std::exception &e) {

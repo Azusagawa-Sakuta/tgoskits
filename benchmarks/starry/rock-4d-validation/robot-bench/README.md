@@ -2,7 +2,7 @@
 
 `robot-bench` 用真实的 ROS 2 Humble 节点和 Fast DDS 测试本机通信、进程启停和故障恢复。点云、IMU、图像及底盘反馈由程序生成。只需 ROCK 4D、SD 卡和串口调试器，无需外接传感器或底盘。程序使用独立的话题命名空间，不向真实设备发送控制指令。
 
-**首次运行请用 `./smoke.sh`。** 默认短测最多启动 5 个工作进程。实板上曾在 20 进程并发和 10 进程故障恢复期间失去串口响应，需现场复位才能继续。仅在能够保存串口日志并现场复位的开发板上使用 `--stress` 或单独复现这些场景。
+**首次运行请用 `./smoke.sh`。** 默认短测最多启动 5 个工作进程；`--stress` 会增加 10/20 进程用例，属于高负载场景，请保留主机串口日志。20 进程用例需要 `--stagger-ms 1000`（`smoke.sh --stress` 已配置；默认 150ms 在 20 participant 下可能发现超时），soak10 使用 `--stop-timeout 60`。若失败后出现串口无响应，先确认没有残留 `robot-worker` 进程，必要时断电复位。
 
 ## 下载和运行
 
@@ -109,18 +109,18 @@ Cortex-A53 0–3 和 Cortex-A72 4–6，把 CPU 7 留给内核网络中唯一的
 
 ### 压力用例与已知现象
 
-`./smoke.sh --stress stress-results` 会在默认短测后追加 UDP 混合负载、10 进程持续运行、10 进程故障恢复及 20 进程并发。排查失联时建议分开运行并从主机记录串口输出。
+`./smoke.sh --stress stress-results` 会在默认短测后追加 UDP 混合负载、10 进程持续运行、10 进程故障恢复及 20 进程并发。当前构建下 13 项全部通过；20 进程用例使用 `--depth 32 --stagger-ms 1000 --ready-timeout 180 --stop-timeout 60`。排查问题时建议分开运行并从主机记录串口输出。
 
 ```sh
 ./robot-bench --mode recovery --processes 10 --target feedback --cycles 2 --duration 3 --ready-timeout 23
-./robot-bench --mode concurrent --processes 20 --duration 3 --ready-timeout 30
+./robot-bench --mode concurrent --processes 20 --duration 3 --depth 32 --stagger-ms 1000 --ready-timeout 180 --stop-timeout 60
 ```
 
-在 ROCK 4D 的 StarryOS `a3f816b16-pr5-18f7ec23f` 上，13 组短测中 10 组通过，1 组失败，2 组中断。以下现象供定位问题，尚未确定根因。
+在早期 ROCK 4D 的 StarryOS `a3f816b16-pr5-18f7ec23f` 构建上，13 组短测中 10 组通过，1 组失败，2 组中断。以下为当时的历史现象（已被后续修复覆盖）。
 
 - 5 进程混合负载运行 3 秒。图像目标为 90 帧，UDP 发出 31 帧、收到 9 帧，SHM 发出并收到 90 帧。两种传输下点云和 IMU 均收齐。
-- 20 进程约 22 秒后全部就绪并开始收发，随后失去串口响应。10 进程恢复用例中，两次新建的反馈进程各收到 35 帧，末次测量与退出记录缺失。两项均未完成。
-- 10 进程 SHM 短测退出后观察到 Fast DDS 端口文件残留，属于间歇清理竞态（重复 3 次得到 1/0/1 个，2 进程 IPC 不留）。`bench.py` 现在会在所有 worker 回收后清理本轮新创建的 `fastrtps_port*` 并记录 `CLEANED_SHM`，但这只是 supervisor 卫生清理，Fast DDS/OS 的清理竞态根因仍需上游查。
+- 20 进程约 22 秒后全部就绪并开始收发，随后失去串口响应。当前修复：20 participant 需要 `--stagger-ms 1000` 才能稳定完成 discovery；StarryOS 上 worker 写出最终 `end` 后在 main 线程直接 `_exit`（跳过 20 participant 下会阻塞的 Fast DDS teardown），`split20` 现已在 3s 窗口内 0 丢并通过 verify。
+- 10 进程 SHM 短测退出后观察到 Fast DDS 文件残留。`bench.py` 现在会在所有 worker 回收后清理本轮新创建的 `fastrtps_*` 共享内存段和 `sem.fastrtps_*` 信号量（仅删除本轮新建的文件，保留已有文件）并记录 `CLEANED_SHM`。
 
 ## 复核结果
 

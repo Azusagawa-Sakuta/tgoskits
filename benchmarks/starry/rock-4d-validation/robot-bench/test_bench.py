@@ -124,6 +124,22 @@ class ShmCleanupTests(unittest.TestCase):
             self.assertTrue((directory / 'fastrtps_port99999').exists())
             self.assertTrue((directory / 'unrelated').exists())
 
+    def test_new_fastrtps_segments_and_semaphores_are_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for name in ('fastrtps_abc123', 'fastrtps_abc123_el',
+                         'sem.fastrtps_port27900_mutex', 'fastrtps_old'):
+                (directory / name).write_bytes(b'x')
+            before = {'fastrtps_old'}
+            self.assertEqual(shm_port_names(directory), {
+                'fastrtps_abc123', 'fastrtps_abc123_el',
+                'sem.fastrtps_port27900_mutex', 'fastrtps_old'})
+            self.assertEqual(cleanup_fastrtps_ports(before, directory), [
+                'fastrtps_abc123', 'fastrtps_abc123_el',
+                'sem.fastrtps_port27900_mutex'])
+            self.assertTrue((directory / 'fastrtps_old').exists())
+            self.assertFalse((directory / 'fastrtps_abc123').exists())
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -21,25 +21,25 @@ HERE = Path(__file__).resolve().parent
 NS = 1_000_000_000
 now = time.monotonic_ns
 SHM_DIR = Path('/dev/shm')
-SHM_PORT_PREFIX = 'fastrtps_port'
+SHM_FILE_PREFIX = 'fastrtps_'
 
 
 def shm_port_names(directory=SHM_DIR):
-    """Names of Fast DDS shared-memory port files in `directory`."""
+    """Names of Fast DDS shared-memory files in `directory`."""
     try:
         names = os.listdir(directory)
     except OSError:
         return set()
     return {name for name in names
-            if name.startswith(SHM_PORT_PREFIX) and name[len(SHM_PORT_PREFIX):].isdigit()}
+            if name.startswith(SHM_FILE_PREFIX) or name.startswith('sem.' + SHM_FILE_PREFIX)}
 
 
 def cleanup_fastrtps_ports(before, directory=SHM_DIR):
-    """Remove Fast DDS port files created during this round.
+    """Remove Fast DDS shared-memory files created during this round.
 
-    Fast DDS can leave one or two `fastrtps_port<N>` files behind after many
-    SHM participants shut down together (intermittent on StarryOS). Only files
-    that were absent from `before` are removed; pre-existing files are kept.
+    Fast DDS can leave `fastrtps_port<N>` and `fastrtps_<guid>` segments behind
+    when StarryOS skips participant teardown (20-participant fast exit). Only
+    files that were absent from `before` are removed; pre-existing files are kept.
     """
     removed = []
     for name in sorted(shm_port_names(directory) - set(before)):
