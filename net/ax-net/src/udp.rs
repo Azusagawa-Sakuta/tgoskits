@@ -61,7 +61,7 @@ use crate::{
         SetSocketOption,
     },
     request_poll,
-    rx_meta::{ReceivedTrafficClass, received_traffic_class},
+    rx_meta::{ReceivedTrafficClass, packet_meta_for_traffic_class, received_traffic_class},
 };
 
 const RCV_SHUTDOWN: u8 = 1;
@@ -633,6 +633,13 @@ impl SocketOps for UdpSocket {
             && src.remaining() == payload_len
             && let Some(handle) = SOCKET_SET.udp_loopback_target(endpoint.addr, endpoint.port)
         {
+            self.track_egress_ip_tos(local_addr, endpoint);
+            let tos = self.general.ip_tos();
+            let meta = if tos == 0 {
+                PacketMeta::default()
+            } else {
+                packet_meta_for_traffic_class(ReceivedTrafficClass::Ipv4(tos))
+            };
             let local_port = self.local_addr.lock().map_or(0, |entry| entry.port);
             let metadata = UdpMetadata {
                 endpoint: IpEndpoint {
@@ -640,7 +647,7 @@ impl SocketOps for UdpSocket {
                     port: local_port,
                 },
                 local_address: Some(IpAddress::Ipv4(dst4)),
-                meta: PacketMeta::default(),
+                meta,
             };
             let mut read = 0usize;
             let mut read_ok = true;
