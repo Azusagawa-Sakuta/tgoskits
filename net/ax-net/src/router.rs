@@ -975,11 +975,13 @@ impl Router {
                             rx_buffer,
                             devices,
                             table,
-                            src_addr,
-                            dst_addr,
-                            packet.into_inner(),
                             sockets,
                             pending_fragments,
+                            UnicastDispatchPacket {
+                                src_addr,
+                                dst_addr,
+                                packet: packet.into_inner(),
+                            },
                         )
                     }
                 }
@@ -1001,11 +1003,13 @@ impl Router {
                             rx_buffer,
                             devices,
                             table,
-                            src_addr,
-                            dst_addr,
-                            packet.into_inner(),
                             sockets,
                             pending_fragments,
+                            UnicastDispatchPacket {
+                                src_addr,
+                                dst_addr,
+                                packet: packet.into_inner(),
+                            },
                         )
                     }
                 }
@@ -1207,17 +1211,25 @@ enum DispatchOutcome {
     Retry(bool),
 }
 
-#[allow(clippy::too_many_arguments)]
+struct UnicastDispatchPacket<'a> {
+    src_addr: IpAddress,
+    dst_addr: IpAddress,
+    packet: &'a [u8],
+}
+
 fn dispatch_unicast_packet(
     rx_buffer: &mut RouterPacketBuffer,
     devices: &mut [Option<DeviceHandle>],
     table: &SharedRouteTable,
-    src_addr: IpAddress,
-    dst_addr: IpAddress,
-    packet: &[u8],
     sockets: &mut SocketSet<'_>,
     pending_fragments: &mut VecDeque<PendingFragment>,
+    unicast: UnicastDispatchPacket<'_>,
 ) -> DispatchOutcome {
+    let UnicastDispatchPacket {
+        src_addr,
+        dst_addr,
+        packet,
+    } = unicast;
     let route = {
         let routes = table.read();
         let Some(route) = routes.select_route_for_source(&dst_addr, &src_addr) else {
@@ -2388,11 +2400,13 @@ mod tests {
             &mut rx_buffer,
             &mut devices,
             &shared_table,
-            src_addr,
-            dst_addr,
-            &packet,
             &mut sockets,
             &mut pending_fragments,
+            UnicastDispatchPacket {
+                src_addr,
+                dst_addr,
+                packet: &packet,
+            },
         );
 
         assert_eq!(
