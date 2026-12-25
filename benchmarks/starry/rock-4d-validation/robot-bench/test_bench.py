@@ -55,7 +55,7 @@ class WorkloadTests(unittest.TestCase):
             self.assertEqual(sorted(sum(groups, [])), sorted(nodes))
             self.assertEqual(len(nodes), max(n, 10))
             self.assertEqual([(x['size'], x['rate']) for x in nodes.values() if x['rate']],
-                             [(921600, 10), (512, 200), (2764800, 30)])
+                             [(921600, 10), (512, 200), (2764800, 30.05)])
             self.assertEqual(nodes['feedback']['inputs'], ['chassis'])
 
     def test_forced_transports(self):

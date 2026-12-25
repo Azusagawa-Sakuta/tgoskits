@@ -586,7 +586,6 @@ impl SocketOps for UdpSocket {
             None => self.remote_endpoint().ok(),
         };
 
-        request_poll();
         let mut cork_guard = self.cork.lock();
         // When flushing corked data, always use the endpoint captured
         // at the first MSG_MORE call (matching Linux semantics).
@@ -617,6 +616,64 @@ impl SocketOps for UdpSocket {
         if self.shutdown_state.load(Ordering::Acquire) & SEND_SHUTDOWN != 0 {
             return Err(NetError::BrokenPipe);
         }
+        // Fast path for local IPv4 UDP: deliver directly into the uniquely
+        // bound receiver's smoltcp receive buffer. Non-loopback, ambiguous
+        // reuse-port groups, connected-peer policy and corked datagrams keep
+        // the normal route/interface path.
+        let loopback4 = match (endpoint.addr, local_addr) {
+            (IpAddress::Ipv4(dst4), Some(IpAddress::Ipv4(src4)))
+                if dst4.octets()[0] == 127 && src4.octets()[0] == 127 =>
+            {
+                Some((dst4, src4))
+            }
+            _ => None,
+        };
+        if cork_guard.is_none()
+            && let Some((dst4, src4)) = loopback4
+            && src.remaining() == payload_len
+            && let Some(handle) =
+                SOCKET_SET.udp_loopback_target(endpoint.addr, endpoint.port)
+        {
+            let local_port = self.local_addr.lock().map_or(0, |entry| entry.port);
+            let metadata = UdpMetadata {
+                endpoint: IpEndpoint {
+                    addr: IpAddress::Ipv4(src4),
+                    port: local_port,
+                },
+                local_address: Some(IpAddress::Ipv4(dst4)),
+                meta: PacketMeta::default(),
+            };
+            let mut read = 0usize;
+            let mut read_ok = true;
+            let delivered = SOCKET_SET.try_with_socket_mut::<smol::Socket, _, _>(
+                handle,
+                |socket| {
+                    socket.loopback_enqueue_with(payload_len, metadata, |buf| {
+                        while read < buf.len() {
+                            match src.read(&mut buf[read..]) {
+                                Ok(0) => {
+                                    read_ok = false;
+                                    break;
+                                }
+                                Ok(n) => read += n,
+                                Err(_) => {
+                                    read_ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                    })
+                },
+            );
+            if delivered == Some(true) {
+                assert!(read_ok, "loopback UDP source read failed");
+                assert_eq!(read, payload_len, "loopback UDP source read was short");
+                crate::router::account_loopback_fastpath(payload_len);
+                *cork_guard = None;
+                return Ok(payload_len);
+            }
+        }
+        request_poll();
         let result = self.with_smol_socket(|socket| {
             if !socket.is_open() {
                 // not connected

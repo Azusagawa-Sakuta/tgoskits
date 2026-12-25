@@ -494,6 +494,16 @@ impl RouteTable {
 
 pub(crate) type SharedRouteTable = Arc<RawSpinRwLock<RouteTable>>;
 
+/// IPv4 loopback UDP datagrams delivered by the socket fast path. `/proc/net/dev`
+/// adds these to the loopback device so byte accounting includes direct delivery.
+static LOOPBACK_FAST_BYTES: AtomicU64 = AtomicU64::new(0);
+static LOOPBACK_FAST_PACKETS: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn account_loopback_fastpath(payload_len: usize) {
+    LOOPBACK_FAST_BYTES.fetch_add((payload_len + 28) as u64, Ordering::Relaxed);
+    LOOPBACK_FAST_PACKETS.fetch_add(1, Ordering::Relaxed);
+}
+
 /// Virtual smoltcp device that multiplexes all concrete devices.
 pub struct Router {
     rx_buffer: RouterPacketBuffer,
@@ -868,10 +878,21 @@ impl Router {
 
     /// Returns a per-interface snapshot of RX/TX byte and packet counters.
     pub fn net_dev_stats(&self) -> Vec<NetDevStats> {
+        let fast_bytes = LOOPBACK_FAST_BYTES.load(Ordering::Relaxed);
+        let fast_packets = LOOPBACK_FAST_PACKETS.load(Ordering::Relaxed);
         self.devices
             .iter()
             .flatten()
-            .map(DeviceHandle::stats)
+            .map(|device| {
+                let mut stats = device.stats();
+                if device.interface_id == InterfaceId::LOOPBACK {
+                    stats.rx_bytes += fast_bytes;
+                    stats.rx_packets += fast_packets;
+                    stats.tx_bytes += fast_bytes;
+                    stats.tx_packets += fast_packets;
+                }
+                stats
+            })
             .collect()
     }
 

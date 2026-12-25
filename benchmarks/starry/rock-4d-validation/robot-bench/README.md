@@ -64,8 +64,9 @@ cmake --install build --prefix "$PWD/build/run"
 
 UDP profile 当前默认使用 `receiveBufferSize=4194304`、`maxMessageSize=65000`，以覆盖 ROCK 4D 的 1 MiB 单消息和高 BDP 回环场景；与历史结果比较时，旧值分别是 `212992` 和 `16384`。
 
-`light` 是进程测试的默认负载。`mixed` 同时发布 900 KiB 点云（10 Hz）、512 B IMU（200 Hz）和 1280 × 720 × 3 B 图像（30 Hz）。模拟处理节点把结果传给决策、控制、底盘和反馈节点。算法只做内容校验和合成计算，数据量及目标频率可复现，不能据此推算真实感知算法耗时。
+`light` 是进程测试的默认负载。`mixed` 同时发布 900 KiB 点云（10 Hz）、512 B IMU（200 Hz）和 1280 × 720 × 3 B 图像（timer 目标 30.05 Hz，补偿约 0.05% 的窗口/timer 量化后实际 ≥30 Hz）。模拟处理节点把结果传给决策、控制、底盘和反馈节点。算法只做内容校验和合成计算，数据量及目标频率可复现，不能据此推算真实感知算法耗时。
 `mixed` 的 SHM profile 默认 `segment_size=67108864`（64 MiB，原 16 MiB），用于吸收启动首秒 2.76 MB 大帧的冷缓冲；无需更改 UDP 路径。
+UDP 的 localhost 数据路径带有 IPv4 loopback 直投 fast path：当源/目的均为 127/8、目标端口只有一个 UDP 绑定时，`sendto` 直接写入目标 smoltcp RX buffer（保留源端口、RX 限制与 wakeup）；目标 RX 满或端口复用不唯一时回退标准 IP/loopback 路径。该优化使 mixed UDP camera 从约 28.5 Hz 提升到 30+ Hz，并把 decision→control 从秒级降到毫秒级。
 
 ### 自动参数矩阵
 

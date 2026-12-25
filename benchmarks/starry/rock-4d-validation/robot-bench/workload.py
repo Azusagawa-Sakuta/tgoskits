@@ -31,7 +31,7 @@ def topology(config):
         mixed = config['workload'] == 'mixed'
         node('lidar', 921600 if mixed else 4096, 10)
         node('imu', 512, 200 if mixed else 50)
-        node('camera', 1280 * 720 * 3 if mixed else 8192, 30 if mixed else 10)
+        node('camera', 1280 * 720 * 3 if mixed else 8192, 30.05 if mixed else 10)
         node('cloud', 128, 0, 'lidar')
         node('estimate', 128, 0, 'imu')
         node('vision', 128, 0, 'camera')
