@@ -135,7 +135,7 @@ members = [
 ]
 exclude = [
     "os/StarryOS/lkm/linux-hello",
-    "third_party/smoltcp",
+    "net/ax-net/vendor/smoltcp",
     "virtualization/test_crates",
 ]
 
@@ -369,4 +369,4 @@ kmod-tools = "0.3"
 kprobe = "0.6"
 
 [patch.crates-io]
-smoltcp = { path = "third_party/smoltcp" }
+smoltcp = { path = "net/ax-net/vendor/smoltcp" }
