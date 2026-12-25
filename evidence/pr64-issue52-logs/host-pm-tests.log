@@ -1,0 +1,15 @@
+﻿wsl.exe :    Compiling rockchip-pm v0.4.10 (/root/tgoskits/drivers/soc/rockchip/rockchip-pm)
+所在位置 行:1 字符: 396
++ ... log -Force; wsl.exe -d UbuntuTask8 -- bash -lc 'cd /root/tgoskits; ex ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling ro...ip/rockchip-pm):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
+
+running 2 tests
+test review_probe::review_npu0_ack_timeout_requires_idle_release_on_rollback ... ok
+test review_probe::review_nputop_requires_the_full_idle_mask ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

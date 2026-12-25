@@ -1,0 +1,551 @@
+DDR 9071d8ccd4 wesley.yao 25/11/13-19:06.13,fwver: v1.10
+In
+ch0 ttot6
+ch1 ttot6
+ch0 ttot7
+LPDDR5, 2736MHz
+channel[0] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+ch1 ttot7
+channel[1] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+Manufacturer ID:0x13
+CH0 RX Vref:29.5%, RX DQS Vref:32.5%, TX Vref:22.0%,18.0%
+DQ roc:
+p1 n0, p7 n0, p4 n0, p6 n0, p7 n0, p2 n0, p7 n0, p0 n1, p0 n7, 
+p4 n0, p5 n0, p1 n0, p1 n0, p3 n0, p4 n0, p0 n0, p4 n0, p2 n0, 
+
+DQ rds:l0 l0 h1 l0 h1 l0 l0 l0 , l1 l0 h1 l0 l0 l0 h1 l0 
+DQS roc: p2, n2, p2, n0
+
+CH1 RX Vref:27.0%, RX DQS Vref:31.2%, TX Vref:20.0%,19.0%
+DQ roc:
+p0 n0, p2 n0, p4 n0, p0 n0, p1 n0, p4 n2, p0 n0, p0 n0, p0 n2, 
+p4 n5, p2 n0, p2 n0, p6 n0, p0 n0, p5 n0, p4 n0, p4 n3, p7 n0, 
+
+DQ rds:l0 l0 h1 l0 l0 l0 l0 l0 , l0 l0 h1 h1 l0 l0 l0 l0 
+DQS roc: p1, n0, p1, n0
+
+stride=0x3, ddr_config=0x6
+hash bank_mask0-3 0x0 0x2100 0x44200 0x88400, rank_mask0 0x800
+change to F1: 534MHz
+ch0 ttot6
+ch1 ttot6
+change to F2: 1320MHz
+ch0 ttot8
+ch1 ttot8
+change to F3: 1968MHz
+ch0 ttot6
+ch1 ttot6
+change to F0: 2736MHz
+ch0 ttot7
+ch1 ttot7
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-1-g903b936 #runner (Apr 08 2026 - 06:17:47)
+sfc cmd=03H(6BH-x4)
+0 70 dll training failed in 80000000MHz, reduce the speed
+unknown raw ID 41 18 20
+Trying to boot from MMC2
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+No misc partition
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x40040000 ... sha256(58b7d15cb4...) + OK
+## Checking uboot 0x40200000 ... sha256(48050e0c72...) + OK
+## Checking fdt 0x40352af0 ... sha256(f918fbdfbc...) + OK
+## Checking atf-2 0x400f0000 ... sha256(8afb712810...) + OK
+## Checking atf-3 0x3fe70000 ... sha256(ed75c7ce68...) + OK
+Jumping to U-Boot(0x40200000) via ARM Trusted Firmware(0x40040000)
+Total: 233.924/535.856 ms
+
+INFO:    Preloader serial: 0
+NOTICE:  BL31: v2.3():v2.3-909-gf3570ca5d:derrick.huang, fwver: v1.19
+NOTICE:  BL31: Built : 17:10:15, Mar 21 2025
+INFO:    SOC (0x35760101)
+INFO:    spec: 0x1
+INFO:    soc cold boot
+INFO:    ARM GICv2 driver initialized
+INFO:    bypass memory repair
+INFO:    dfs DDR fsp_params[0].freq_mhz= 2736MHz
+INFO:    dfs DDR fsp_params[1].freq_mhz= 534MHz
+INFO:    dfs DDR fsp_params[2].freq_mhz= 1320MHz
+INFO:    dfs DDR fsp_params[3].freq_mhz= 1968MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 1
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0x40200000
+INFO:    SPSR = 0x3c9
+
+
+U-Boot rk2410-2017.09-62-6c807ac-gcf9fd2a #runner (Jan 13 2026 - 06:02:51 +0000)
+
+Model: ROCK 4D
+MPIDR: 0x0
+PreSerial: 0, raw, 0x2ad40000
+DRAM:  6 GiB
+Sysmem: init
+Relocation Offset: bda0c000
+Relocation fdt: fb9f97c0 - fb9fecd0
+CR: M/C/I
+Using default environment
+
+DM: v2
+RESC: No bootdev
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+Checking variant: radxa,cm4-io, hw_id 0x19c not in range [0x0, 0x28], bom_id 0x7f7 not in range [0x7d0, 0x820]
+Checking variant: radxa,cm4-rpi-cm4-io, hw_id 0x19c not in range [0x0, 0x28], bom_id 0x7f7 not in range [0xfcd, 0xfff]
+Checking variant: radxa,rock-4d, hw_id 0x19c not in range [0x17c, 0x1cc], bom_id 0x7f7 not in range [0x0, 0x28]
+Found matching variant radxa,rock-4d-spi for hw_id 0x19c and bom_id 0x7f7 setting fdtfile to rockchip/rk3576-rock-4d-spi.dtb
+Model: ROCK 4D
+[Vendor ERROR]:Invalid boot device type(0)
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+[Vendor ERROR]:Invalid boot device type(0)
+rockchip_set_ethaddr: vendor_storage_write failed -19
+[Vendor ERROR]:Invalid boot device type(0)
+mmc@2a310000: 1, mmc@2a330000: 0
+GPT: last_usable_lba incorrect: F21D10 > 780000
+GUID Partition Table Header signature is wrong: 0xB074BC60B074BC5F != 0x5452415020494645
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+No bootdev
+dev_desc is NULL!
+boot mode: None
+No bootdev
+CLK: (sync kernel. arm: enter 1008000 KHz, init 1008000 KHz, kernel 0N/A)
+  bpll 816000 KHz
+  lpll 816000 KHz
+  vpll 594000 KHz
+  aupll 786432 KHz
+  cpll 1000000 KHz
+  gpll 1188000 KHz
+  ppll 1300000 KHz
+  aclk_bus_root 396000 KHz
+  pclk_bus_root 100000 KHz
+  hclk_bus_root 198000 KHz
+  aclk_top 786432 KHz
+  aclk_top_mid 396000 KHz
+  pclk_top 100000 KHz
+  hclk_top 200000 KHz
+MMC1: Legacy, 52Mhz
+PartType: DOS
+No bootdev
+dev_desc is NULL!
+No bootdev
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+starting USB...
+No working controllers found
+USB is stopped. Please issue 'usb start' first.
+switch to partitions #0, OK
+mmc1 is current device
+Could not find misc partition
+ANDROID: reboot reason: "(none)"
+Not AVB images, AVB skip
+android_image_load_by_partname: Can't find part: boot
+Android image load failed
+Android boot failed, error -1.
+Scanning mmc 1:1...
+Found U-Boot script /boot.scr
+reading /boot.scr
+628 bytes read in 2 ms (306.6 KiB/s)
+## Executing script at 40500000
+ChenlongOS ROCK 4D rk3576/npu-fixed (62ecd85168)
+switch to partitions #0, OK
+mmc1 is current device
+reading starryos.bin
+11055104 bytes read in 898 ms (11.7 MiB/s)
+reading rock-4d.dtb
+267073 bytes read in 24 ms (10.6 MiB/s)
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x61000000
+   Booting using the fdt blob at 0x61000000
+   reserving fdt memory region: addr=61000000 size=46000
+   Using Device Tree in place at 0000000061000000, end 0000000061048fff
+scanning bus for devices...
+ufshcd_link_startup: Device not present
+link startup failed -6
+ufshcd_pltfrm_init() failed -6
+FDT: UFS was not detected, disabling UFS.
+## reserved-memory:
+  ramoops@40110000: addr=40110000 size=e0000
+Adding bank: 0x40200000 - 0x100000000 (size: 0xbfe00000)
+Adding bank: 0x100000000 - 0x1c0000000 (size: 0xc0000000)
+Total: 1324.157/1873.489 ms
+
+Starting kernel ...
+
+Boot entropy source: FDT /chosen/rng-seed
+console=ttyS0,1500000n8 earlycon=uart8250,mmio32,0x2ad40000 root=PARTUUID=efcbf9e7-03 rootfstype=ext4 rootwait rw init=/bin/sh chenlong.kernel=rk3576-npu-fixed-62ecd85168 androidboot.fwver=ddr-v1.10-9071d8ccd4,bl31-v1.19,uboot-17.09-62-6-01/13/2026
+VM Load @PA:0x60200000
+VM Load Offset: 0xe0200000
+Memory Map:
+  Rsv    0x00000040110000 - 0x000000401f0000 (896 KiB)
+  Free   0x00000040200000 - 0x00000060200000 (512 MiB)
+  KImg   0x00000060200000 - 0x00000060cd9000 (10.85 MiB)
+  Free   0x00000060cd9000 - 0x00000061000000 (3.15 MiB)
+  Rsv    0x00000061000000 - 0x00000061042000 (264 KiB)
+  Free   0x00000061042000 - 0x000001c0000000 (5.48 GiB)
+Initialize RAM allocator: 0x40200000..0x60200000
+Reserving CPU-local areas
+CPU-local area stride: 0x4c000 bytes
+Total CPU-local allocation: 0x260000 bytes (8 CPUs)
+Flushed RAM used range to memory map: 0x40200000..0x40242000, current: 0x40242000
+Flushed RAM used range to memory map: 0x40242000..0x404a2000, current: 0x404a2000
+CPU-local areas allocated at 0x40242000 - 0x404a2000
+EL: 1
+Mapping early memory regions...
+Ram                 : [0xffff000040200000, 0xffff000100000000) -> [0x0000000040200000, 0x0000000100000000) (3 GiB)
+Ram                 : [0xffff000100000000, 0xffff0001c0000000) -> [0x0000000100000000, 0x00000001c0000000) (3 GiB)
+KImage              : [0xffffffff80000000, 0xffffffff80c00000) -> [0x0000000060200000, 0x0000000060e00000) (12 MiB)
+PerCpu              : [0xffffff0040242000, 0xffffff00404a2000) -> [0x0000000040242000, 0x00000000404a2000) (2.38 MiB)
+Debug serial        : [0xffff00002ad40000, 0xffff00002ad41000) -> [0x000000002ad40000, 0x000000002ad41000) (4 KiB)
+Boot page table at physical address: PA:0x404a2000
+Setting up table registers...
+MMU Entry point at physical address: 0x60738600
+Trap vector at 0xffffffff80005000
+Memory Map:
+  MMIO   0x0000002ad40000 - 0x0000002ad41000 (4 KiB)
+  Rsv    0x00000040110000 - 0x000000401f0000 (896 KiB)
+  Rsv    0x00000040200000 - 0x00000040242000 (264 KiB)
+  PerCPU 0x00000040242000 - 0x000000404a2000 (2.38 MiB)
+  Boot   0x000000404a2000 - 0x000000404ad000 (44 KiB)
+  Free   0x000000404ad000 - 0x00000060200000 (509.32 MiB)
+  KImg   0x00000060200000 - 0x00000060cd9000 (10.85 MiB)
+  Free   0x00000060cd9000 - 0x00000061000000 (3.15 MiB)
+  Rsv    0x00000061000000 - 0x00000061042000 (264 KiB)
+  Free   0x00000061042000 - 0x000001c0000000 (5.48 GiB)
+Jumping to main entry point at 0xffffffff8037c180 with SP 0xffffff004028e000
+
+       d8888                            .d88888b.   .d8888b.
+      d88888                           d88P" "Y88b d88P  Y88b
+     d88P888                           888     888 Y88b.
+    d88P 888 888d888  .d8888b  .d88b.  888     888  "Y888b.
+   d88P  888 888P"   d88P"    d8P  Y8b 888     888     "Y88b.
+  d88P   888 888     888      88888888 888     888       "888
+ d8888888888 888     Y88b.    Y8b.     Y88b. .d88P Y88b  d88P
+d88P     888 888      "Y8888P  "Y8888   "Y88888P"   "Y8888P"
+
+arch = aarch64
+platform = ROCK 4D
+target = aarch64-unknown-none-softfloat
+build_mode = 
+log_level = info
+backtrace = true
+smp = 8
+
+[37m[  2.763596 0 [37max_runtime::bootstrap:97] [32mLogging is enabled.[m[m
+[37m[  2.764210 0 [37max_runtime::bootstrap:98] [32mPrimary CPU 0 started, arg = 0x40200000.[m[m
+[37m[  2.764982 0 [37max_runtime::bootstrap:100] [32mFound physcial memory regions:[m[m
+[37m[  2.765705 0 [37max_runtime::bootstrap:102] [32m  [PA:0x2ad40000, PA:0x2ad41000) mmio (READ | WRITE | DEVICE | RESERVED)[m[m
+[37m[  2.766713 0 [37max_runtime::bootstrap:102] [32m  [PA:0x40110000, PA:0x401f0000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.767770 0 [37max_runtime::bootstrap:102] [32m  [PA:0x40200000, PA:0x40242000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.768828 0 [37max_runtime::bootstrap:102] [32m  [PA:0x40242000, PA:0x404a2000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.769885 0 [37max_runtime::bootstrap:102] [32m  [PA:0x404a2000, PA:0x404ad000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.770943 0 [37max_runtime::bootstrap:102] [32m  [PA:0x404ad000, PA:0x60200000) free memory (READ | WRITE | FREE)[m[m
+[37m[  2.771918 0 [37max_runtime::bootstrap:102] [32m  [PA:0x60200000, PA:0x60cd9000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.772975 0 [37max_runtime::bootstrap:102] [32m  [PA:0x60cd9000, PA:0x61000000) free memory (READ | WRITE | FREE)[m[m
+[37m[  2.773950 0 [37max_runtime::bootstrap:102] [32m  [PA:0x61000000, PA:0x61042000) reserved (READ | WRITE | EXECUTE | RESERVED)[m[m
+[37m[  2.775008 0 [37max_runtime::bootstrap:102] [32m  [PA:0x61042000, PA:0x1c0000000) free memory (READ | WRITE | FREE)[m[m
+[37m[  2.775990 0 [37max_runtime::boot_memory:6] [32mInitialize global memory allocator...[m[m
+[37m[  2.776748 0 [37max_runtime::boot_memory:7] [32m  use buddy-slab-allocator allocator.[m[m
+[37m[  2.777507 0 [37max_alloc::buddy_slab:177] [32mInitialize global memory allocator, start_vaddr: 0xffff000061042000, size: 0x15efbe000[m[m
+[37m[  2.781994 0 [37max_alloc::buddy_slab:433] [32mglobal allocator initialized[m[m
+[37m[  2.782993 0 [37max_runtime::bootstrap:165] [32mkernel aspace: [VA:0xffff000000000000, VA:0xffffffffffffffff)[m[m
+[37m[  2.783918 0 [37max_mm:136] [32mInitialize virtual memory management...[m[m
+[37m[  2.789926 0:4294967296 [37max_runtime::bootstrap:44] [32mInitialize platform devices...[m[m
+[37m[  2.829356 0:4294967296 [37msomeboot::arch::power:23] [32mPower management method : SMC[m[m
+[37m[  2.830125 0:4294967296 [37msomehal::driver:5] [32mInitializing rdrive with FDT at 0xffff000040200000[m[m
+[37m[  2.935964 0:4294967296 [37max_driver::soc::rockchip::pinctrl:302] [32mRockchip RK3576 pinctrl registered successfully[m[m
+[37m[  2.998248 0:4294967296 [37max_runtime::bootstrap:189] [32mInitialize interrupt handlers...[m[m
+[37m[  2.999994 0:4294967296 [37max_runtime::devices:2] [32mProbe platform devices...[m[m
+[37m[  3.062932 0:4294967296 [37max_driver::serial::rockchip_fiq:35] [32mRockchip FIQ debugger takes disabled UART alias serial0 at /serial@2ad40000[m[m?[37m[  3.064132 0:4294967296 [37max_driver::serial::rockchip_fiq:44] [32mRockchip FIQ debugger UART@0xffff00002ad40000 registered successfully, serial-id=0, baudrate=1500000, irq-mode=true[m[m
+[37m[  3.089215 0:4294967296 [37max_driver::soc::scmi:84] [32mSCMI clock protocol registered: path=/firmware/scmi/protocol@14, phandle=Some(Phandle(12)), protocol=0x14[m[m
+[37m[  3.090540 0:4294967296 [37max_driver::soc::scmi:93] [32mSCMI SMC registered: smc_id=0x82000010, shmem_phandle=50, shmem=0x4010f000+0x100[m[m
+[37m[  3.092186 0:4294967296 [37max_driver::soc::rockchip::cru::rk3576:45] [32mRK3576 CRU reg: addr=0x27200000, size=0x50000[m[m
+[37m[  3.093245 0:4294967296 [37max_driver::soc::rockchip::cru::rk3576:67] [32mRK3576 CRU clock/reset registered successfully[m[m
+[37m[  3.095090 0:4294967296 [37max_driver::soc::rockchip::pm:78] [32mRockchip power-domain provider registered successfully[m[m
+[37m[  3.308302 0:4294967296 [37max_driver::soc::fixed_regulator:70] [32mFixed regulator vcc5v0_host enabled via pinctrl[m[m
+[37m[  3.352460 0:4294967296 [37max_driver::soc::fixed_regulator:70] [32mFixed regulator vcc3v3_wifi enabled via pinctrl[m[m
+[37m[  3.395576 0:4294967296 [37max_driver::soc::fixed_regulator:70] [32mFixed regulator wifi_chip_en enabled via pinctrl[m[m
+[37m[  3.422033 0:4294967296 [37mcrab_usb::backend::kmod::xhci::host:107] [32mxHCI: Addressing Capability (AC64) = false (32-bit addressing)[m[m
+[37m[  3.423632 0:4294967296 [37mcrab_usb::backend::kmod::dwc::udphy:117] [32mUdphy: Configured for USB+DP mode with 2 DP lanes[m[m
+[37m[  3.424805 0:4294967296 [37max_driver::usb::dwc:170] [32mDWC xHCI driver initialized successfully for usb@23000000 with irq None[m[m
+[37m[  3.427334 0:4294967296 [37max_driver::rknpu:1073] [32mRK3576 NPU startup clock: 198000000 Hz (clk_npu)[m[m
+[37m[  3.428984 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.430085 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.431187 0:4294967296 [37max_driver::soc::rockchip::polled_i2c:113] [32mrk3588-i2c: input=198000000 Hz bus=100000 Hz CLKDIV=0x7b007b tuning=0x1200[m[m
+[37m[  3.436966 0:4294967296 [37max_driver::rknpu::rock4d:309] [32mROCK 4D NPU RK806 selector: 750000 uV -> 800000 uV[m[m
+[37m[  3.437925 0:4294967296 [37max_driver::rknpu::rock4d:163] [32mROCK 4D NPU OTP specification 0x01, bin 0, SRAM read margin 2[m[m
+[37m[  3.439168 0:4294967296 [37max_driver::rknpu::rock4d:174] [32mrknpu qualified OPPs 700 MHz/775 mV and 800 MHz/800 mV[m[m
+[37m[  3.440179 0:4294967296 [37max_driver::rknpu::rock4d:56] [32mROCK 4D NPU fixed clock: 800000000 Hz, RK806 rail: 800000 uV[m[m
+[37m[  3.441253 0:4294967296 [37max_driver::rknpu:1017] [32mRK3576 NPU hardware version 0x46495247[m[m
+[37m[  3.442072 0:4294967296 [37max_driver::rknpu:1036] [32mNPU (Rk3576, 2 cores) registered successfully[m[m
+[37m[  3.444346 0:4294967296 [37max_driver::vdpu383:155] [32mVDPU383 probed: regs=0x27b00100 link=0x27b00000 id=0x38321746 irq=Some(Source(FdtInterrupt(FdtIrqSpec { controller: 577, cells: [0, 308, 4] })))[m[m
+[37m[  3.615870 0:4294967296 [37mdwmac4:211] [32mdwmac4: version=0x3051, addr_bits=40, tx_fifo=16384, rx_fifo=32768, mac=96:75:1d:a8:a4:96[m[m
+[37m[  3.617146 0:4294967296 [37mdwmac4::phy:74] [32mdwmac4: PHY@1 id=0x001cc916 (realtek=true, mode=RgmiiRxId)[m[m
+[37m[  3.618619 0:4294967296 [37mdwmac4:233] [32mdwmac4: initial link=down speed=1000Mbps duplex=full[m[m
+[37m[  3.619572 0:4294967296 [37max_driver::net::rk_gmac:235] [32mrk3576-gmac0: registered at 0x2a220000 MAC=96:75:1d:a8:a4:96[m[m
+[37m[  3.621143 0:4294967296 [37max_driver::block::rockchip::clock:12] [32m[mmc@2a310000] enabled SDMMC clock Some("biu") (0x130)[m[m
+[37m[  3.622187 0:4294967296 [37max_driver::block::rockchip::clock:12] [32m[mmc@2a310000] enabled SDMMC clock Some("ciu") (0x12f)[m[m
+[37m[  3.623242 0:4294967296 [37max_driver::block::rockchip::sd:220] [32m[mmc@2a310000] vqmmc-supply phandle Phandle(262) is not a fixed GPIO regulator; skip pinctrl enable[m[m
+[37m[  3.624617 0:4294967296 [37max_driver::block::rockchip::sd:120] [32mrockchip-dwmmc probe: node=mmc@2a310000, addr=0x2a310000, size=0x4000[m[m
+[37m[  3.625787 0:4294967296 [37max_driver::block::rockchip::sd:145] [32mrockchip-dwmmc: using ciu reference clock 50000000 Hz[m[m
+[37m[  3.626837 0:4294967296 [37max_driver::block::rockchip::sd:176] [32mrockchip-dwmmc: defer protocol initialization controller=rockchip-dwmmc:/mmc@2a310000 media=SD preference=SdOnly[m[m
+[37m[  3.628299 0:4294967296 [37max_driver::block::rockchip::sd:191] [32mrockchip-dwmmc: SD speed selection disabled for /mmc@2a310000; no calibrated sample phase, staying at default speed[m[m
+[37m[  3.629913 0:4294967296 [37max_driver::block::rockchip::sd:199] [32mrockchip-dwmmc block device registered irq=None[m[m
+[37m[  3.631288 0:4294967296 [37mrdrive::probe::fdt:1495] [33m[mmc@2a330000] assigned-clocks apply failed (best-effort, continuing to probe): other error: [mmc@2a330000] failed to set rate clock 0x102: InvalidArg { name: "clock_id" }[m[m
+[37m[  3.633701 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.634771 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.636389 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.637459 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.639065 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.640140 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.641759 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.642829 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  3.652780 0:4294967296 [37max_driver::soc::rockchip::thermal:328] [32mRK3576 TSADC: guarded init, 120 C CRU tshut, no OTP trim[m[m
+[37m[  3.653843 0:4294967296 [37max_driver::soc::rockchip::thermal:329] [32mRK3576 TSADC permitted=true outcome=Started[m[m
+[37m[  3.654817 0:4294967296 [37max_driver::soc::rockchip::thermal:333] [32mRK3576 TSADC before=State { user: 0, control: 0, status: 0, sources: 0, low: 0, low_irq: 0, high_irq: 0, gpio: 0, cru: 0, pending: 0, eoc_shut: 0, comp_shut: [0, 0, 0, 0, 0, 0], int_debounce: 3, shut_debounce: 3, period: 10000, period_ht: 10000 }[m[m
+[37m[  3.657315 0:4294967296 [37max_driver::soc::rockchip::thermal:334] [32mRK3576 TSADC after=State { user: 0, control: 1, status: 4, sources: 3f, low: 0, low_irq: 0, high_irq: 0, gpio: 0, cru: 3f, pending: 0, eoc_shut: 0, comp_shut: [185, 185, 185, 185, 185, 185], int_debounce: 4, shut_debounce: 4, period: 1388, period_ht: 1388 }[m[m
+[37m[  3.659895 0:4294967296 [37max_driver::soc::rockchip::thermal:337] [32mRK3576 TSADC ready in 4 ms, status=0xc[m[m
+[37m[  3.660832 0:4294967296 [37max_driver::soc::rockchip::thermal:343] [32mRK3576 TSADC raw (hex)=[132, 133, 133, 132, 132, 133][m[m
+[37m[  3.661885 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC soc-thermal: 44384 mC[m[m
+[37m[  3.662793 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC bigcore-thermal: 45307 mC[m[m
+[37m[  3.663730 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC little-core-thermal: 45307 mC[m[m
+[37m[  3.664698 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC ddr-thermal: 44384 mC[m[m
+[37m[  3.665605 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC npu-thermal: 44384 mC[m[m
+[37m[  3.666513 0:4294967296 [37max_driver::soc::rockchip::thermal:346] [32mRK3576 TSADC gpu-thermal: 45307 mC[m[m
+[37m[  3.667550 0:4294967296 [37mrdrive:242] [33mProbe failed for [fdt]: other error: [] has no reg[m[m
+[37m[  3.668365 0:4294967296 [37mrdrive:242] [33mProbe failed for [fdt]: other error: [mmc@2a330000] failed to enable clock core(0xff): InvalidArg { name: "clock_id" }[m[m
+[37m[  3.670935 0:4294967296 [37max_runtime::serial:1148] [32mserial runtime Rockchip FIQ Debugger UART ready: cpu=0, irq=Some(Source(FdtInterrupt(FdtIrqSpec { controller: 577, cells: [0, 76, 4] }))), polling=false[m[m
+[37m[  3.672970 0:4294967296 [37max_runtime::bootstrap:219] [32mruntime console active: serial0, ttyS0[m[m
+Boot at 1970-01-01 00:00:03.672981824 UTC
+
+[37m[  3.674415 0:4294967303 [37msdmmc_protocol::sdio::init::state_machine:102] [32msdio: submit bus op ResetAll[m[m
+[37m[  3.674858 0:4294967303 [37max_block::block::runtime::hctx:236] [32mprepared block hctx 0 on CPU 0 with hardware depth 1[m[m
+[37m[  3.674915 0:4294967303 [37max_block::block::runtime::lifecycle::device:344] [32mblock device rockchip-dwmmc:/mmc@2a310000 IRQ source 0 (IrqId { domain: IrqDomainId(7), hwirq: HwIrq(283) }) fixed to CPU 0 for queue mask 0x1[m[m
+[37m[  3.675862 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:102] [32msdio: submit bus op PowerOn[m[m
+[37m[  3.686254 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:102] [32msdio: submit bus op SwitchVoltage(V330)[m[m
+[37m[  3.686287 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:63] [32msdio: submit bus op SetBusWidth(Bit1)[m[m
+[37m[  3.686302 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:63] [32msdio: submit bus op SetClock(Identification)[m[m
+[37m[  3.686614 0:4294967304 [37max_driver::block::rockchip::sd:71] [32mrockchip-dwmmc: ciu clock set target=400000 Hz cclkin=800000 Hz bus=400000 Hz[m[m
+[37m[  3.709499 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine::identify:204] [32msdio: detected Sd ocr=0xc0ff8000[m[m
+[37m[  3.710970 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine::identify:406] [32msdio: CSD capacity_blocks=Some(7864320)[m[m
+[37m[  3.711305 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine::identify:420] [32msdio: switch SD bus width to 4-bit[m[m
+[37m[  3.711989 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:63] [32msdio: submit bus op SetBusWidth(Bit4)[m[m
+[37m[  3.712183 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:63] [32msdio: submit bus op SetClock(Default)[m[m
+[37m[  3.712381 0:4294967304 [37max_driver::block::rockchip::sd:71] [32mrockchip-dwmmc: ciu clock set target=25000000 Hz cclkin=50000000 Hz bus=25000000 Hz[m[m
+[37m[  3.713395 0:4294967304 [37msdmmc_protocol::sdio::init::state_machine:243] [32msdio: init done kind=Sd sd_v2=true high_capacity=true rca=0x1 ocr=0xc0ff8000 host_bus_width=Bit4 ext_csd_bus_width=None ext_csd_timing=None[m[m
+[37m[  3.713417 0:4294967304 [37msdmmc_protocol::rdif::queue:376] [32msdmmc block init complete: kind=Sd high_capacity=true rca=1 capacity_blocks=7864320 cache_enabled=false[m[m
+[37m[  3.713622 0:4294967296 [37max_fs_ng:68] [32m  filesystem type: "ramfs"[m[m
+[37m[  3.714944 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 1 name=None fs=None lba 32768..155648[m[m
+[37m[  3.715815 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 3 name=None fs=Some(Ext4) lba 155648..7864320[m[m
+[37m[  3.715835 0:4294967296 [37max_fs_ng::root:1057] [32m  block device 0 (rockchip-dwmmc:/mmc@2a310000) has Mbr partition table with 2 partitions[m[m
+[37m[  3.716025 0:4294967296 [37max_fs_ng::root:1371] [32mmatched root PartUuid("efcbf9e7-03") on disk0 partition 3 (<unnamed>, fs=ext4, lba 155648..7864320)[m[m
+[37m[  3.717154 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 1 name=None fs=None lba 32768..155648[m[m
+[37m[  3.717625 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 3 name=None fs=Some(Ext4) lba 155648..7864320[m[m
+[37m[  3.717650 0:4294967296 [37max_fs_ng::root:1371] [32mmatched root PartUuid("efcbf9e7-03") on disk0 partition 3 (<unnamed>, fs=ext4, lba 155648..7864320)[m[m
+[37m[  3.717790 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 1 name=None fs=None lba 32768..155648[m[m
+[37m[  3.717804 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 3 name=None fs=Some(Ext4) lba 155648..7864320[m[m
+[37m[  3.717818 0:4294967296 [37max_fs_ng::root:1371] [32mmatched root PartUuid("efcbf9e7-03") on disk0 partition 3 (<unnamed>, fs=ext4, lba 155648..7864320)[m[m
+[37m[  3.755989 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 1 name=None fs=None lba 32768..155648[m[m
+[37m[  3.756026 0:4294967296 [37max_fs_ng::root:1036] [32m    partition 3 name=None fs=Some(Ext4) lba 155648..7864320[m[m
+[37m[  3.757119 0:4294967296 [37max_fs_ng::fs::ext4::rsext4::fs::writeback:277] [32mext4 background page and journal writeback enabled, interval 5 seconds[m[m
+[37m[  3.757147 0:4294967296 [37max_fs_ng::root:510] [32mpreparing disk root: disk0 partition 3 (<unnamed>, fs=ext4, lba 155648..7864320)[m[m
+[37m[  3.778824 0:4294967296 [37max_fs_ng::root:384] [32mhost root switched to PARTUUID=efcbf9e7-03; old root detached[m[m
+[37m[  3.778865 0:4294967296 [37max_runtime::fs::block:380] [32mhost root selected: Block[m[m
+[37m[  3.778882 0:4294967296 [37max_input:25] [32mInitialize input subsystem...[m[m
+[37m[  3.781345 0:4294967296 [37max_runtime::irq:193] [32mregistered rk3576-gmac-g0-s0 IRQ IrqId { domain: IrqDomainId(7), hwirq: HwIrq(325) } on fixed CPU 0[m[m
+[37m[  3.782050 0:4294967306 [37mdwmac4::queue:155] [32mdwmac4: RX ring started with 255 buffers (tail=0xba9c3ff0)[m[m
+[37m[  3.782504 0:4294967296 [37max_net:420] [32mInitialize network subsystem...[m[m
+[37m[  3.782740 0:4294967296 [37max_net:443] [32m  use NIC 0: "rk3576-gmac"[m[m
+[37m[  3.782962 0:4294967296 [37max_net:494] [32meth0:[m[m
+[37m[  3.782968 0:4294967296 [37max_net:495] [32m  id:   2[m[m
+[37m[  3.782974 0:4294967296 [37max_net:496] [32m  mac:  96-75-1d-a8-a4-96[m[m
+[37m[  3.782984 0:4294967296 [37max_net:513] [32m  mode: dhcp[m[m
+[37m[  3.782994 0:4294967296 [37max_net:562] [32mDevice: lo[m[m
+[37m[  3.783000 0:4294967296 [37max_net:562] [32mDevice: eth0[m[m
+[37m[  3.783087 0:4294967296 [37max_net::service:819] [32meth0: DHCP enabled[m[m
+[37m[  5.785315 1 [37max_runtime::mp:71] [32mSecondary CPU 1 started.[m[m
+[37m[  5.786592 2 [37max_runtime::mp:71] [32mSecondary CPU 2 started.[m[m
+[37m[  5.788176 3 [37max_runtime::mp:71] [32mSecondary CPU 3 started.[m[m
+[37m[  5.789668 4 [37max_runtime::mp:71] [32mSecondary CPU 4 started.[m[m
+[37m[  5.791143 5 [37max_runtime::mp:71] [32mSecondary CPU 5 started.[m[m
+[37m[  5.792412 6 [37max_runtime::mp:71] [32mSecondary CPU 6 started.[m[m
+[37m[  5.794000 7 [37max_runtime::mp:71] [32mSecondary CPU 7 started.[m[m
+[37m[  5.783988 0:4294967296 [37max_net:1211] [33mDHCP bootstrap timed out[m[m
+[37m[  5.786343 1:4294967308 [37max_runtime::mp:116] [32mSecondary CPU 1 init OK.[m[m
+[37m[  5.787558 2:4294967311 [37max_runtime::mp:116] [32mSecondary CPU 2 init OK.[m[m
+[37m[  5.789154 3:4294967314 [37max_runtime::mp:116] [32mSecondary CPU 3 init OK.[m[m
+[37m[  5.790445 4:4294967317 [37max_runtime::mp:116] [32mSecondary CPU 4 init OK.[m[m
+[37m[  5.791903 5:4294967320 [37max_runtime::mp:116] [32mSecondary CPU 5 init OK.[m[m
+[37m[  5.793167 6:4294967323 [37max_runtime::mp:116] [32mSecondary CPU 6 init OK.[m[m
+[37m[  5.794718 7:4294967326 [37max_runtime::mp:116] [32mSecondary CPU 7 init OK.[m[m
+[37m[  5.784023 0:4294967296 [37max_net:724] [32mInitialize vsock subsystem...[m[m
+[37m[  5.803698 4:4294967342 [37mstarry_kernel::pseudofs::usbfs::manager:1766] [32musbfs: initializing host on bus 1[m[m
+[37m[  5.784030 0:4294967296 [37max_net:726] [33m  No vsock device found![m[m
+[37m[  5.803730 4:4294967342 [37mcrab_usb::backend::kmod::dwc:652] [32mDWC3: Starting controller initialization[m[m
+[37m[  5.794001 0:4294967296 [37max_runtime::bootstrap:256] [32mPrimary CPU 0 init OK.[m[m
+[37m[  5.804740 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:147] [32mUSB2PHY: Starting initialization[m[m
+[37m[  5.795067 0:4294967296 [37max_block::block::runtime::lifecycle::device:442] [32mblock device rockchip-dwmmc:/mmc@2a310000 online with 1 hctxs across 8 CPUs[m[m
+[37m[  5.804754 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:256] [32mUSB2PHY: Applying RK3588-specific tuning[m[m
+[37m[  5.798231 0:4294967296 [37max_tracepoint:327] [32mtracepoint_data_start: 0xffffffff80a17588, tracepoint_data_end: 0xffffffff80a176c0[m[m
+[37m[  5.804883 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:284] [32mUSB2PHY: HS transmitter pre-emphasis set to 2x[m[m
+[37m[  5.798258 0:4294967296 [37max_tracepoint:370] [32mtracepoint_data_len: 13[m[m
+[37m[  5.804894 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:201] [32m=== USB2 PHY Register Dump ===[m[m
+[37m[  5.798267 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:proto_yield[m[m
+[37m[  5.804899 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:202] [32mPHY Base: 0xffff00002602e000[m[m
+[37m[  5.798275 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:queue_backpressure[m[m
+[37m[  5.804905 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:206] [32mCLK_CONTROL (0x0008) = 0x00005076[m[m
+[37m[  5.798282 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:queue_poll_round[m[m
+[37m[  5.804910 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:207] [32m  IDDQ (bit 29)    = 0 (?????????????????? ???)[m[m
+[37m[  5.798289 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:queue_rearm[m[m
+[37m[  5.804916 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:216] [32m  HS_TX_PREEMP (bits 20:19) = 0 (0x)[m[m
+[37m[  5.798296 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:rx_publish[m[m
+[37m[  5.804922 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:230] [32mHS_DC_LEVEL (0x0004) = 0x00000902[m[m
+[37m[  5.798302 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: sched:sched_process_exit[m[m
+[37m[  5.804929 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:231] [32m  HS_DC_LEVEL (bits 27:24) = 0x0 (?????????)[m[m
+[37m[  5.798309 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: sched:sched_process_fork[m[m
+[37m[  5.804935 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:242] [32mSUSPEND_CONTROL (0x000c) = 0x00007633[m[m
+[37m[  5.798316 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: sched:sched_switch[m[m
+[37m[  5.804942 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:243] [32m  PHY_SUSPEND (bit 11) = 0[m[m
+[37m[  5.798322 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: syscalls:sys_clone[m[m
+[37m[  5.804947 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:244] [32m=========================[m[m
+[37m[  5.798329 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: raw_syscalls:sys_enter[m[m
+[37m[  5.804952 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:159] [32mUSB2PHY: init with port kind Otg[m[m
+[37m[  5.798336 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: syscalls:sys_enter_openat[m[m
+[37m[  5.804958 4:4294967342 [37mcrab_usb::backend::kmod::dwc::usb2phy:171] [32mUSB2PHY: Waiting for UTMI clock to stabilize[m[m
+[37m[  5.798343 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: syscalls:sys_mkdirat[m[m
+[37m[  5.806964 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:154] [32mStarting initialization[m[m
+[37m[  5.798352 0:4294967296 [37max_tracepoint:389] [32mtracepoint registered: net:tx_submit[m[m
+[37m[  5.808483 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:210] [32mUdphy initialized[m[m
+Initialized 13 tracepoints
+[37m[  5.808495 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:404] [32m=== USB3/DP PHY Register Dump ===[m[m
+kmod subsystem initialized
+[37m[  5.808501 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:405] [32mPHY ID: 0[m[m
+[37m[  5.802879 0:4294967296 [37mstarry_kernel::pseudofs:87] [32mInitialize pseudofs...[m[m
+[37m[  5.808506 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:406] [32mPHY Mode: UdphyMode(USB | DP)[m[m
+[37m[  5.802902 0:4294967296 [37mstarry_kernel::pseudofs::usbfs:61] [32musbfs: initializing manager[m[m
+[37m[  5.808512 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:407] [32mPHY Base: 0xffff00002b010000[m[m
+[37m[  5.802922 0:4294967296 [37mstarry_kernel::pseudofs::usbfs::manager:1937] [32musbfs: preparing host 206 as bus 1[m[m
+[37m[  5.808518 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:411] [32mCMN_LANE_MUX_AND_EN = 0x000000cc[m[m
+[37m[  5.802958 0:4294967296 [37mstarry_kernel::pseudofs::usbfs::manager:1980] [32musbfs: discovered 1 USB host(s)[m[m
+[37m[  5.808523 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:412] [32m  LANE0_MUX = 0 (USB)[m[m
+[37m[  5.802977 0:4294967296 [37mstarry_kernel::pseudofs::usbfs::irq:173] [32musbfs: registering IRQ callback for IRQ IrqId { domain: IrqDomainId(7), hwirq: HwIrq(293) } (bus 1, host 206)[m[m
+[37m[  5.808549 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:417] [32m  LANE1_MUX = 0 (USB)[m[m
+[37m[  5.808554 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:422] [32m  LANE2_MUX = 1 (DP)[m[m
+[37m[  5.808559 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:427] [32m  LANE3_MUX = 1 (DP)[m[m
+[37m[  5.808564 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:432] [32m  LANE0_EN = Disabled[m[m
+[37m[  5.808569 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:440] [32m  LANE1_EN = Disabled[m[m
+[37m[  5.808574 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:448] [32m  LANE2_EN = Enabled ???[m[m
+[37m[  5.808579 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:456] [32m  LANE3_EN = Enabled ???[m[m
+[37m[  5.808584 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:467] [32mCMN_ANA_LCPLL_DONE = 0x000000de[m[m
+[37m[  5.808590 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:468] [32m  AFC_DONE = Locked ???[m[m
+[37m[  5.808595 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:476] [32m  LOCK_DONE = Locked ???[m[m
+[37m[  5.808601 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:500] [32mTRSV_LN0_MON_RX_CDR = 0x0000000f[m[m
+[37m[  5.808607 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:501] [32m  LOCK_DONE (Lane 0) = Locked ???[m[m
+[37m[  5.808613 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:514] [32mCMN_DP_RSTN = 0x0000000a[m[m
+[37m[  5.808620 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:515] [32m  DP_CMN_RSTN = Asserted[m[m
+[37m[  5.808625 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:524] [32m  DP_INIT_RSTN = Released ???[m[m
+[37m[  5.808630 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:534] [32m  U3 Port Disable = false[m[m
+[37m[  5.808635 4:4294967342 [37mcrab_usb::backend::kmod::dwc::udphy:538] [32m================================[m[m
+[37m[  5.808667 4:4294967342 [37mcrab_usb::backend::kmod::dwc:274] [32mDWC3: Starting core soft reset (includes PHY soft reset)[m[m
+[37m[  6.008682 4:4294967342 [37mcrab_usb::backend::kmod::dwc:280] [32mDWC3: After core_soft_reset - GUSB3PIPECTL=0x010c0002, GUSB2PHYCFG=0x40102400[m[m
+[37m[  6.008695 4:4294967342 [37mcrab_usb::backend::kmod::dwc:288] [32mDWC3: Clearing suspendusb20 bit (TRM requirement)[m[m
+[37m[  6.008703 4:4294967342 [37mcrab_usb::backend::kmod::dwc:396] [32mDWC3: Configuring PHY[m[m
+[37m[  6.008708 4:4294967342 [37mcrab_usb::backend::kmod::dwc:409] [32mDWC3: Initial GUSB3PIPECTL = 0x010c0002 before config[m[m
+[37m[  6.108715 4:4294967342 [37mcrab_usb::backend::kmod::dwc:474] [32mDWC3: Initial GUSB2PHYCFG = 0x40101408 before config[m[m
+[37m[  6.208727 4:4294967342 [37mcrab_usb::backend::kmod::dwc:558] [32mDWC3: Initializing in HOST mode[m[m
+[37m[  6.208739 4:4294967342 [37mcrab_usb::backend::kmod::dwc:207] [32mDWC3: Setting up event buffers[m[m
+[37m[  6.208824 4:4294967342 [37mcrab_usb::backend::kmod::xhci::host:505] [32mRunning[m[m
+[37m[  6.408832 4:4294967342 [37mcrab_usb::backend::kmod::dwc:576] [32m=== DWC3 ??????????????? ===[m[m
+[37m[  6.409059 0:4294967296 [37mstarry_kernel::pseudofs::usbfs:101] [32musbfs: spawning refresh task[m[m
+[37m[  6.408844 4:4294967342 [37mcrab_usb::backend::kmod::dwc:581] [32mGCTL         = 0x30c1100d[m[m
+[37m[  6.409435 0:4294967296 [37mstarry_kernel::pseudofs::usbfs:44] [32musbfs: creating filesystem instance[m[m
+[37m[  6.408850 4:4294967342 [37mcrab_usb::backend::kmod::dwc:590] [32m  PRTCAPDIR   = Host (1)[m[m
+[37m[  6.409985 0:4294967296 [37mstarry_kernel::pseudofs::dev::tty::serial:238] [32mttyS0 registered: path=/serial@2ad40000, alias=Some(0), paddr=0x2ad40000, irq=Some(Source(FdtInterrupt(FdtIrqSpec { controller: 577, cells: [0, 76, 4] })))[m[m
+[37m[  6.408855 4:4294967342 [37mcrab_usb::backend::kmod::dwc:595] [32mGUSB3PIPECTL = 0x010c0000[m[m
+[37m[  6.410011 0:4294967296 [37mstarry_kernel::pseudofs::dev::tty::serial:182] [32m/dev/console bound to runtime console ttyS0[m[m
+[37m[  6.408860 4:4294967342 [37mcrab_usb::backend::kmod::dwc:596] [32m  SUSPHY      = false[m[m
+[37m[  6.414567 0:4294967296 [37mstarry_kernel::pseudofs::dev::mpp_service:411] [32mmpp_service: VDPU383 IRQ IrqId { domain: IrqDomainId(7), hwirq: HwIrq(340) } enabled[m[m
+[37m[  6.408866 4:4294967342 [37mcrab_usb::backend::kmod::dwc:597] [32m  U2SSINP3OK  = false[m[m
+[37m[  6.415828 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted devfs at /dev[m[m
+[37m[  6.408879 4:4294967342 [37mcrab_usb::backend::kmod::dwc:598] [32m  REQP0P1P2P3 = true[m[m
+[37m[  6.415872 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted usbfs at /dev/bus/usb[m[m
+[37m[  6.408884 4:4294967342 [37mcrab_usb::backend::kmod::dwc:602] [32m  DEP1P2P3    = true[m[m
+[37m[  6.415926 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted tmpfs at /dev/shm[m[m
+[37m[  6.408889 4:4294967342 [37mcrab_usb::backend::kmod::dwc:607] [32mGUSB2PHYCFG  = 0x00101408[m[m
+[37m[  6.416034 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted tmpfs at /tmp[m[m
+[37m[  6.408894 4:4294967342 [37mcrab_usb::backend::kmod::dwc:608] [32m  SUSPHY      = false[m[m
+[37m[  6.416069 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted mqueue at /dev/mqueue[m[m
+[37m[  6.408899 4:4294967342 [37mcrab_usb::backend::kmod::dwc:609] [32m  ENBLSLPM    = false[m[m
+[37m[  6.416257 0:4294967296 [37mstarry_kernel::dyn_debug:63] [32mdebug_init: initializing dynamic debug sites[m[m
+[37m[  6.408904 4:4294967342 [37mcrab_usb::backend::kmod::dwc:611] [32m  PHYIF       = 1 (16-bit)[m[m
+[37m[  6.416797 0:4294967296 [37mstarry_kernel::dyn_debug:66] [32mdebug_init: found 196 dynamic debug sites[m[m
+[37m[  6.408909 4:4294967342 [37mcrab_usb::backend::kmod::dwc:617] [32m  USBTRDTIM   = 5[m[m
+[37m[  6.416810 0:4294967296 [37mstarry_kernel::pseudofs::proc:136] [33mTarget AXBT/AXKS map is not installed; /proc/kallsyms is empty[m[m
+[37m[  6.408914 4:4294967342 [37mcrab_usb::backend::kmod::dwc:621] [32mGHWPARAMS0   = 0x2020400a[m[m
+[37m[  6.416906 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted proc at /proc[m[m
+[37m[  6.408919 4:4294967342 [37mcrab_usb::backend::kmod::dwc:630] [32m  MODE        = DRD (2)[m[m
+[37m[  6.417011 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted sysfs at /sys[m[m
+[37m[  6.408924 4:4294967342 [37mcrab_usb::backend::kmod::dwc:634] [32mGHWPARAMS1   = 0x0160c93b[m[m
+[37m[  6.417059 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted sysfs at /sys/bus/usb[m[m
+[37m[  6.408930 4:4294967342 [37mcrab_usb::backend::kmod::dwc:635] [32m  NUM_EVENT_BUFFERS = 1[m[m
+[37m[  6.417383 0:4294967296 [37mstarry_kernel::pseudofs:81] [32mMounted debug at /sys/kernel/debug[m[m
+[37m[  6.408934 4:4294967342 [37mcrab_usb::backend::kmod::dwc:637] [32m======================[m[m
+[37m[  6.418119 0:4294967296 [37mstarry_kernel::task::timer::alarm:75] [32mInitialize alarm...[m[m
+[37m[  6.408985 4:4294967342 [37mstarry_kernel::pseudofs::usbfs::manager:1816] [32musbfs: host on bus 1 initialized[m[m
+[37m[  6.408996 4:4294967342 [37mstarry_kernel::pseudofs::usbfs::manager:1833] [32musbfs: 1 host(s) ready[m[m
+[37m[  6.426952 4:4294967348 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x60169ddc, sp=0x3fffffffea0[m[m
+/bin/sh: can't access tty; job control turned off
+~ # [6nstty -echo
+[37m[  6.899584 4:4294967349 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+[37m[  6.900918 1:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[  6.905884 4:4294967349 [37mstarry_kernel::task::ops:563] [32mTask(4294967349, "busybox") exit with code: 0[m[m
+~ # [37m[  6.906278 1:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[  6.906060 4:4294967349 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[  7.278691 4:8589934645 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff360[m[m
+[37m[  7.278979 2:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+OPP t=7.378455717 op=start before=800000000,800000 ret=800000000 after=800000000,800000
+[37m[  7.409190 4:8589934645 [37mstarry_kernel::task::ops:563] [32mTask(8589934645, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[  7.409649 2:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[  7.409371 4:8589934645 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[  7.412384 4:12884901941 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff360[m[m
+[37m[  7.412656 2:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[  7.773902 1:4294967350 [37max_driver::rknpu::power:363] [32mrknpu load t_ns=7773899596 core_busy_ns=[0, 0] window_ns=100043050 target_hz=700000000[m[m
+[37m[  7.775239 1:4294967350 [37max_driver::rknpu::rock4d:490] [32mrknpu opp write clock hz=700000000[m[m
+[37m[  7.776561 1:4294967350 [37max_driver::rknpu::power:60] [32mrknpu opp readback hz=700000000 uv=800000[m[m
+[37m[  7.776576 1:4294967350 [37max_driver::rknpu::rock4d:481] [32mrknpu opp write rail uv=775000 selector=44[m[m
+[37m[  7.780193 1:4294967350 [37max_driver::rknpu::power:60] [32mrknpu opp readback hz=700000000 uv=775000[m[m
+[37m[  7.980293 1:4294967350 [37max_driver::rknpu::power:389] [32mrknpu idle gate: entering clock-gated state[m[m
+[37m[  7.980341 1:4294967350 [37max_driver::rknpu::rock4d:525] [32mrknpu idle power gated: NPU power domains and clocks off[m[m
+[37m[  7.980351 1:4294967350 [37max_driver::rknpu::power:393] [32mrknpu idle clocks gated[m[m
+[37m[ 10.418477 0:12884901941 [37mstarry_kernel::task::ops:563] [32mTask(12884901941, "busybox") exit with code: 0[m[m
+[37m[ 10.418781 1:12884901941 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[ 10.419050 2:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+Q52GATEDONE9
+~ # 

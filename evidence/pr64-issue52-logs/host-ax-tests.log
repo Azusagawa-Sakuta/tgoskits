@@ -1,0 +1,69 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running unittests src/lib.rs (target/debug/build/ax-driver/b8dc9b6eac379c13/out/ax_driver-b8dc9b6eac379c13)
+
+running 62 tests
+test binding_resolver::dma_coherency_fdt_tests::fdt_dma_coherency_follows_device_dma_mem_and_parent_precedence ... ok
+test binding_resolver::dma_coherency_unit_tests::dma_mem_interconnect_uses_provider_defined_entry_widths ... ok
+test binding_resolver::dma_coherency_unit_tests::explicit_acpi_cca_overrides_architecture_default ... ok
+test binding_resolver::dma_coherency_unit_tests::malformed_dma_mem_interconnect_is_rejected_for_parent_fallback ... ok
+test binding_resolver::dma_coherency_unit_tests::missing_acpi_cca_follows_linux_architecture_contract ... ok
+test binding_resolver::dma_coherency_unit_tests::platform_fdt_dma_default_matches_linux_supported_architectures ... ok
+test rknpu::power::tests::both_directions_require_confirmed_headroom_before_the_second_write ... ok
+test rknpu::power::tests::explicit_power_request_resumes_a_gated_npu_before_transition ... ok
+test rknpu::power::tests::failed_publication_preserves_the_previous_opp_and_policy ... ok
+test rknpu::power::tests::failed_second_write_or_final_read_requires_a_fresh_verified_restart ... ok
+test rknpu::power::tests::gate_failure_keeps_confirmed_low_opp_and_does_not_retire_worker ... ok
+test rknpu::power::tests::idle_gate_waits_for_quiet_idle_and_resumes_before_begin ... ok
+test rknpu::power::tests::only_the_initial_regulator_read_can_retry_once ... ok
+test rknpu::power::tests::overlapping_load_is_charged_per_core_across_sample_boundaries ... ok
+test rknpu::power::tests::pending_admission_keeps_npu_awake_until_its_wake_reservation_drops ... ok
+test rknpu::power::tests::poll_fault_retires_the_worker_and_requires_a_verified_restart ... ok
+test rknpu::power::tests::quarantine_during_either_readback_stops_the_transition_and_retires_the_worker ... ok
+test rknpu::power::tests::recovery_excludes_stale_fixed_and_auto_waiters_without_bypassing_live_ones ... ok
+test rknpu::power::tests::repeated_requests_preserve_busy_time_and_the_sample_deadline ... ok
+test rknpu::power::tests::reservation_invalidated_before_lease_does_not_leak_or_count_a_job ... ok
+test rknpu::power::tests::review_bad_resume_readback_must_block_the_next_submit ... ok
+test rknpu::power::tests::review_new_same_core_request_before_stale_thread_resumes ... ok
+test rknpu::power::tests::suspension_wins_over_contention_and_queue_deadline ... ok
+test rknpu::tests::close_and_retry_cannot_reclaim_import_during_peer_fault ... ok
+test rknpu::tests::concurrent_hardware_timeouts_fence_both_jobs ... ok
+test rknpu::tests::conflicting_waiters_are_granted_in_order ... ok
+test rknpu::tests::disjoint_cores_execute_concurrently_on_rk3576_and_rk3588 ... ok
+test rknpu::tests::fixed_clock_without_power_endpoint_rejects_readbacks_but_admits_work ... ok
+test rknpu::tests::gem_operations_never_return_busy_while_core0_is_running ... ok
+test rknpu::tests::incomplete_dual_submit_fences_device_on_unexpected_status ... ok
+test rknpu::tests::mixed_single_and_multicore_requests_are_deadlock_and_starvation_free ... ok
+test rknpu::tests::partial_start_then_stuck_clear_retains_dma_through_cleanup ... ok
+test rknpu::tests::queued_requests_expire_before_reclaim_at_the_deadline ... ok
+test rknpu::tests::rk3576_fault_never_reopens_or_releases_backing ... ok
+test rknpu::tests::rk3576_timeout_reset_isolates_shared_cbuf_while_other_core_active ... ok
+test rknpu::tests::same_core_contention_honors_nonblock_and_blocking_fifo ... ok
+test rknpu::tests::simultaneous_faults_cannot_restore_or_reclaim_a_peer ... ok
+test rknpu::tests::telemetry_fault_does_not_increment_completion ... ok
+test rknpu::tests::telemetry_queue_quarantine_records_wait_once_without_submit ... ok
+test rknpu::tests::telemetry_queue_timeout_records_wait_without_submit ... ok
+test rknpu::tests::telemetry_records_wait_completion_and_busy_ns ... ok
+test rknpu::tests::telemetry_same_core_handoff_does_not_double_count_busy_ns ... ok
+test rknpu::tests::unverified_platform_never_resets_or_reopens ... ok
+test rknpu::tests::zero_completion_mask_does_not_start_either_core ... ok
+test soc::rockchip::pinctrl::rdif_glue::tests::fixed_regulator_gpio_and_pinctrl_paths_map_to_gpio_lines ... ok
+test soc::rockchip::pinctrl::rdif_glue::tests::gpio_bank_without_gpio_ranges_is_rejected ... ok
+test soc::rockchip::pinctrl::rdif_glue::tests::gpio_ranges_define_bank_order_independently_of_node_address ... ok
+test soc::rockchip::pinctrl::rdif_glue::tests::pinctrl_0_multiple_phandles_merge_into_one_state ... ok
+test soc::rockchip::pinctrl::rdif_glue::tests::rockchip_pins_state_preserves_raw_mux_value ... ok
+test soc::rockchip::pinctrl::tests::preserves_rk3588_pinctrl_selection ... ok
+test soc::rockchip::pinctrl::tests::rejects_unknown_rockchip_pinctrl_compatible ... ok
+test soc::rockchip::pinctrl::tests::rk3576_fixed_gpio_regulator_applies_pinctrl_and_drives_enable ... ok
+test soc::rockchip::pinctrl::tests::rock_4d_sdmmc_default_state_programs_rk3576_ioc ... ok
+test soc::rockchip::pinctrl::tests::selects_rk3576_pinctrl_from_fdt_compatible ... ok
+test soc::rockchip::pm::tests::domain_parent_map_reads_power_controller_tree ... ok
+test soc::rockchip::thermal::startup::tests::thermal_conflicting_snapshot_is_never_written ... ok
+test soc::rockchip::thermal::startup::tests::thermal_observe_never_writes ... ok
+test soc::rockchip::thermal::startup::tests::thermal_startup_catches_period_debounce_and_tshut_drift_before_and_after_enable ... ok
+test soc::rockchip::thermal::startup::tests::thermal_startup_programs_protection_and_checks_every_write ... ok
+test soc::rockchip::thermal::tests::thermal_init_permission_requires_matching_board_and_dt_policy ... ok
+test soc::rockchip::thermal::tests::thermal_rejects_inaccessible_hardware_before_peripheral_reads ... ok
+test soc::rockchip::thermal::tests::thermal_samples_only_the_requested_live_channel ... ok
+
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
