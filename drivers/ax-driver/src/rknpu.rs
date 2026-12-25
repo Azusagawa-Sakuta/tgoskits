@@ -499,14 +499,19 @@ impl RknpuRuntime {
     }
 
     #[cfg(target_arch = "aarch64")]
-    fn restore_after_power_gate(&self) {
-        if self.rknpu_type == RknpuType::Rk3576
-            && let Some(slot) = self.core_slots.first()
-        {
-            // SAFETY: the power controller keeps new admissions out while it
-            // restores a gated domain, and no lease exists in the gated state.
-            unsafe { (&*slot.core.get()).initialize_rk3576() };
+    fn restore_after_power_gate(&self) -> Result<(), Error> {
+        if self.rknpu_type != RknpuType::Rk3576 {
+            return Err(Error::NotSupported);
         }
+        let slot = self.core_slots.first().ok_or(Error::NotFound)?;
+        // SAFETY: the power controller keeps new admissions out while it
+        // restores a gated domain, and no lease exists in the gated state.
+        let core = unsafe { &*slot.core.get() };
+        core.initialize_rk3576();
+        if core.version() != self.hw_version {
+            return Err(Error::InvalidData);
+        }
+        Ok(())
     }
 
     fn normalize_requested_mask(&self, requested_mask: u32) -> Result<u32, Error> {

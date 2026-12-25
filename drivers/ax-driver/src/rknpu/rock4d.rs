@@ -453,6 +453,46 @@ impl Board {
             .map_err(|_| Error::PowerRead)?;
         Ok(byte[0])
     }
+
+    /// Recover from a partially completed idle-down. Every return value is
+    /// checked; only a confirmed repower and register restore makes the
+    /// failure safe to retry with the normal DVFS idle state.
+    fn rollback_failed_gate(&mut self) -> bool {
+        let mut restored = true;
+        for clock in &self.clocks {
+            if let Err(error) = clock.enable() {
+                warn!(
+                    "RKNPU idle rollback clock {:?} enable failed: {error:?}",
+                    clock.name()
+                );
+                restored = false;
+            }
+        }
+        for domain in &self.domains {
+            if let Err(error) = domain.power_on() {
+                warn!(
+                    "RKNPU idle rollback domain {:?} on failed: {error:?}",
+                    domain.name()
+                );
+                restored = false;
+            }
+        }
+        if !restored {
+            return false;
+        }
+        let runtime = match super::get_runtime() {
+            Ok(runtime) => runtime,
+            Err(error) => {
+                warn!("RKNPU idle rollback cannot open runtime: {error:?}");
+                return false;
+            }
+        };
+        if let Err(error) = runtime.restore_after_power_gate() {
+            warn!("RKNPU idle rollback register restore failed: {error:?}");
+            return false;
+        }
+        true
+    }
 }
 
 impl Hardware for Board {
@@ -503,22 +543,21 @@ impl Hardware for Board {
                     "RKNPU idle domain {:?} off failed: {error:?}",
                     domain.name()
                 );
-                for restored in &self.domains {
-                    let _ = restored.power_on();
-                }
-                return Err(Error::InvalidData);
+                return if self.rollback_failed_gate() {
+                    Err(Error::InvalidData)
+                } else {
+                    Err(Error::Quarantined)
+                };
             }
         }
         for clock in self.clocks.iter().rev() {
             if let Err(error) = clock.disable() {
                 warn!("RKNPU idle clock {:?} off failed: {error:?}", clock.name());
-                for restored in &self.clocks {
-                    let _ = restored.enable();
-                }
-                for restored in &self.domains {
-                    let _ = restored.power_on();
-                }
-                return Err(Error::InvalidData);
+                return if self.rollback_failed_gate() {
+                    Err(Error::InvalidData)
+                } else {
+                    Err(Error::Quarantined)
+                };
             }
         }
         self.gated = true;
@@ -530,22 +569,26 @@ impl Hardware for Board {
         if !self.gated {
             return Ok(());
         }
+        let mut restored = true;
         for clock in &self.clocks {
-            clock.enable().map_err(|error| {
+            if let Err(error) = clock.enable() {
                 warn!(
                     "RKNPU idle clock restore {:?} enable failed: {error:?}",
                     clock.name()
                 );
-                Error::InvalidData
-            })?;
+                restored = false;
+            }
         }
         for domain in &self.domains {
-            domain.power_on().map_err(|error| {
+            if let Err(error) = domain.power_on() {
                 warn!("RKNPU idle domain {:?} on failed: {error:?}", domain.name());
-                Error::InvalidData
-            })?;
+                restored = false;
+            }
         }
-        super::get_runtime()?.restore_after_power_gate();
+        if !restored {
+            return Err(Error::InvalidData);
+        }
+        super::get_runtime()?.restore_after_power_gate()?;
         self.gated = false;
         info!("rknpu idle power restored: NPU power domains and clocks on");
         Ok(())

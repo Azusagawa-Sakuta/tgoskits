@@ -214,6 +214,9 @@ impl Meter {
         if activity.admission_epoch()? != epoch {
             return Err(Error::PowerSuspended);
         }
+        if activity.gate != GateState::Awake {
+            return Err(Error::PowerSuspended);
+        }
         if mask == 0 || mask & !3 != 0 || mask & activity.running != 0 {
             return Err(Error::InvalidData);
         }
@@ -396,6 +399,15 @@ impl<H: Hardware> Governor<H> {
                 self.meter.activity.lock().gate = GateState::Awake;
                 self.gate_unavailable = true;
             }
+            Err(Error::Quarantined) => {
+                // The hardware could not be put back into a confirmed state.
+                // Keep the gate non-awake and quarantine admission instead of
+                // falling back to "awake" on a partially powered domain.
+                self.meter.quarantine();
+                self.meter.activity.lock().gate = GateState::Gated;
+                self.worker = Weak::new();
+                log::warn!("rknpu idle gate rollback could not be confirmed; device quarantined");
+            }
             Err(error) => {
                 self.meter.activity.lock().gate = GateState::Awake;
                 self.gate_unavailable = true;
@@ -418,12 +430,14 @@ impl<H: Hardware> Governor<H> {
             GateState::Gating => return Err(Error::PowerSuspended),
         }
         self.hw.power_on_idle()?;
-        self.meter.activity.lock().gate = GateState::Awake;
-        self.quiet = 0;
         let actual = self.hw.read()?;
         if actual != self.point {
             return Err(Error::InvalidData);
         }
+        let mut activity = self.meter.activity.lock();
+        activity.admission_epoch()?;
+        activity.gate = GateState::Awake;
+        self.quiet = 0;
         Ok(())
     }
 }
@@ -1020,5 +1034,40 @@ mod tests {
         poll_windows(&mut control, &worker, 5);
         assert!(control.hw.gated);
         assert_eq!(control.hw.gate_calls, 2);
+    }
+
+    #[test]
+    fn review_bad_resume_readback_must_block_the_next_submit() {
+        let mut control = gated_governor();
+        let worker = start(&mut control, ACTIVE);
+        poll_windows(&mut control, &worker, 5);
+        assert!(control.hw.gated);
+        let (first, needs_wake) = control.meter.reserve_wake().unwrap();
+        assert!(needs_wake);
+        control.hw.at = Point {
+            hz: ACTIVE.hz,
+            uv: IDLE.uv,
+        };
+        assert_eq!(control.resume_idle_power(), Err(Error::InvalidData));
+        drop(first);
+        let (_retry, needs_wake) = control.meter.reserve_wake().unwrap();
+        assert!(needs_wake, "failed validation must keep the domain gated");
+        let epoch = control.meter.admission_epoch().unwrap();
+        assert!(
+            control.meter.begin(1, epoch).is_err(),
+            "submit admitted at {:?} after failed validation",
+            control.hw.at
+        );
+        assert_eq!(control.resume_idle_power(), Err(Error::InvalidData));
+        assert!(matches!(
+            control.meter.begin(1, epoch),
+            Err(Error::PowerSuspended)
+        ));
+        drop(_retry);
+        control.hw.at = IDLE;
+        let (_retry, needs_wake) = control.meter.reserve_wake().unwrap();
+        assert!(needs_wake);
+        control.resume_idle_power().unwrap();
+        assert!(control.meter.begin(1, epoch).is_ok());
     }
 }
