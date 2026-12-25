@@ -1,0 +1,48 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # START=0
+/root/robot-bench-run # RESULTS /root/issue70-runs/shm-residue-repeat-1
+CONFIG mode=soak transport=shm qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=5.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":50,"gaps":0,"mean_us":1175.365,"p95_us":4119,"p99_us":14831,"max_us":14831,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":250,"gaps":0,"mean_us":674.909,"p95_us":1273,"p99_us":5447,"max_us":6747,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":50,"gaps":0,"mean_us":1211.479,"p95_us":2935,"p99_us":13314,"max_us":13314,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":621.524,"p95_us":653,"p99_us":6009,"max_us":6009,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":250,"gaps":0,"mean_us":705.047,"p95_us":1775,"p99_us":6319,"max_us":7488,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":886.259,"p95_us":5351,"p99_us":6419,"max_us":6419,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":49,"gaps":0,"mean_us":687.041,"p95_us":2879,"p99_us":3565,"max_us":3565,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":49,"gaps":0,"mean_us":581.728,"p95_us":705,"p99_us":3457,"max_us":3457,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":49,"gaps":0,"mean_us":766.165,"p95_us":2303,"p99_us":5565,"max_us":5565,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+PASS rounds=1 results=/root/issue70-runs/shm-residue-repeat-1
+/root/robot-bench-run # R1_RC=0 COUNT=1 FILES=fastrtps_port27918,
+/root/robot-bench-run # /root/robot-bench-run # RESULTS /root/issue70-runs/shm-residue-repeat-2
+CONFIG mode=soak transport=shm qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=5.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":50,"gaps":0,"mean_us":1197.449,"5_us":938,"p99_us":29597,"max_us":29597,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":250,"gaps":0,"mean_us":659.292,"p95_us":1129,"p99_us":5847,"max_us":7020,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":50,"gaps":0,"mean_us":884.93,"p95_us":2343,"p99_us":7059,"max_us":7059,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":651.087,"p95_us":796,"p99_us":5239,"max_us":5239,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":250,"gaps":0,"mean_us":748.824,"p95_us":2283,"p99_us":7775,"max_us":8081,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":1188.105,"p95_us":5815,"p99_us":20143,"max_us":20143,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":50,"gaps":0,"mean_us":702.417,"p95_us":1455,"p99_us":6864,"max_us":6864,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":50,"gaps":0,"mean_us":642.034,"p95_us":1529,"p99_us":5424,"max_us":5424,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":50,"gaps":0,"mean_us":593.882,"p95_us":1293,"p99_us":4338,"max_us":4338,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+PASS rounds=1 results=/root/issue70-runs/shm-residue-repeat-2
+/root/robot-bench-run # R2_RC=0 COUNT=0 FILES=
+/root/robot-bench-run # /root/robot-bench-run # RESULTS /root/issue70-runs/shm-residue-repeat-3
+CONFIG mode=soak transport=shm qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=5.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":50,"gaps":0,"mean_us":746.74,"p95_us":1511,"p99_us":3744,"max_us":3744,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":250,"gaps":0,"mean_us":758.945,"p95_us":789,"p99_us":6471,"max_us":17988,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":50,"gaps":0,"mean_us":1149.146,"p95_us":2655,"p99_us":20239,"max_us":20239,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":855.645,"p95_us":1525,"p99_us":8531,"max_us":8531,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":250,"gaps":0,"mean_us":739.542,"p95_us":2021,"p99_us":6679,"max_us":8613,"sent":250,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":704.748,"p95_us":1601,"p99_us":4242,"max_us":4242,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":50,"gaps":0,"mean_us":757.147,"p95_us":1879,"p99_us":7090,"max_us":7090,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":50,"gaps":0,"mean_us":737.385,"p95_us":1453,"p99_us":6491,"max_us":6491,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":50,"gaps":0,"mean_us":620.121,"p95_us":1415,"p99_us":3827,"max_us":3827,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+PASS rounds=1 results=/root/issue70-runs/shm-residue-repeat-3
+/root/robot-bench-run # R3_RC=0 COUNT=1 FILES=fastrtps_port27926,
+/root/robot-bench-run # SHM_RESIDUE_REPEAT_END
+/root/robot-bench-run # /root/robot-bench-run # 

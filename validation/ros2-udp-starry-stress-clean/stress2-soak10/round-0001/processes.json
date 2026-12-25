@@ -1,0 +1,101 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 79,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78905003894
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 80,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78905859564
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 87,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78906122742
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 95,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78906356566
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 103,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78906583898
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 111,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78906811660
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 117,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78907038663
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 124,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78907274130
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 130,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78907506811
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 136,
+      "start_ns": 75384930084,
+      "end_ns": 78384930084,
+      "signal": 2,
+      "signal_ns": 78907756164
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 75384930084,
+      "end_ns": 78384930084
+    }
+  ],
+  "cleanup": {}
+}

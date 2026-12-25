@@ -1,0 +1,14 @@
+RESULTS /root/final-smoke-f6/composed
+CONFIG mode=concurrent transport=udp qos=reliable processes=1 nodes=10
+ROUND 1/1
+WINDOW 0 ready=1 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":30,"gaps":0,"mean_us":223.741,"p95_us":300,"p99_us":418,"max_us":418,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":150,"gaps":0,"mean_us":223.76,"p95_us":278,"p99_us":469,"max_us":940,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":30,"gaps":0,"mean_us":239.25,"p95_us":397,"p99_us":437,"max_us":437,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":187.14,"p95_us":217,"p99_us":305,"max_us":305,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":150,"gaps":0,"mean_us":177.227,"p95_us":249,"p99_us":274,"max_us":276,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":178.342,"p95_us":220,"p99_us":222,"max_us":222,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":171.521,"p95_us":285,"p99_us":298,"max_us":298,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":174.745,"p95_us":184,"p99_us":187,"max_us":187,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":172.989,"p95_us":184,"p99_us":189,"max_us":189,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=1 results=/root/final-smoke-f6/composed

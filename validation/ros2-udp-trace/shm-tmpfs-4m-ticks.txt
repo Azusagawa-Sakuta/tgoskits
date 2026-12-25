@@ -1,0 +1,12 @@
+w0-g0.log 854 max_ms 303.4 slow>320 []
+w1-g0.log 854 max_ms 304.0 slow>320 []
+w2-g0.log 858 max_ms 304.2 slow>320 []
+w3-g0.log 860 max_ms 300.2 slow>320 []
+w4-g0.log 867 max_ms 300.2 slow>320 []
+w5-g0.log 870 max_ms 300.3 slow>320 []
+w6-g0.log 863 max_ms 300.3 slow>320 []
+w7-g0.log 840 max_ms 300.2 slow>320 []
+w8-g0.log 860 max_ms 300.2 slow>320 []
+w9-g0.log 820 max_ms 300.4 slow>320 []
+/root/robot-bench-run # ANALYZE_TMPFS_END
+/root/robot-bench-run # /root/robot-bench-run # 

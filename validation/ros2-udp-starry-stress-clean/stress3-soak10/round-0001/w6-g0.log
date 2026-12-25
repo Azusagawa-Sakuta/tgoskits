@@ -1,0 +1,16 @@
+WAIT decision=0/1 cloud->decision estimate->decision vision->decision 
+RB {"event":"ready","ns":139886718788}
+RB {"event":"tick","ns":140590932890,"counts":[[0,0]]}
+RB {"event":"tick","ns":140886613474,"counts":[[2,11]]}
+RB {"event":"tick","ns":141136719729,"counts":[[4,28]]}
+RB {"event":"tick","ns":141436627863,"counts":[[7,49]]}
+RB {"event":"tick","ns":141686651103,"counts":[[10,67]]}
+RB {"event":"tick","ns":141986615020,"counts":[[13,88]]}
+RB {"event":"tick","ns":142286638632,"counts":[[16,109]]}
+RB {"event":"tick","ns":142586660812,"counts":[[19,130]]}
+RB {"event":"tick","ns":142886620992,"counts":[[22,151]]}
+RB {"event":"tick","ns":143186722078,"counts":[[25,172]]}
+RB {"event":"tick","ns":143486640630,"counts":[[28,193]]}
+RB {"event":"tick","ns":143736650908,"counts":[[30,210]]}
+RB {"event":"tick","ns":144036627337,"counts":[[30,210]]}
+RB {"event":"end","ns":144286644207,"nodes":[{"name":"decision","sent":30,"first_ns":140774257190,"last_ns":143671927014,"inputs":{"cloud":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":18493231,"p95_us":827,"p99_us":933,"max_us":933,"first_ns":140774252225,"last_ns":143671922136},"estimate":{"received":150,"bad":0,"reordered":0,"gaps":0,"sum_ns":92726790,"p95_us":734,"p99_us":1623,"max_us":1761,"first_ns":140752924319,"last_ns":143732130360},"vision":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":19407645,"p95_us":828,"p99_us":895,"max_us":895,"first_ns":140755668594,"last_ns":143653537504}}}]}

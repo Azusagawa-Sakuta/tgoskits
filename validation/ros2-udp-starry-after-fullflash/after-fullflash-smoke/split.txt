@@ -1,0 +1,14 @@
+RESULTS /tmp/after-fullflash-smoke/split
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":30,"gaps":0,"mean_us":680.343,"p95_us":1185,"p99_us":1542,"max_us":1542,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":150,"gaps":0,"mean_us":619.226,"p95_us":803,"p99_us":1709,"max_us":2137,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":30,"gaps":0,"mean_us":877.275,"p95_us":1239,"p99_us":2875,"max_us":2875,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":630.588,"p95_us":892,"p99_us":1020,"max_us":1020,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":150,"gaps":0,"mean_us":568.132,"p95_us":751,"p99_us":842,"max_us":1350,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":633.047,"p95_us":757,"p99_us":1306,"max_us":1306,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":30,"gaps":0,"mean_us":662.149,"p95_us":869,"p99_us":1077,"max_us":1077,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":30,"gaps":0,"mean_us":561.396,"p95_us":673,"p99_us":694,"max_us":694,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":30,"gaps":0,"mean_us":575.693,"p95_us":683,"p99_us":851,"max_us":851,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+PASS rounds=1 results=/tmp/after-fullflash-smoke/split

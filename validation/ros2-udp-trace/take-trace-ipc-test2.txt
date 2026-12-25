@@ -1,0 +1,14 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RB_TAKE_SUM calls=0 taken=0 slow=0
+RB_TAKE_SUM calls=0 taken=0 slow=0
+RESULTS /root/issue70-runs/take-trace-ipc-test2
+CONFIG mode=ipc transport=udp qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":11799.336,"p95_us":23583,"p99_us":49281,"max_us":49281,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/root/issue70-runs/take-trace-ipc-test2
+RB_TAKE_SUM calls=0 taken=0 slow=0
+/root/robot-bench-run # TAKE_TRACE_IPC_RC=0
+/root/robot-bench-run # RB_TAKE_SUM calls=30 taken=30 slow=3
+RB_TAKE_SUB sub=0x40225210 count=30 first_seq=1 last_seq=30 gaps=0 max_call_us=14805 slow=3 first_ns=1335639528519 last_ns=1338500639432
+/root/robot-bench-run # TAKE_TRACE_IPC_END
+/root/robot-bench-run # /root/robot-bench-run # 

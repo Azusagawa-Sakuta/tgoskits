@@ -1,0 +1,7 @@
+RESULTS /tmp/final-matrix-new/ipc-1M-10hz-1sub-shm-reliable
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+CLEANED_SHM fastrtps_4758f296bf15389d fastrtps_4758f296bf15389d_el fastrtps_f72a8d415d4b17b4 fastrtps_f72a8d415d4b17b4_el fastrtps_port27900 fastrtps_port27900_sl fastrtps_port27910 fastrtps_port27910_el fastrtps_port27911 fastrtps_port27911_el fastrtps_port27912 fastrtps_port27912_el fastrtps_port27913 fastrtps_port27913_el sem.fastrtps_port27900_mutex sem.fastrtps_port27910_mutex sem.fastrtps_port27911_mutex sem.fastrtps_port27912_mutex sem.fastrtps_port27913_mutex
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":10579.221,"p95_us":39423,"p99_us":60144,"max_us":60144,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/tmp/final-matrix-new/ipc-1M-10hz-1sub-shm-reliable

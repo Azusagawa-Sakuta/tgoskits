@@ -1,0 +1,30 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /tmp/mixed-udp-cpumap-2m
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=120.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.0
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.0
+ALIVE window=0 elapsed_s=75.0
+ALIVE window=0 elapsed_s=90.0
+ALIVE window=0 elapsed_s=105.0
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":1200,"gaps":0,"mean_us":22514.628,"p95_us":26271,"p99_us":29983,"max_us":64629,"sent":1200,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":23973,"gaps":0,"mean_us":3794.659,"p95_us":5967,"p99_us":7335,"max_us":20151,"sent":23973,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.775,"received_hz":199.775,"mib_s":0.0975}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":2999,"gaps":205,"mean_us":144048.232,"p95_us":349695,"p99_us":415231,"max_us":531746,"sent":3204,"lost":205,"loss_pct":6.398252,"target_hz":30,"sent_hz":26.7,"received_hz":24.992,"mib_s":65.896}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":1199,"gaps":0,"mean_us":3943.228,"p95_us":6103,"p99_us":7095,"max_us":8445,"sent":1199,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.992,"received_hz":9.992,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":23972,"gaps":0,"mean_us":4235.751,"p95_us":6679,"p99_us":8119,"max_us":18061,"sent":23972,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.767,"received_hz":199.767,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":2995,"gaps":0,"mean_us":4017.03,"p95_us":6327,"p99_us":8591,"max_us":17209,"sent":2995,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":24.958,"received_hz":24.958,"mib_s":0.003}
+LINK {"source":"decision","reader":"control","bytes":128,"received":1198,"gaps":0,"mean_us":299566.584,"p95_us":414207,"p99_us":460287,"max_us":547333,"sent":1198,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.983,"received_hz":9.983,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":1195,"gaps":0,"mean_us":4906.341,"p95_us":8335,"p99_us":10015,"max_us":13781,"sent":1195,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.958,"received_hz":9.958,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":1195,"gaps":0,"mean_us":4390.674,"p95_us":6951,"p99_us":8575,"max_us":15793,"sent":1195,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.958,"received_hz":9.958,"mib_s":0.0012}
+round 1: camera->vision lost 205/3204
+FAIL rounds=1 results=/tmp/mixed-udp-cpumap-2m
+/root/robot-bench-run # MIXED_UDP_CPUMAP_2M_RC=1
+/root/robot-bench-run # w0-g0.log 403 max_ms 325.9 slow>320 [(326.0, 366.6)]
+w1-g0.log 434 max_ms 302.6 slow>320 []
+w2-g0.log 407 max_ms 391.6 slow>320 [(354.0, 360.6), (371.0, 361.0), (341.0, 364.8), (327.0, 365.4), (348.0, 366.3), (369.0, 366.9), (342.0, 368.1), (321.0, 369.9), (321.0, 372.5), (368.0, 374.2)]
+w3-g0.log 429 max_ms 302.2 slow>320 []
+w4-g0.log 436 max_ms 301.3 slow>320 []
+/root/robot-bench-run # MIXED_UDP_CPUMAP_2M_END
+/root/robot-bench-run # /root/robot-bench-run # 

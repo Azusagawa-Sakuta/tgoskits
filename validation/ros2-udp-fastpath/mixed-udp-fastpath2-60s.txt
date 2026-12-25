@@ -1,0 +1,45 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # [37m[ 20.793277 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=2 rx_us=9 iface_us=10 dispatch_us=43[m[m
+RESULTS /tmp/mixed-udp-fastpath2-60s
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+[37m[ 24.992395 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=2 rx_us=11 iface_us=14 dispatch_us=7[m[m
+[37m[ 25.995112 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=419 rx_us=1868 iface_us=5963 dispatch_us=2142[m[m
+WINDOW 0 ready=5 duration=60.0s
+[37m[ 26.995651 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=546 rx_us=2176 iface_us=4913 dispatch_us=1862[m[m
+[0m
+ARCEOS_PANIC_EMERGENCY
+panicked at net/ax-net/src/udp.rs:662:17:
+assertion `left == right` failed: loopback UDP source read was short
+  left: 0
+ right: 65000
+[0m
+BACKTRACE_BEGIN kind=panic arch=aarch64 alloc=false map=false
+BACKTRACE_END
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1703 rx_us=4130 iface_us=9580 dispatch_us=3570[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1234 rx_us=2548 iface_us=6090 dispatch_us=2141[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1292 rx_us=2568 iface_us=6466 dispatch_us=2266[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1268 rx_us=2505 iface_us=6148 dispatch_us=2156[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1239 rx_us=2477 iface_us=6034 dispatch_us=2112[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1304 rx_us=2642 iface_us=6657 dispatch_us=2314[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1249 rx_us=2463 iface_us=6045 dispatch_us=2116[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=1178 rx_us=2358 iface_us=5759 dispatch_us=2061[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=7 iface_us=15 dispatch_us=34[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=6 iface_us=13 dispatch_us=33[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=5 iface_us=13 dispatch_us=31[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=6 iface_us=12 dispatch_us=30[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=6 iface_us=13 dispatch_us=32[m[m
+[0m
+[37max_net::service:1108] [33mRB_PROTO n=2 rx_us=5 iface_us=12 dispatch_us=31[m[m

@@ -1,0 +1,6 @@
+RESULTS /tmp/linux-final2-matrix/ipc-1M-10hz-1sub-shm-reliable
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":4676.891,"p95_us":6463,"p99_us":8212,"max_us":8212,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/tmp/linux-final2-matrix/ipc-1M-10hz-1sub-shm-reliable

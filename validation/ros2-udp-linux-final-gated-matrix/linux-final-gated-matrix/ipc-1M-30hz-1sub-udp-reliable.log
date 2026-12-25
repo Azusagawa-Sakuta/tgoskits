@@ -1,0 +1,6 @@
+RESULTS /tmp/linux-final-gated-matrix/ipc-1M-30hz-1sub-udp-reliable
+CONFIG mode=ipc transport=udp qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":90,"gaps":0,"mean_us":4800.776,"p95_us":4959,"p99_us":19478,"max_us":19478,"sent":90,"lost":0,"loss_pct":0.0,"target_hz":30.0,"sent_hz":30.0,"received_hz":30.0,"mib_s":30.0}
+PASS rounds=1 results=/tmp/linux-final-gated-matrix/ipc-1M-30hz-1sub-udp-reliable

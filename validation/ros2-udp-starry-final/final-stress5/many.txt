@@ -1,0 +1,8 @@
+RESULTS /tmp/final-stress5/many
+CONFIG mode=ipc transport=udp qos=best_effort processes=4 nodes=4
+ROUND 1/1
+WINDOW 0 ready=4 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1024,"received":300,"gaps":0,"mean_us":585.073,"p95_us":765,"p99_us":1289,"max_us":2450,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+LINK {"source":"source","reader":"reader_1","bytes":1024,"received":300,"gaps":0,"mean_us":680.445,"p95_us":1023,"p99_us":1129,"max_us":3770,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+LINK {"source":"source","reader":"reader_2","bytes":1024,"received":300,"gaps":0,"mean_us":745.83,"p95_us":1181,"p99_us":1503,"max_us":2199,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+PASS rounds=1 results=/tmp/final-stress5/many

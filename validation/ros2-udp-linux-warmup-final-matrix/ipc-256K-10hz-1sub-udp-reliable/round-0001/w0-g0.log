@@ -1,0 +1,16 @@
+WAIT source=0/1 
+RB {"event":"ready","ns":65698826290}
+RB {"event":"tick","ns":65711296380,"counts":[[0,0]]}
+RB {"event":"tick","ns":66000219290,"counts":[[2,0]]}
+RB {"event":"tick","ns":66300291316,"counts":[[5,0]]}
+RB {"event":"tick","ns":66600326068,"counts":[[8,0]]}
+RB {"event":"tick","ns":66900256552,"counts":[[11,0]]}
+RB {"event":"tick","ns":67200276223,"counts":[[14,0]]}
+RB {"event":"tick","ns":67500505167,"counts":[[17,0]]}
+RB {"event":"tick","ns":67800368124,"counts":[[20,0]]}
+RB {"event":"tick","ns":68100315536,"counts":[[23,0]]}
+RB {"event":"tick","ns":68400281362,"counts":[[26,0]]}
+RB {"event":"tick","ns":68700294313,"counts":[[29,0]]}
+RB {"event":"tick","ns":68998743461,"counts":[[30,0]]}
+RB {"event":"tick","ns":69248795076,"counts":[[30,0]]}
+RB {"event":"end","ns":69398737448,"nodes":[{"name":"source","sent":30,"first_ns":65898742725,"last_ns":68798732333,"inputs":{}}]}

@@ -1,0 +1,14 @@
+RESULTS /tmp/stress2-mixed-udp
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":14144.404,"p95_us":27743,"p99_us":42248,"max_us":42248,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":600,"gaps":0,"mean_us":981.097,"p95_us":1927,"p99_us":3115,"max_us":7027,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":89,"gaps":0,"mean_us":40632.767,"p95_us":171007,"p99_us":222222,"max_us":222222,"sent":89,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":29.667,"received_hz":29.667,"mib_s":78.2227}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":1402.084,"p95_us":1749,"p99_us":2664,"max_us":2664,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":600,"gaps":0,"mean_us":1074.704,"p95_us":2075,"p99_us":2459,"max_us":4669,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":88,"gaps":0,"mean_us":803.912,"p95_us":1669,"p99_us":2438,"max_us":2438,"sent":88,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.333,"received_hz":29.333,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":15018.944,"p95_us":67839,"p99_us":82436,"max_us":82436,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":1404.338,"p95_us":2175,"p99_us":9208,"max_us":9208,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":1081.217,"p95_us":1687,"p99_us":3306,"max_us":3306,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=1 results=/tmp/stress2-mixed-udp

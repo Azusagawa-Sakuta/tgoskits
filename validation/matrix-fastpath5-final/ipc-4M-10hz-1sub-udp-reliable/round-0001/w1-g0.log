@@ -1,0 +1,16 @@
+RB {"event":"ready","ns":47887016866}
+RB {"event":"tick","ns":48021631534,"counts":[[0,0]]}
+RB {"event":"tick","ns":48286509382,"counts":[[0,0]]}
+RB {"event":"tick","ns":48586513565,"counts":[[0,4]]}
+RB {"event":"tick","ns":48886465332,"counts":[[0,7]]}
+RB {"event":"tick","ns":49136491852,"counts":[[0,9]]}
+RB {"event":"tick","ns":49436466318,"counts":[[0,12]]}
+RB {"event":"tick","ns":49736465381,"counts":[[0,15]]}
+RB {"event":"tick","ns":49986539654,"counts":[[0,18]]}
+RB {"event":"tick","ns":50236556428,"counts":[[0,20]]}
+RB {"event":"tick","ns":50536458982,"counts":[[0,23]]}
+RB {"event":"tick","ns":50786577870,"counts":[[0,26]]}
+RB {"event":"tick","ns":51086365957,"counts":[[0,29]]}
+RB {"event":"tick","ns":51336471731,"counts":[[0,30]]}
+RB {"event":"tick","ns":51586485816,"counts":[[0,30]]}
+RB {"event":"end","ns":51736557804,"nodes":[{"name":"reader_0","sent":0,"first_ns":0,"last_ns":0,"inputs":{"source":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":853928856,"p95_us":120447,"p99_us":153811,"max_us":153811,"first_ns":48411999151,"last_ns":51179281631}}}]}

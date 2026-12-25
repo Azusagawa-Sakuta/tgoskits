@@ -1,0 +1,96 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 763,
+      "start_ns": 207827685958,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 220999116823,
+      "exit": 0,
+      "reaped_ns": 221267976400
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 764,
+      "start_ns": 207827685958,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 220999512782,
+      "exit": 0,
+      "reaped_ns": 221268394652
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 773,
+      "start_ns": 207827685958,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 220999746250,
+      "exit": 0,
+      "reaped_ns": 221268551721
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 782,
+      "start_ns": 207827685958,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 220999966244,
+      "exit": 0,
+      "reaped_ns": 221268693110
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 790,
+      "start_ns": 207827685958,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 211117878085,
+      "exit": -9,
+      "reaped_ns": 211121279805
+    },
+    {
+      "slot": 4,
+      "generation": 1,
+      "pid": 808,
+      "start_ns": 212746271178,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 216038291459,
+      "exit": -9,
+      "reaped_ns": 216041243310
+    },
+    {
+      "slot": 4,
+      "generation": 2,
+      "pid": 817,
+      "start_ns": 217709169325,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 221000185660,
+      "exit": 0,
+      "reaped_ns": 221268830704
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 207827685958,
+      "end_ns": 210827685958
+    },
+    {
+      "start_ns": 212746271178,
+      "end_ns": 215746271178
+    },
+    {
+      "start_ns": 217709169325,
+      "end_ns": 220709169325
+    }
+  ],
+  "cleanup": {}
+}

@@ -1,0 +1,18 @@
+RESULTS /tmp/after-fullflash-smoke/recovery
+CONFIG mode=recovery transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+INJECT 1 slot=4 pid=790 signal=SIGKILL
+WINDOW 1 ready=5 duration=3.0s
+INJECT 2 slot=4 pid=808 signal=SIGKILL
+WINDOW 2 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":132,"gaps":0,"mean_us":867.828,"p95_us":916,"p99_us":10783,"max_us":11301}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":184,"gaps":6,"mean_us":4194.111,"p95_us":1747,"p99_us":130303,"max_us":150019}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":132,"gaps":0,"mean_us":937.521,"p95_us":1607,"p99_us":8783,"max_us":11413}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":132,"gaps":0,"mean_us":655.139,"p95_us":733,"p99_us":2375,"max_us":3960}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":495,"gaps":0,"mean_us":586.757,"p95_us":770,"p99_us":1407,"max_us":4077}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":132,"gaps":0,"mean_us":763.34,"p95_us":1243,"p99_us":2279,"max_us":13205}
+LINK {"source":"decision","reader":"control","bytes":128,"received":132,"gaps":0,"mean_us":607.0,"p95_us":804,"p99_us":1167,"max_us":1618}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":132,"gaps":0,"mean_us":572.27,"p95_us":708,"p99_us":794,"max_us":987}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":38,"gaps":0,"mean_us":8451.485,"p95_us":100095,"p99_us":200234,"max_us":200234}
+PASS rounds=1 results=/tmp/after-fullflash-smoke/recovery

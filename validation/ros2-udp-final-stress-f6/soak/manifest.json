@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "run_id": "rb_b85ba459cbcc",
+  "config": {
+    "mode": "soak",
+    "transport": "udp",
+    "qos": "reliable",
+    "depth": 8,
+    "duration": 3.0,
+    "cycles": 1,
+    "executor": "single",
+    "domain": 82,
+    "max_loss_pct": 0,
+    "ready_timeout": 45,
+    "stagger_ms": 150,
+    "settle_ms": 150,
+    "stall_timeout": 8,
+    "stop_timeout": 12,
+    "interval": 1.0,
+    "size": 1048576,
+    "rate": 10,
+    "subscribers": 1,
+    "workload": "light",
+    "processes": 5,
+    "layout": "processes",
+    "target": "random",
+    "seed": 42,
+    "signal": "kill"
+  },
+  "groups": [
+    [
+      "lidar",
+      "vision"
+    ],
+    [
+      "imu",
+      "decision"
+    ],
+    [
+      "camera",
+      "control"
+    ],
+    [
+      "cloud",
+      "chassis"
+    ],
+    [
+      "estimate",
+      "feedback"
+    ]
+  ],
+  "nodes": {
+    "lidar": {
+      "size": 4096,
+      "rate": 10,
+      "inputs": []
+    },
+    "imu": {
+      "size": 512,
+      "rate": 50,
+      "inputs": []
+    },
+    "camera": {
+      "size": 8192,
+      "rate": 10,
+      "inputs": []
+    },
+    "cloud": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "lidar"
+      ]
+    },
+    "estimate": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "imu"
+      ]
+    },
+    "vision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "camera"
+      ]
+    },
+    "decision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "cloud",
+        "estimate",
+        "vision"
+      ]
+    },
+    "control": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "decision"
+      ]
+    },
+    "chassis": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "control"
+      ]
+    },
+    "feedback": {
+      "size": 0,
+      "rate": 0,
+      "inputs": [
+        "chassis"
+      ]
+    }
+  },
+  "host": [
+    "Linux",
+    "starry",
+    "10.0.0",
+    "10.0.0",
+    "aarch64"
+  ],
+  "worker_sha256": "71a45f0bda43d93b3dc557c6d9d24bc56e8420ecaa5e206eaa2418509ce01a72",
+  "localhost_only": "0",
+  "publication": "SYNCHRONOUS",
+  "profile_sha256": "726fc6a0599cbd906b30a7fc5846f30973fe453fb35b70c27e7f11c298f3a7ea",
+  "rmw": "rmw_fastrtps_cpp"
+}

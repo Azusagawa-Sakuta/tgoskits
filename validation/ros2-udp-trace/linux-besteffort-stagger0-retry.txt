@@ -1,0 +1,10 @@
+# # # RESULTS /root/ros2-udp-besteffort-stagger0-retry
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":1,"gaps":0,"mean_us":5663.341,"p95_us":5664,"p99_us":5664,"max_us":5664,"sent":30,"lost":29,"loss_pct":96.666667,"target_hz":10.0,"sent_hz":10.0,"received_hz":0.333,"mib_s":0.3333}
+round 1: source->reader_0 lost 29/30
+FAIL rounds=1 results=/root/ros2-udp-besteffort-stagger0-retry
+# STAGGER0_RETRY_RC=1
+# LINUX_BESTEFFORT_STAGGER0_RETRY_END
+# # 

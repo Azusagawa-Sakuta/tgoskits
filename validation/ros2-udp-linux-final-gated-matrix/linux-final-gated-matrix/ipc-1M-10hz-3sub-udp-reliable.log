@@ -1,0 +1,8 @@
+RESULTS /tmp/linux-final-gated-matrix/ipc-1M-10hz-3sub-udp-reliable
+CONFIG mode=ipc transport=udp qos=reliable processes=4 nodes=4
+ROUND 1/1
+WINDOW 0 ready=4 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":9029.612,"p95_us":10335,"p99_us":13739,"max_us":13739,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+LINK {"source":"source","reader":"reader_1","bytes":1048576,"received":30,"gaps":0,"mean_us":9256.906,"p95_us":10335,"p99_us":13778,"max_us":13778,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+LINK {"source":"source","reader":"reader_2","bytes":1048576,"received":30,"gaps":0,"mean_us":9561.873,"p95_us":10671,"p99_us":14181,"max_us":14181,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/tmp/linux-final-gated-matrix/ipc-1M-10hz-3sub-udp-reliable

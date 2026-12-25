@@ -1,0 +1,96 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 3453,
+      "start_ns": 697864472183,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 710789655530,
+      "exit": 0,
+      "reaped_ns": 710856261901
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 3454,
+      "start_ns": 697864472183,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 710789962473,
+      "exit": 0,
+      "reaped_ns": 710856495310
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 3461,
+      "start_ns": 697864472183,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 710790237495,
+      "exit": 0,
+      "reaped_ns": 710856639471
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 3469,
+      "start_ns": 697864472183,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 710790513736,
+      "exit": 0,
+      "reaped_ns": 710856786387
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 3477,
+      "start_ns": 697864472183,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 701157900668,
+      "exit": -9,
+      "reaped_ns": 701160492355
+    },
+    {
+      "slot": 4,
+      "generation": 1,
+      "pid": 3498,
+      "start_ns": 702605561697,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 705886645008,
+      "exit": -9,
+      "reaped_ns": 705888955581
+    },
+    {
+      "slot": 4,
+      "generation": 2,
+      "pid": 3507,
+      "start_ns": 707460411831,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 710790781659,
+      "exit": 0,
+      "reaped_ns": 710856922120
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 697864472183,
+      "end_ns": 700864472183
+    },
+    {
+      "start_ns": 702605561697,
+      "end_ns": 705605561697
+    },
+    {
+      "start_ns": 707460411831,
+      "end_ns": 710460411831
+    }
+  ],
+  "cleanup": {}
+}

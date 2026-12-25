@@ -1,0 +1,13 @@
+/root/robot-bench-run # AFTER_CLEAN=0
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /root/issue70-runs/shm-ipc-cleanup-trace
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":7338.605,"p95_us":31199,"p99_us":58264,"max_us":58264,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/root/issue70-runs/shm-ipc-cleanup-trace
+/root/robot-bench-run # SHM_IPC_TRACE_RC=0
+/root/robot-bench-run # total 0
+drwxrwxrwt    2 root     root             2 Jan  1 00:00 [1;34m.[m
+drwxr-xr-x    1 root     root             0 Jan  1 00:00 [1;34m..[m
+/root/robot-bench-run # SHM_IPC_RESIDUE_TRACE_END
+/root/robot-bench-run # /root/robot-bench-run # 

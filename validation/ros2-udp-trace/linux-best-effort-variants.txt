@@ -1,0 +1,16 @@
+# # # RESULTS /root/ros2-udp-besteffort-stagger0
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+FAIL w1-g0.log: no progress or incorrect exit time
+# STAGGER0_RC=1
+# RESULTS /root/ros2-udp-besteffort-depth64
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":29,"gaps":0,"mean_us":423":5023,"p99_us":5294,"max_us":52t":30,"lost":1,"loss_pct":3.333333,"target_hz":10.0,"sent_hz":10.0,"received_hz":9.667,"mib_s":9.6667}
+round 1: source->reader_0 lost 1/30
+FAIL rounds=1 results=/root/ros2-udp-besteffort-depth64
+# DEPTH64_RC=1
+# LINUX_BESTEFFORT_VARIANTS_END
+# # 

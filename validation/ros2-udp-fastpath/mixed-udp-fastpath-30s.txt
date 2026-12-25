@@ -1,0 +1,52 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # [37m[ 20.653388 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=2 rx_us=10 iface_us=9 dispatch_us=101[m[m
+RESULTS /tmp/mixed-udp-proto-profile-30s
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+[37m[ 23.677588 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=2 rx_us=10 iface_us=14 dispatch_us=6[m[m
+[37m[ 24.678247 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=559 rx_us=2278 iface_us=7417 dispatch_us=2650[m[m
+WINDOW 0 ready=5 duration=30.0s
+[37m[ 25.678446 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=534 rx_us=2078 iface_us=4900 dispatch_us=1780[m[m
+[37m[ 26.678534 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4592 rx_us=10790 iface_us=25158 dispatch_us=9470[m[m
+[37m[ 27.678572 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4497 rx_us=10386 iface_us=24656 dispatch_us=9222[m[m
+[37m[ 28.678603 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4640 rx_us=10362 iface_us=25178 dispatch_us=9405[m[m
+[37m[ 29.678680 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4692 rx_us=10613 iface_us=25213 dispatch_us=9406[m[m
+[37m[ 30.678841 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4645 rx_us=10355 iface_us=24810 dispatch_us=9216[m[m
+[37m[ 31.678975 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=5260 rx_us=11419 iface_us=27660 dispatch_us=10331[m[m
+[37m[ 32.679001 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4686 rx_us=10750 iface_us=25399 dispatch_us=9511[m[m
+[37m[ 33.679125 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4617 rx_us=11242 iface_us=25448 dispatch_us=10032[m[m
+[37m[ 34.679148 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4487 rx_us=11320 iface_us=25751 dispatch_us=10075[m[m
+[37m[ 35.679167 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4506 rx_us=11554 iface_us=25805 dispatch_us=10137[m[m
+[37m[ 36.679211 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4573 rx_us=11059 iface_us=25044 dispatch_us=9960[m[m
+[37m[ 37.679232 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4520 rx_us=11853 iface_us=26681 dispatch_us=10383[m[m
+[37m[ 38.679342 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4519 rx_us=10993 iface_us=24858 dispatch_us=9829[m[m
+[37m[ 39.679537 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4892 rx_us=12018 iface_us=27224 dispatch_us=10738[m[m
+ALIVE window=0 elapsed_s=15.0
+[37m[ 40.679765 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4493 rx_us=11317 iface_us=25717 dispatch_us=10088[m[m
+[37m[ 41.680060 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4395 rx_us=11141 iface_us=24736 dispatch_us=9764[m[m
+[37m[ 42.680337 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4624 rx_us=11270 iface_us=25454 dispatch_us=10027[m[m
+[37m[ 43.680489 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4560 rx_us=11941 iface_us=26820 dispatch_us=10508[m[m
+[37m[ 44.680557 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4382 rx_us=11059 iface_us=24873 dispatch_us=9757[m[m
+[37m[ 45.680791 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4561 rx_us=11641 iface_us=25940 dispatch_us=10192[m[m
+[37m[ 46.681197 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4393 rx_us=10847 iface_us=24830 dispatch_us=9711[m[m
+[37m[ 47.681639 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4417 rx_us=11034 iface_us=24815 dispatch_us=9713[m[m
+[37m[ 48.681676 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4759 rx_us=11705 iface_us=26386 dispatch_us=10347[m[m
+[37m[ 49.683019 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4531 rx_us=11902 iface_us=26682 dispatch_us=10418[m[m
+[37m[ 50.683048 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4735 rx_us=12170 iface_us=26950 dispatch_us=10587[m[m
+[37m[ 51.683625 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4569 rx_us=11665 iface_us=25974 dispatch_us=10188[m[m
+[37m[ 52.683640 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4500 rx_us=11500 iface_us=25926 dispatch_us=10162[m[m
+[37m[ 53.683682 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4672 rx_us=11660 iface_us=26102 dispatch_us=10279[m[m
+[37m[ 54.683689 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=4664 rx_us=11757 iface_us=26312 dispatch_us=10323[m[m
+[37m[ 55.702879 7:4294967307 [37max_net::service:1108] [33mRB_PROTO n=3493 rx_us=8945 iface_us=20272 dispatch_us=7936[m[m
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":300,"gaps":0,"mean_us":10873.853,"p95_us":13039,"p99_us":13935,"max_us":83731,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":6000,"gaps":0,"mean_us":809.596,"p95_us":1663,"p99_us":2207,"max_us":8660,"sent":6000,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":896,"gaps":0,"mean_us":23822.361,"p95_us":28543,"p99_us":95359,"max_us":211444,"sent":896,"lost":0,"loss_pct":0.0,"target_hz":30,"sent_hz":29.867,"received_hz":29.867,"mib_s":78.75}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":300,"gaps":0,"mean_us":1359.344,"p95_us":2207,"p99_us":2635,"max_us":9226,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":5999,"gaps":0,"mean_us":885.721,"p95_us":1783,"p99_us":2351,"max_us":10289,"sent":5999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.967,"received_hz":199.967,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":896,"gaps":0,"mean_us":648.976,"p95_us":976,"p99_us":1277,"max_us":1863,"sent":896,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.867,"received_hz":29.867,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":299,"gaps":0,"mean_us":12520.633,"p95_us":15471,"p99_us":62463,"max_us":146734,"sent":299,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.967,"received_hz":9.967,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":299,"gaps":0,"mean_us":863.852,"p95_us":1477,"p99_us":1889,"max_us":6786,"sent":299,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.967,"received_hz":9.967,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":299,"gaps":0,"mean_us":810.788,"p95_us":1317,"p99_us":1965,"max_us":2611,"sent":299,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.967,"received_hz":9.967,"mib_s":0.0012}
+PASS rounds=1 results=/tmp/mixed-udp-proto-profile-30s
+/root/robot-bench-run # MIXED_UDP_PROTO_PROFILE_30S_RC=0
+/root/robot-bench-run # MIXED_UDP_PROTO_PROFILE_30S_END
+/root/robot-bench-run # /root/robot-bench-run # 

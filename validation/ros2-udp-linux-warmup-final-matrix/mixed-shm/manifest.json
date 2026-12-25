@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "run_id": "rb_a040b4584c99",
+  "config": {
+    "mode": "concurrent",
+    "transport": "shm",
+    "qos": "reliable",
+    "depth": 32,
+    "duration": 3.0,
+    "cycles": 1,
+    "executor": "single",
+    "domain": 82,
+    "max_loss_pct": 0.0,
+    "ready_timeout": 23.0,
+    "stagger_ms": 150,
+    "warmup_ms": 200,
+    "stall_timeout": 8,
+    "stop_timeout": 12,
+    "interval": 2,
+    "size": 1048576,
+    "rate": 10,
+    "subscribers": 1,
+    "workload": "mixed",
+    "processes": 5,
+    "layout": "processes",
+    "target": "random",
+    "seed": 42,
+    "signal": "kill"
+  },
+  "groups": [
+    [
+      "lidar",
+      "vision"
+    ],
+    [
+      "imu",
+      "decision"
+    ],
+    [
+      "camera",
+      "control"
+    ],
+    [
+      "cloud",
+      "chassis"
+    ],
+    [
+      "estimate",
+      "feedback"
+    ]
+  ],
+  "nodes": {
+    "lidar": {
+      "size": 921600,
+      "rate": 10,
+      "inputs": []
+    },
+    "imu": {
+      "size": 512,
+      "rate": 200,
+      "inputs": []
+    },
+    "camera": {
+      "size": 2764800,
+      "rate": 30.05,
+      "inputs": []
+    },
+    "cloud": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "lidar"
+      ]
+    },
+    "estimate": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "imu"
+      ]
+    },
+    "vision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "camera"
+      ]
+    },
+    "decision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "cloud",
+        "estimate",
+        "vision"
+      ]
+    },
+    "control": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "decision"
+      ]
+    },
+    "chassis": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "control"
+      ]
+    },
+    "feedback": {
+      "size": 0,
+      "rate": 0,
+      "inputs": [
+        "chassis"
+      ]
+    }
+  },
+  "host": [
+    "Linux",
+    "localhost",
+    "6.1.84-13-rk2410-nocsf",
+    "#13 SMP Mon Dec  8 13:41:43 UTC 2025",
+    "aarch64"
+  ],
+  "worker_sha256": "abe14bc781b9b6974852e2f0e08d8120723799f43bc13386c277d6e43b306e3f",
+  "localhost_only": "0",
+  "publication": "SYNCHRONOUS",
+  "profile_sha256": "4f1122e650c0c20259246e25eeee7bdb9b2d1ae8842d79e6ad6e4bc7b0ad5917",
+  "rmw": "rmw_fastrtps_cpp"
+}

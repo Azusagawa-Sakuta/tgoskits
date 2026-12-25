@@ -1,0 +1,121 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 120,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713847276730,
+      "exit": 0,
+      "reaped_ns": 714270931316
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 121,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713847825890,
+      "exit": 0,
+      "reaped_ns": 714271276526
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 124,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713848069885,
+      "exit": 0,
+      "reaped_ns": 714271523441
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 127,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713848308125,
+      "exit": 0,
+      "reaped_ns": 714271766669
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 136,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713848540855,
+      "exit": 0,
+      "reaped_ns": 714272007653
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 145,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713848768270,
+      "exit": 0,
+      "reaped_ns": 714272239577
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 152,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713848992063,
+      "exit": 0,
+      "reaped_ns": 714638999033
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 161,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713849222846,
+      "exit": 0,
+      "reaped_ns": 714639288519
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 166,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713849448792,
+      "exit": 0,
+      "reaped_ns": 714639477489
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 172,
+      "start_ns": 473321649930,
+      "end_ns": 713321649930,
+      "signal": 2,
+      "signal_ns": 713849665924,
+      "exit": 0,
+      "reaped_ns": 714639656020
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 473321649930,
+      "end_ns": 713321649930
+    }
+  ],
+  "cleanup": {}
+}

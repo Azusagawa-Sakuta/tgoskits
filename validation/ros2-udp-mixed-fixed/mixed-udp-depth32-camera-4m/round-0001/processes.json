@@ -1,0 +1,66 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 871,
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354,
+      "signal": 2,
+      "signal_ns": 6570274496974,
+      "exit": 0,
+      "reaped_ns": 6570543936886
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 872,
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354,
+      "signal": 2,
+      "signal_ns": 6570275053137,
+      "exit": 0,
+      "reaped_ns": 6570544412724
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 881,
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354,
+      "signal": 2,
+      "signal_ns": 6570275478718,
+      "exit": 0,
+      "reaped_ns": 6570709893245
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 890,
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354,
+      "signal": 2,
+      "signal_ns": 6570275719306,
+      "exit": 0,
+      "reaped_ns": 6570710122748
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 898,
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354,
+      "signal": 2,
+      "signal_ns": 6570275948594,
+      "exit": 0,
+      "reaped_ns": 6570710263226
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 6329760485354,
+      "end_ns": 6569760485354
+    }
+  ],
+  "cleanup": {}
+}

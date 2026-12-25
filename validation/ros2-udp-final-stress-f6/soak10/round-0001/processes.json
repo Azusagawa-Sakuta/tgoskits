@@ -1,0 +1,101 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 999,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196362678162
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 1007,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196363019571
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 1016,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196363182252
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 1024,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196363332578
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 1033,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196363692982
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 1041,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196363896408
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 1045,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196364078206
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 1055,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196364258124
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 1063,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196364439381
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 1072,
+      "start_ns": 192832172310,
+      "end_ns": 195832172310,
+      "signal": 2,
+      "signal_ns": 196364607970
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 192832172310,
+      "end_ns": 195832172310
+    }
+  ],
+  "cleanup": {}
+}

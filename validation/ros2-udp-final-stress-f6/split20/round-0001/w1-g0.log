@@ -1,0 +1,2 @@
+WAIT imu=0/1 
+RB {"event":"ready","ns":231380723874}

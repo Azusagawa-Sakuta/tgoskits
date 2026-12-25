@@ -1,0 +1,145 @@
+{
+  "status": "PASS",
+  "mode": "recovery",
+  "transport": "udp",
+  "rounds": [
+    {
+      "edges": [
+        {
+          "source": "lidar",
+          "reader": "cloud",
+          "bytes": 4096,
+          "received": 117,
+          "gaps": 0,
+          "mean_us": 644.822,
+          "p95_us": 980,
+          "p99_us": 3455,
+          "max_us": 3639
+        },
+        {
+          "source": "imu",
+          "reader": "estimate",
+          "bytes": 512,
+          "received": 183,
+          "gaps": 0,
+          "mean_us": 3307.077,
+          "p95_us": 2815,
+          "p99_us": 110591,
+          "max_us": 130313
+        },
+        {
+          "source": "camera",
+          "reader": "vision",
+          "bytes": 8192,
+          "received": 118,
+          "gaps": 0,
+          "mean_us": 757.283,
+          "p95_us": 1001,
+          "p99_us": 1693,
+          "max_us": 2838
+        },
+        {
+          "source": "cloud",
+          "reader": "decision",
+          "bytes": 128,
+          "received": 117,
+          "gaps": 0,
+          "mean_us": 547.266,
+          "p95_us": 685,
+          "p99_us": 771,
+          "max_us": 884
+        },
+        {
+          "source": "estimate",
+          "reader": "decision",
+          "bytes": 128,
+          "received": 494,
+          "gaps": 0,
+          "mean_us": 512.275,
+          "p95_us": 914,
+          "p99_us": 1079,
+          "max_us": 1797
+        },
+        {
+          "source": "vision",
+          "reader": "decision",
+          "bytes": 128,
+          "received": 118,
+          "gaps": 0,
+          "mean_us": 583.766,
+          "p95_us": 787,
+          "p99_us": 1107,
+          "max_us": 1912
+        },
+        {
+          "source": "decision",
+          "reader": "control",
+          "bytes": 128,
+          "received": 117,
+          "gaps": 0,
+          "mean_us": 579.386,
+          "p95_us": 913,
+          "p99_us": 1001,
+          "max_us": 1161
+        },
+        {
+          "source": "control",
+          "reader": "chassis",
+          "bytes": 128,
+          "received": 117,
+          "gaps": 0,
+          "mean_us": 538.65,
+          "p95_us": 825,
+          "p99_us": 871,
+          "max_us": 2297
+        },
+        {
+          "source": "chassis",
+          "reader": "feedback",
+          "bytes": 128,
+          "received": 36,
+          "gaps": 0,
+          "mean_us": 4685.242,
+          "p95_us": 25023,
+          "p99_us": 127711,
+          "max_us": 127711
+        }
+      ],
+      "workers": 5,
+      "reaped": 7,
+      "recovery": [
+        {
+          "nodes": [
+            "estimate",
+            "feedback"
+          ],
+          "old_pid": 861,
+          "new_pid": 872,
+          "restart_ms": 957.647
+        },
+        {
+          "nodes": [
+            "estimate",
+            "feedback"
+          ],
+          "old_pid": 872,
+          "new_pid": 881,
+          "restart_ms": 941.416
+        }
+      ],
+      "resources": {
+        "peak_rss_kib": 73724,
+        "peak_fds": 60,
+        "peak_sockets": 25,
+        "peak_new_shm_entries": 0,
+        "peak_threads": 45,
+        "cpu_percent": 9.63,
+        "mem_available_delta_kib": -28635,
+        "shm_delta": 0,
+        "lo_rx_bytes": 2958064,
+        "lo_tx_bytes": 2958064
+      },
+      "violations": []
+    }
+  ]
+}

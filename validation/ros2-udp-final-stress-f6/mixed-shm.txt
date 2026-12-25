@@ -1,0 +1,14 @@
+RESULTS /root/final-stress-f6/mixed-shm
+CONFIG mode=concurrent transport=shm qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":5391.94,"p95_us":29087,"p99_us":29222,"max_us":29222,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":592,"gaps":0,"mean_us":377.898,"p95_us":485,"p99_us":1511,"max_us":3294,"sent":592,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":197.333,"received_hz":197.333,"mib_s":0.0964}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":90,"gaps":0,"mean_us":14354.462,"p95_us":47615,"p99_us":120120,"max_us":120120,"sent":90,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":30.0,"received_hz":30.0,"mib_s":79.1016}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":586.972,"p95_us":750,"p99_us":2389,"max_us":2389,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":592,"gaps":0,"mean_us":337.446,"p95_us":463,"p99_us":724,"max_us":3961,"sent":592,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":197.333,"received_hz":197.333,"mib_s":0.0241}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":89,"gaps":0,"mean_us":909.867,"p95_us":640,"p99_us":44529,"max_us":44529,"sent":89,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.667,"received_hz":29.667,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":382.071,"p95_us":574,"p99_us":805,"max_us":805,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":360.506,"p95_us":459,"p99_us":542,"max_us":542,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":347.176,"p95_us":465,"p99_us":483,"max_us":483,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=1 results=/root/final-stress-f6/mixed-shm

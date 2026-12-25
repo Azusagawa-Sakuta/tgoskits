@@ -1,0 +1,3 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # -rw-r--r--    1 root     root        619952 Jan  1 00:32 [0;0m/tmp/fastpath5-evidence.tgz[m
+/root/robot-bench-run # FASTPATH5_EVIDENCE_PACK2_END
+/root/robot-bench-run # /root/robot-bench-run # 

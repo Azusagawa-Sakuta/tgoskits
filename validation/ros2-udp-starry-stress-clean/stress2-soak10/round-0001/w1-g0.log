@@ -1,0 +1,16 @@
+WAIT imu=0/1 
+RB {"event":"ready","ns":73428631986}
+RB {"event":"tick","ns":75235227188,"counts":[[0,0]]}
+RB {"event":"tick","ns":75528818185,"counts":[[8,0]]}
+RB {"event":"tick","ns":75828735106,"counts":[[23,0]]}
+RB {"event":"tick","ns":76128646419,"counts":[[38,0]]}
+RB {"event":"tick","ns":76428722348,"counts":[[53,0]]}
+RB {"event":"tick","ns":76728731178,"counts":[[68,0]]}
+RB {"event":"tick","ns":77028727680,"counts":[[83,0]]}
+RB {"event":"tick","ns":77328753064,"counts":[[98,0]]}
+RB {"event":"tick","ns":77628732219,"counts":[[113,0]]}
+RB {"event":"tick","ns":77928708354,"counts":[[128,0]]}
+RB {"event":"tick","ns":78178740207,"counts":[[140,0]]}
+RB {"event":"tick","ns":78478659613,"counts":[[150,0]]}
+RB {"event":"tick","ns":78778688460,"counts":[[150,0]]}
+RB {"event":"end","ns":78928793333,"nodes":[{"name":"imu","sent":150,"first_ns":75387813668,"last_ns":78367853309,"inputs":{}}]}

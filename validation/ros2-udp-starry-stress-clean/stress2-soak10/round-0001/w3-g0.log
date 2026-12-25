@@ -1,0 +1,16 @@
+WAIT cloud=0/1 lidar->cloud 
+RB {"event":"ready","ns":74038732976}
+RB {"event":"tick","ns":75235287149,"counts":[[0,0]]}
+RB {"event":"tick","ns":75488617489,"counts":[[1,1]]}
+RB {"event":"tick","ns":75788634218,"counts":[[4,4]]}
+RB {"event":"tick","ns":76088639656,"counts":[[7,7]]}
+RB {"event":"tick","ns":76338685088,"counts":[[10,10]]}
+RB {"event":"tick","ns":76638538688,"counts":[[13,13]]}
+RB {"event":"tick","ns":76888639415,"counts":[[15,15]]}
+RB {"event":"tick","ns":77188640172,"counts":[[18,18]]}
+RB {"event":"tick","ns":77488575105,"counts":[[21,21]]}
+RB {"event":"tick","ns":77788660857,"counts":[[24,24]]}
+RB {"event":"tick","ns":78088652940,"counts":[[27,27]]}
+RB {"event":"tick","ns":78388527704,"counts":[[30,30]]}
+RB {"event":"tick","ns":78638654683,"counts":[[30,30]]}
+RB {"event":"end","ns":78938708039,"nodes":[{"name":"cloud","sent":30,"first_ns":75391630600,"last_ns":78289854793,"inputs":{"lidar":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":23645025,"p95_us":2299,"p99_us":2552,"max_us":2552,"first_ns":75391624768,"last_ns":78289850279}}}]}

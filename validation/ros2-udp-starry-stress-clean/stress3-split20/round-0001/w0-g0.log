@@ -1,0 +1,2 @@
+WAIT lidar=0/1 
+RB {"event":"ready","ns":178928028699}

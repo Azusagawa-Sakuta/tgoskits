@@ -1,0 +1,35 @@
+.....E................
+======================================================================
+ERROR: test_forced_transports (test_bench.WorkloadTests.test_forced_transports)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/python311/python/lib/python3.11/xml/etree/ElementTree.py", line 1530, in __init__
+    from xml.parsers import expat
+  File "/opt/python311/python/lib/python3.11/xml/parsers/expat.py", line 4, in <module>
+    from pyexpat import *
+ModuleNotFoundError: No module named 'pyexpat'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/python311/python/lib/python3.11/xml/etree/ElementTree.py", line 1533, in __init__
+    import pyexpat as expat
+ModuleNotFoundError: No module named 'pyexpat'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/root/robot-bench-run/test_bench.py", line 63, in test_forced_transports
+    xml = ElementTree.fromstring(profile(config('ipc', '--transport', transport), 20))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python311/python/lib/python3.11/xml/etree/ElementTree.py", line 1349, in XML
+    parser = XMLParser(target=TreeBuilder())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python311/python/lib/python3.11/xml/etree/ElementTree.py", line 1535, in __init__
+    raise ImportError(
+ImportError: No module named expat; use SimpleXMLTreeBuilder instead
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.181s
+
+FAILED (errors=1)

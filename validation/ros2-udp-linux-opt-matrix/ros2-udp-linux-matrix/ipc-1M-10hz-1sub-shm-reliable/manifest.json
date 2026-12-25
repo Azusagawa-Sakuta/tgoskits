@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "run_id": "rb_ccdc3204568f",
+  "config": {
+    "mode": "ipc",
+    "transport": "shm",
+    "qos": "reliable",
+    "depth": 8,
+    "duration": 3.0,
+    "cycles": 1,
+    "executor": "single",
+    "domain": 82,
+    "max_loss_pct": 0.0,
+    "ready_timeout": 23.0,
+    "stagger_ms": 150,
+    "stall_timeout": 8,
+    "stop_timeout": 12,
+    "interval": 2,
+    "size": 1048576,
+    "rate": 10.0,
+    "subscribers": 1,
+    "workload": "light",
+    "processes": 10,
+    "layout": "processes",
+    "target": "random",
+    "seed": 42,
+    "signal": "kill"
+  },
+  "groups": [
+    [
+      "source"
+    ],
+    [
+      "reader_0"
+    ]
+  ],
+  "nodes": {
+    "source": {
+      "size": 1048576,
+      "rate": 10.0,
+      "inputs": []
+    },
+    "reader_0": {
+      "size": 0,
+      "rate": 0,
+      "inputs": [
+        "source"
+      ]
+    }
+  },
+  "host": [
+    "Linux",
+    "localhost",
+    "6.1.84-13-rk2410-nocsf",
+    "#13 SMP Mon Dec  8 13:41:43 UTC 2025",
+    "aarch64"
+  ],
+  "worker_sha256": "71a45f0bda43d93b3dc557c6d9d24bc56e8420ecaa5e206eaa2418509ce01a72",
+  "localhost_only": "0",
+  "publication": "SYNCHRONOUS",
+  "profile_sha256": "0228645b01cea3b7bb49af682bfeb9f3a299e9b0ace7f2997cd810f25c30d5fc",
+  "rmw": "rmw_fastrtps_cpp"
+}

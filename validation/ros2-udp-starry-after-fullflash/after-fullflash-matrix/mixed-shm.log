@@ -1,0 +1,14 @@
+RESULTS /tmp/after-fullflash-matrix/mixed-shm
+CONFIG mode=concurrent transport=shm qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":8961.449,"p95_us":48639,"p99_us":55799,"max_us":55799,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":598,"gaps":0,"mean_us":632.469,"p95_us":726,"p99_us":6815,"max_us":12391,"sent":598,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.333,"received_hz":199.333,"mib_s":0.0973}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":88,"gaps":0,"mean_us":40109.078,"p95_us":220671,"p99_us":284799,"max_us":284799,"sent":88,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":29.333,"received_hz":29.333,"mib_s":77.3438}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":989.65,"p95_us":4959,"p99_us":6658,"max_us":6658,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":598,"gaps":0,"mean_us":615.762,"p95_us":746,"p99_us":7199,"max_us":13143,"sent":598,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.333,"received_hz":199.333,"mib_s":0.0243}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":88,"gaps":0,"mean_us":853.378,"p95_us":1231,"p99_us":11079,"max_us":11079,"sent":88,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.333,"received_hz":29.333,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":28,"gaps":0,"mean_us":3248.249,"p95_us":23071,"p99_us":29314,"max_us":29314,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":28,"gaps":0,"mean_us":599.236,"p95_us":873,"p99_us":896,"max_us":896,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":28,"gaps":0,"mean_us":797.724,"p95_us":1469,"p99_us":6327,"max_us":6327,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+PASS rounds=1 results=/tmp/after-fullflash-matrix/mixed-shm

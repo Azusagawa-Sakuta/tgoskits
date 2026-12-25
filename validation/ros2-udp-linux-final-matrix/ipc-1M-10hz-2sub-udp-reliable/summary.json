@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "mode": "ipc",
+  "transport": "udp",
+  "rounds": [
+    {
+      "edges": [
+        {
+          "source": "source",
+          "reader": "reader_0",
+          "bytes": 1048576,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 7975.404,
+          "p95_us": 8831,
+          "p99_us": 20739,
+          "max_us": 20739,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 10.0
+        },
+        {
+          "source": "source",
+          "reader": "reader_1",
+          "bytes": 1048576,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 6989.599,
+          "p95_us": 7783,
+          "p99_us": 20616,
+          "max_us": 20616,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 10.0
+        }
+      ],
+      "workers": 3,
+      "reaped": 3,
+      "recovery": [],
+      "resources": {
+        "peak_rss_kib": 58876,
+        "peak_fds": 36,
+        "peak_sockets": 15,
+        "peak_new_shm_entries": 0,
+        "peak_threads": 27,
+        "cpu_percent": 16.67,
+        "mem_available_delta_kib": 2396,
+        "shm_delta": 0,
+        "lo_rx_bytes": 63720660,
+        "lo_tx_bytes": 63720660
+      },
+      "violations": []
+    }
+  ]
+}

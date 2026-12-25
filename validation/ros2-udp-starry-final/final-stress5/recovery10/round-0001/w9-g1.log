@@ -1,0 +1,15 @@
+WAIT chassis->feedback 
+RB {"event":"ready","ns":743789041743}
+RB {"event":"tick","ns":744201700845,"counts":[[0,1]]}
+RB {"event":"tick","ns":744489001294,"counts":[[0,8]]}
+RB {"event":"tick","ns":744739100429,"counts":[[0,10]]}
+RB {"event":"tick","ns":745039032523,"counts":[[0,13]]}
+RB {"event":"tick","ns":745289103085,"counts":[[0,16]]}
+RB {"event":"tick","ns":745588999040,"counts":[[0,19]]}
+RB {"event":"tick","ns":745839134045,"counts":[[0,21]]}
+RB {"event":"tick","ns":746139142390,"counts":[[0,24]]}
+RB {"event":"tick","ns":746439107015,"counts":[[0,27]]}
+RB {"event":"tick","ns":746739088257,"counts":[[0,30]]}
+RB {"event":"tick","ns":747039061173,"counts":[[0,33]]}
+RB {"event":"tick","ns":747339098450,"counts":[[0,36]]}
+RB {"event":"tick","ns":747639121808,"counts":[[0,39]]}

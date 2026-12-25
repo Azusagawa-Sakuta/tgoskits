@@ -1,0 +1,6 @@
+RESULTS /root/ros2-udp-linux-warmup-final-matrix/ipc-64K-10hz-1sub-udp-reliable
+CONFIG mode=ipc transport=udp qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":65536,"received":30,"gaps":0,"mean_us":919.072,"p95_us":937,"p99_us":2406,"max_us":2406,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.625}
+PASS rounds=1 results=/root/ros2-udp-linux-warmup-final-matrix/ipc-64K-10hz-1sub-udp-reliable

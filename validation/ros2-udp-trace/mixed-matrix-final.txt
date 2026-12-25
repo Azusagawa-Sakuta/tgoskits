@@ -1,0 +1,88 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # CASE 1/2 mixed-udp
+RESULT mixed-udp exit=0 status=PASS timed_out=False
+CASE 2/2 mixed-shm
+RESULT mixed-shm exit=0 status=PASS timed_out=False
+MATRIX cases=2 failures=0 output=/tmp/mixed-matrix-final
+/root/robot-bench-run # MIXED_MATRIX_FINAL_RC=0
+/root/robot-bench-run # {
+  "version": 1,
+  "runner": "/root/robot-bench-run/robot-bench",
+  "cases": [
+    {
+      "id": "mixed-udp",
+      "sweeps": [
+        "mixed"
+      ],
+      "command": [
+        "/root/robot-bench-run/robot-bench",
+        "--mode",
+        "concurrent",
+        "--workload",
+        "mixed",
+        "--processes",
+        "5",
+        "--depth",
+        "32",
+        "--transport",
+        "udp",
+        "--qos",
+        "reliable",
+        "--duration",
+        "3.0",
+        "--ready-timeout",
+        "23.0",
+        "--max-loss-pct",
+        "0.000000",
+        "--output",
+        "/tmp/mixed-matrix-final/mixed-udp"
+      ],
+      "output": "/tmp/mixed-matrix-final/mixed-udp",
+      "started_ns": 7143016558421,
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_s": 6.462,
+      "console": "/tmp/mixed-matrix-final/mixed-udp.log",
+      "status": "PASS"
+    },
+    {
+      "id": "mixed-shm",
+      "sweeps": [
+        "mixed"
+      ],
+      "command": [
+        "/root/robot-bench-run/robot-bench",
+        "--mode",
+        "concurrent",
+        "--workload",
+        "mixed",
+        "--processes",
+        "5",
+        "--depth",
+        "32",
+        "--transport",
+        "shm",
+        "--qos",
+        "reliable",
+        "--duration",
+        "3.0",
+        "--ready-timeout",
+        "23.0",
+        "--max-loss-pct",
+        "0.000000",
+        "--output",
+        "/tmp/mixed-matrix-final/mixed-shm"
+      ],
+      "output": "/tmp/mixed-matrix-final/mixed-shm",
+      "started_ns": 7149482714973,
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_s": 8.876,
+      "console": "/tmp/mixed-matrix-final/mixed-shm.log",
+      "status": "PASS"
+    }
+  ],
+  "failures": [],
+  "complete": true
+}
+/root/robot-bench-run # MIXED_MATRIX_FINAL_END
+/root/robot-bench-run # /root/robot-bench-run # 

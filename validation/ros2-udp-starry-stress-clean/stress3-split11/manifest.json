@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "run_id": "rb_1040918f378a",
+  "config": {
+    "mode": "concurrent",
+    "transport": "udp",
+    "qos": "reliable",
+    "depth": 8,
+    "duration": 3.0,
+    "cycles": 1,
+    "executor": "single",
+    "domain": 82,
+    "max_loss_pct": 0,
+    "ready_timeout": 45,
+    "stagger_ms": 150,
+    "stall_timeout": 8,
+    "stop_timeout": 60.0,
+    "interval": 2,
+    "size": 1048576,
+    "rate": 10,
+    "subscribers": 1,
+    "workload": "light",
+    "processes": 11,
+    "layout": "processes",
+    "target": "random",
+    "seed": 42,
+    "signal": "kill"
+  },
+  "groups": [
+    [
+      "lidar"
+    ],
+    [
+      "imu"
+    ],
+    [
+      "camera"
+    ],
+    [
+      "cloud"
+    ],
+    [
+      "estimate"
+    ],
+    [
+      "vision"
+    ],
+    [
+      "decision"
+    ],
+    [
+      "control"
+    ],
+    [
+      "chassis"
+    ],
+    [
+      "feedback"
+    ],
+    [
+      "observer_10"
+    ]
+  ],
+  "nodes": {
+    "lidar": {
+      "size": 4096,
+      "rate": 10,
+      "inputs": []
+    },
+    "imu": {
+      "size": 512,
+      "rate": 50,
+      "inputs": []
+    },
+    "camera": {
+      "size": 8192,
+      "rate": 10,
+      "inputs": []
+    },
+    "cloud": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "lidar"
+      ]
+    },
+    "estimate": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "imu"
+      ]
+    },
+    "vision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "camera"
+      ]
+    },
+    "decision": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "cloud",
+        "estimate",
+        "vision"
+      ]
+    },
+    "control": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "decision"
+      ]
+    },
+    "chassis": {
+      "size": 128,
+      "rate": 0,
+      "inputs": [
+        "control"
+      ]
+    },
+    "feedback": {
+      "size": 0,
+      "rate": 0,
+      "inputs": [
+        "chassis"
+      ]
+    },
+    "observer_10": {
+      "size": 0,
+      "rate": 0,
+      "inputs": [
+        "chassis"
+      ]
+    }
+  },
+  "host": [
+    "Linux",
+    "starry",
+    "10.0.0",
+    "10.0.0",
+    "aarch64"
+  ],
+  "worker_sha256": "bde4d38b0d04980624f400dc73484009191784f06ee74b6bb7644c88568feceb",
+  "localhost_only": "0",
+  "publication": "SYNCHRONOUS",
+  "profile_sha256": "869e28dd58fffc4080694666eac10d9be0e249c13638e82555322dca195b9ccb",
+  "rmw": "rmw_fastrtps_cpp"
+}

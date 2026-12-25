@@ -1,0 +1,8 @@
+RESULTS /root/ros2-udp-linux-matrix/ipc-1M-10hz-3sub-udp-reliable
+CONFIG mode=ipc transport=udp qos=reliable processes=4 nodes=4
+ROUND 1/1
+WINDOW 0 ready=4 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":8986.434,"p95_us":9855,"p99_us":22809,"max_us":22809,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+LINK {"source":"source","reader":"reader_1","bytes":1048576,"received":30,"gaps":0,"mean_us":9045.311,"p95_us":9791,"p99_us":22654,"max_us":22654,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+LINK {"source":"source","reader":"reader_2","bytes":1048576,"received":30,"gaps":0,"mean_us":8815.359,"p95_us":9935,"p99_us":22974,"max_us":22974,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/root/ros2-udp-linux-matrix/ipc-1M-10hz-3sub-udp-reliable

@@ -1,0 +1,112 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 3304,
+      "start_ns": 678961786062,
+      "end_ns": 681961786062,
+      "signal": 2,
+      "signal_ns": 682502715679,
+      "exit": 0,
+      "reaped_ns": 682569240917
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 3305,
+      "start_ns": 678961786062,
+      "end_ns": 681961786062,
+      "signal": 2,
+      "signal_ns": 682503230553,
+      "exit": 0,
+      "reaped_ns": 682569521552
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 3308,
+      "start_ns": 678961786062,
+      "end_ns": 681961786062,
+      "signal": 2,
+      "signal_ns": 682503483429,
+      "exit": 0,
+      "reaped_ns": 682569687573
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 3311,
+      "start_ns": 678961786062,
+      "end_ns": 681961786062,
+      "signal": 2,
+      "signal_ns": 682503705459,
+      "exit": 0,
+      "reaped_ns": 682569848302
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 3314,
+      "start_ns": 678961786062,
+      "end_ns": 681961786062,
+      "signal": 2,
+      "signal_ns": 682503923237,
+      "exit": 0,
+      "reaped_ns": 682570003163
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 678961786062,
+      "end_ns": 681961786062
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [
+      "fastrtps_09cab2d7b1bbd4d9",
+      "fastrtps_09cab2d7b1bbd4d9_el",
+      "fastrtps_6e5d56368b6cbb4e",
+      "fastrtps_6e5d56368b6cbb4e_el",
+      "fastrtps_8d7ea16c62de5244",
+      "fastrtps_8d7ea16c62de5244_el",
+      "fastrtps_cd640cc284b00340",
+      "fastrtps_cd640cc284b00340_el",
+      "fastrtps_ea9b2815505e71f5",
+      "fastrtps_ea9b2815505e71f5_el",
+      "fastrtps_port27900",
+      "fastrtps_port27900_sl",
+      "fastrtps_port27910",
+      "fastrtps_port27910_el",
+      "fastrtps_port27911",
+      "fastrtps_port27911_el",
+      "fastrtps_port27912",
+      "fastrtps_port27912_el",
+      "fastrtps_port27913",
+      "fastrtps_port27913_el",
+      "fastrtps_port27914",
+      "fastrtps_port27914_el",
+      "fastrtps_port27915",
+      "fastrtps_port27915_el",
+      "fastrtps_port27916",
+      "fastrtps_port27916_el",
+      "fastrtps_port27917",
+      "fastrtps_port27917_el",
+      "fastrtps_port27918",
+      "fastrtps_port27918_el",
+      "fastrtps_port27919",
+      "fastrtps_port27919_el",
+      "sem.fastrtps_port27900_mutex",
+      "sem.fastrtps_port27910_mutex",
+      "sem.fastrtps_port27911_mutex",
+      "sem.fastrtps_port27912_mutex",
+      "sem.fastrtps_port27913_mutex",
+      "sem.fastrtps_port27914_mutex",
+      "sem.fastrtps_port27915_mutex",
+      "sem.fastrtps_port27916_mutex",
+      "sem.fastrtps_port27917_mutex",
+      "sem.fastrtps_port27918_mutex",
+      "sem.fastrtps_port27919_mutex"
+    ]
+  }
+}

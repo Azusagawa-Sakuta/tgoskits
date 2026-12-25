@@ -1,0 +1,104 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /tmp/mixed-udp-gap-trace-4m
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=240.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.0
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.0
+ALIVE window=0 elapsed_s=75.2
+ALIVE window=0 elapsed_s=90.0
+ALIVE window=0 elapsed_s=105.0
+ALIVE window=0 elapsed_s=120.1
+ALIVE window=0 elapsed_s=135.0
+ALIVE window=0 elapsed_s=150.0
+ALIVE window=0 elapsed_s=165.0
+ALIVE window=0 elapsed_s=180.0
+ALIVE window=0 elapsed_s=195.2
+ALIVE window=0 elapsed_s=210.0
+ALIVE window=0 elapsed_s=225.0
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":2400,"gaps":0,"mean_us":23330.735,"p95_us":25791,"p99_us":28095,"max_us":45178,"sent":2400,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":47924,"gaps":0,"mean_us":3690.956,"p95_us":5591,"p99_us":6503,"max_us":19415,"sent":47924,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.683,"received_hz":199.683,"mib_s":0.0975}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":6767,"gaps":89,"mean_us":64302.517,"p95_us":132351,"p99_us":308223,"max_us":545221,"sent":6856,"lost":89,"loss_pct":1.298133,"target_hz":30,"sent_hz":28.567,"received_hz":28.196,"mib_s":74.3445}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":2400,"gaps":0,"mean_us":3853.921,"p95_us":5991,"p99_us":8351,"max_us":16652,"sent":2400,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":47923,"gaps":0,"mean_us":3830.203,"p95_us":6095,"p99_us":7319,"max_us":20414,"sent":47923,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.679,"received_hz":199.679,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":6765,"gaps":0,"mean_us":3725.389,"p95_us":5671,"p99_us":7351,"max_us":18678,"sent":6765,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":28.188,"received_hz":28.188,"mib_s":0.0034}
+LINK {"source":"decision","reader":"control","bytes":128,"received":2399,"gaps":0,"mean_us":7265970.77,"p95_us":14516223,"p99_us":15286271,"max_us":15427396,"sent":2399,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.996,"received_hz":9.996,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":2245,"gaps":0,"mean_us":3030.988,"p95_us":5511,"p99_us":6663,"max_us":8178,"sent":2245,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.354,"received_hz":9.354,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":2245,"gaps":0,"mean_us":3324.419,"p95_us":5911,"p99_us":7231,"max_us":15803,"sent":2245,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.354,"received_hz":9.354,"mib_s":0.0011}
+round 1: camera->vision lost 89/6856
+FAIL rounds=1 results=/tmp/mixed-udp-gap-trace-4m
+/root/robot-bench-run # MIXED_UDP_GAP_TRACE_4M_RC=1
+/root/robot-bench-run # ----GAPS----
+/root/robot-bench-run # RB_TAKE_GAP ns=4211789871252 sub=0x402466d0 seq=2901 last_seq=2899 missing=1
+RB_TAKE_GAP ns=4211890468251 sub=0x402466d0 seq=2907 last_seq=2905 missing=1
+RB_TAKE_GAP ns=4212016369446 sub=0x402466d0 seq=2914 last_seq=2907 missing=6
+RB_TAKE_GAP ns=4212158389815 sub=0x402466d0 seq=2919 last_seq=2914 missing=4
+RB_TAKE_GAP ns=4212748358953 sub=0x402466d0 seq=2936 last_seq=2933 missing=2
+RB_TAKE_GAP ns=4212826387497 sub=0x402466d0 seq=2938 last_seq=2936 missing=1
+RB_TAKE_GAP ns=4213061389838 sub=0x402466d0 seq=2945 last_seq=2943 missing=1
+RB_TAKE_GAP ns=4213128934583 sub=0x402466d0 seq=2947 last_seq=2945 missing=1
+RB_TAKE_GAP ns=4213205578614 sub=0x402466d0 seq=2949 last_seq=2947 missing=1
+RB_TAKE_GAP ns=4213421144361 sub=0x402466d0 seq=2956 last_seq=2954 missing=1
+RB_TAKE_GAP ns=4213551001998 sub=0x402466d0 seq=2960 last_seq=2958 missing=1
+RB_TAKE_GAP ns=4214032729511 sub=0x402466d0 seq=2974 last_seq=2972 missing=1
+RB_TAKE_GAP ns=4215037742680 sub=0x402466d0 seq=3003 last_seq=2999 missing=3
+RB_TAKE_GAP ns=4215136121460 sub=0x402466d0 seq=3006 last_seq=3004 missing=1
+RB_TAKE_GAP ns=4215749588059 sub=0x402466d0 seq=3024 last_seq=3021 missing=2
+RB_TAKE_GAP ns=4216063159559 sub=0x402466d0 seq=3033 last_seq=3030 missing=2
+RB_TAKE_GAP ns=4216156918406 sub=0x402466d0 seq=3036 last_seq=3033 missing=2
+RB_TAKE_GAP ns=4216260100751 sub=0x402466d0 seq=3039 last_seq=3037 missing=1
+RB_TAKE_GAP ns=4216336874579 sub=0x402466d0 seq=3041 last_seq=3039 missing=1
+RB_TAKE_GAP ns=4216739427833 sub=0x402466d0 seq=3053 last_seq=3051 missing=1
+RB_TAKE_GAP ns=4216853425587 sub=0x402466d0 seq=3056 last_seq=3053 missing=2
+RB_TAKE_GAP ns=4217239768947 sub=0x402466d0 seq=3067 last_seq=3065 missing=1
+RB_TAKE_GAP ns=4217339293607 sub=0x402466d0 seq=3070 last_seq=3068 missing=1
+RB_TAKE_GAP ns=4217433078625 sub=0x402466d0 seq=3073 last_seq=3071 missing=1
+RB_TAKE_GAP ns=4218111677227 sub=0x402466d0 seq=3093 last_seq=3090 missing=2
+RB_TAKE_GAP ns=4241952412704 sub=0x402466d0 seq=3779 last_seq=3776 missing=2
+RB_TAKE_GAP ns=4242054058839 sub=0x402466d0 seq=3782 last_seq=3780 missing=1
+RB_TAKE_GAP ns=4242142763229 sub=0x402466d0 seq=3785 last_seq=3782 missing=2
+RB_TAKE_GAP ns=4242613642580 sub=0x402466d0 seq=3799 last_seq=3797 missing=1
+RB_TAKE_GAP ns=4242730264849 sub=0x402466d0 seq=3803 last_seq=3799 missing=3
+RB_TAKE_GAP ns=4243233047890 sub=0x402466d0 seq=3817 last_seq=3815 missing=1
+RB_TAKE_GAP ns=4243627884622 sub=0x402466d0 seq=3829 last_seq=3826 missing=2
+RB_TAKE_GAP ns=4243730340875 sub=0x402466d0 seq=3832 last_seq=3829 missing=2
+RB_TAKE_GAP ns=4256935096651 sub=0x402466d0 seq=4212 last_seq=4209 missing=2
+RB_TAKE_GAP ns=4257010202158 sub=0x402466d0 seq=4214 last_seq=4212 missing=1
+RB_TAKE_GAP ns=4259162045649 sub=0x402466d0 seq=4275 last_seq=4273 missing=1
+RB_TAKE_GAP ns=4259549103717 sub=0x402466d0 seq=4286 last_seq=4284 missing=1
+RB_TAKE_GAP ns=4259646426962 sub=0x402466d0 seq=4289 last_seq=4287 missing=1
+RB_TAKE_GAP ns=4259749157837 sub=0x402466d0 seq=4292 last_seq=4290 missing=1
+RB_TAKE_GAP ns=4259852915687 sub=0x402466d0 seq=4295 last_seq=4293 missing=1
+RB_TAKE_GAP ns=4259955139190 sub=0x402466d0 seq=4298 last_seq=4296 missing=1
+RB_TAKE_GAP ns=4260157632336 sub=0x402466d0 seq=4304 last_seq=4302 missing=1
+RB_TAKE_GAP ns=4260370955998 sub=0x402466d0 seq=4310 last_seq=4307 missing=2
+RB_TAKE_GAP ns=4260542830758 sub=0x402466d0 seq=4315 last_seq=4313 missing=1
+RB_TAKE_GAP ns=4260737597102 sub=0x402466d0 seq=4321 last_seq=4319 missing=1
+RB_TAKE_GAP ns=4260950503219 sub=0x402466d0 seq=4327 last_seq=4325 missing=1
+RB_TAKE_GAP ns=4261386468680 sub=0x402466d0 seq=4339 last_seq=4336 missing=2
+RB_TAKE_GAP ns=4261446886487 sub=0x402466d0 seq=4341 last_seq=4339 missing=1
+RB_TAKE_GAP ns=4261732771445 sub=0x402466d0 seq=4350 last_seq=4348 missing=1
+RB_TAKE_GAP ns=4261841745199 sub=0x402466d0 seq=4353 last_seq=4350 missing=2
+RB_TAKE_GAP ns=4262343987701 sub=0x402466d0 seq=4368 last_seq=4365 missing=2
+RB_TAKE_GAP ns=4262418655891 sub=0x402466d0 seq=4370 last_seq=4368 missing=1
+RB_TAKE_GAP ns=4263216274813 sub=0x402466d0 seq=4393 last_seq=4391 missing=1
+RB_TAKE_GAP ns=4263332575506 sub=0x402466d0 seq=4397 last_seq=4393 missing=3
+RB_TAKE_GAP ns=4264462456240 sub=0x402466d0 seq=4429 last_seq=4427 missing=1
+RB_TAKE_GAP ns=4264566094984 sub=0x402466d0 seq=4432 last_seq=4430 missing=1
+RB_TAKE_GAP ns=4264743186722 sub=0x402466d0 seq=4437 last_seq=4435 missing=1
+RB_TAKE_GAP ns=4264942227573 sub=0x402466d0 seq=4443 last_seq=4441 missing=1
+RB_TAKE_GAP ns=4265132475296 sub=0x402466d0 seq=4449 last_seq=4447 missing=1
+RB_TAKE_GAP ns=4265308838731 sub=0x402466d0 seq=4454 last_seq=4452 missing=1
+/root/robot-bench-run # ----SUBS----
+/root/robot-bench-run # RB_TAKE_SUB sub=0x402466d0 count=6767 first_seq=1 last_seq=6856 gaps=89
+RB_TAKE_SUB sub=0x4025c8c0 count=47923 first_seq=1 last_seq=47923 gaps=0
+RB_TAKE_SUB sub=0x40248740 count=2400 first_seq=1 last_seq=2400 gaps=0
+RB_TAKE_SUB sub=0x40270f40 count=6765 first_seq=1 last_seq=6765 gaps=0
+RB_TAKE_SUB sub=0x4024aef0 count=2399 first_seq=1 last_seq=2399 gaps=0
+RB_TAKE_SUB sub=0x402302b0 count=2400 first_seq=1 last_seq=2400 gaps=0
+RB_TAKE_SUB sub=0x40261490 count=2245 first_seq=1 last_seq=2245 gaps=0
+RB_TAKE_SUB sub=0x40231f90 count=47924 first_seq=1 last_seq=47924 gaps=0
+RB_TAKE_SUB sub=0x4025c360 count=2245 first_seq=1 last_seq=2245 gaps=0
+/root/robot-bench-run # MIXED_UDP_GAP_TRACE_4M_END
+/root/robot-bench-run # /root/robot-bench-run # 

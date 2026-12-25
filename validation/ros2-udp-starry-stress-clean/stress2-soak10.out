@@ -1,0 +1,5 @@
+RESULTS /tmp/stress2-soak10
+CONFIG mode=soak transport=udp qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=3.0s
+FAIL Command '['/root/robot-bench-run/robot-worker', '/rb_a53763133274/r1', '0', 'reliable', '8', 'single', 'lidar:4096:10:1']' timed out after 11.996951194 seconds

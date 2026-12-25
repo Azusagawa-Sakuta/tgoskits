@@ -1,0 +1,25 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /tmp/mixed-udp-10proc-2m
+CONFIG mode=concurrent transport=udp qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=120.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.1
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.3
+ALIVE window=0 elapsed_s=75.0
+ALIVE window=0 elapsed_s=90.4
+ALIVE window=0 elapsed_s=105.0
+FAIL Command '['/root/robot-bench-run/robot-worker', '/rb_746598687676/r1', '0', 'reliable', '8', 'single', 'lidar:921600:10:1']' timed out after 11.996684535 seconds
+/root/robot-bench-run # MIXED_UDP_10PROC_2M_RC=1
+/root/robot-bench-run # w0-g0.log 403 max_ms 311.5 slow>320 []
+w1-g0.log 430 max_ms 301.5 slow>320 []
+w2-g0.log 408 max_ms 378.7 slow>320 [(337.0, 526.0), (336.0, 526.6), (337.0, 528.4), (322.0, 529.3), (323.0, 530.2), (321.0, 531.4), (327.0, 532.0), (324.0, 532.6), (330.0, 533.2), (323.0, 534.4)]
+w3-g0.log 431 max_ms 300.5 slow>320 []
+w4-g0.log 434 max_ms 302.2 slow>320 []
+w5-g0.log 433 max_ms 330.0 slow>320 [(330.0, 525.4)]
+w6-g0.log 432 max_ms 301.8 slow>320 []
+w7-g0.log 434 max_ms 301.1 slow>320 []
+w8-g0.log 430 max_ms 300.2 slow>320 []
+w9-g0.log 432 max_ms 300.2 slow>320 []
+/root/robot-bench-run # MIXED_UDP_10PROC_2M_END
+/root/robot-bench-run # /root/robot-bench-run # 

@@ -1,0 +1,81 @@
+{
+  "status": "PASS",
+  "mode": "ipc",
+  "transport": "udp",
+  "rounds": [
+    {
+      "edges": [
+        {
+          "source": "source",
+          "reader": "reader_0",
+          "bytes": 1048576,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 12433.236,
+          "p95_us": 14703,
+          "p99_us": 14719,
+          "max_us": 14719,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 10.0
+        },
+        {
+          "source": "source",
+          "reader": "reader_1",
+          "bytes": 1048576,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 12765.141,
+          "p95_us": 14575,
+          "p99_us": 14670,
+          "max_us": 14670,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 10.0
+        },
+        {
+          "source": "source",
+          "reader": "reader_2",
+          "bytes": 1048576,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 12862.45,
+          "p95_us": 14335,
+          "p99_us": 16555,
+          "max_us": 16555,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 10.0
+        }
+      ],
+      "workers": 4,
+      "reaped": 4,
+      "recovery": [],
+      "resources": {
+        "peak_rss_kib": 79968,
+        "peak_fds": 48,
+        "peak_sockets": 20,
+        "peak_new_shm_entries": 0,
+        "peak_threads": 36,
+        "cpu_percent": 34.25,
+        "mem_available_delta_kib": 1200,
+        "shm_delta": 0,
+        "lo_rx_bytes": 94882384,
+        "lo_tx_bytes": 94882384
+      },
+      "violations": []
+    }
+  ]
+}

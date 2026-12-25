@@ -1,0 +1,33 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 333,
+      "start_ns": 39284305381,
+      "end_ns": 42284305381,
+      "signal": 2,
+      "signal_ns": 42792371444,
+      "exit": 0,
+      "reaped_ns": 42956964199
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 342,
+      "start_ns": 39284305381,
+      "end_ns": 42284305381,
+      "signal": 2,
+      "signal_ns": 42792430038,
+      "exit": 0,
+      "reaped_ns": 42957132660
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 39284305381,
+      "end_ns": 42284305381
+    }
+  ],
+  "cleanup": {}
+}

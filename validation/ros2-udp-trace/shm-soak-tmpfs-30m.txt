@@ -1,0 +1,147 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /tmp/shm-soak-tmpfs-30m
+CONFIG mode=soak transport=shm qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=1800.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.2
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.5
+ALIVE window=0 elapsed_s=75.0
+ALIVE window=0 elapsed_s=90.0
+ALIVE window=0 elapsed_s=105.1
+ALIVE window=0 elapsed_s=120.0
+ALIVE window=0 elapsed_s=135.3
+ALIVE window=0 elapsed_s=150.0
+ALIVE window=0 elapsed_s=165.0
+ALIVE window=0 elapsed_s=180.0
+ALIVE window=0 elapsed_s=195.0
+ALIVE window=0 elapsed_s=210.3
+ALIVE window=0 elapsed_s=225.0
+ALIVE window=0 elapsed_s=240.0
+ALIVE window=0 elapsed_s=255.0
+ALIVE window=0 elapsed_s=270.0
+ALIVE window=0 elapsed_s=285.2
+ALIVE window=0 elapsed_s=300.0
+ALIVE window=0 elapsed_s=315.0
+ALIVE window=0 elapsed_s=330.0
+ALIVE window=0 elapsed_s=345.0
+ALIVE window=0 elapsed_s=360.2
+ALIVE window=0 elapsed_s=375.0
+ALIVE window=0 elapsed_s=390.5
+ALIVE window=0 elapsed_s=405.0
+ALIVE window=0 elapsed_s=420.0
+ALIVE window=0 elapsed_s=435.0
+ALIVE window=0 elapsed_s=450.0
+ALIVE window=0 elapsed_s=465.4
+ALIVE window=0 elapsed_s=480.0
+ALIVE window=0 elapsed_s=495.0
+ALIVE window=0 elapsed_s=510.0
+ALIVE window=0 elapsed_s=525.0
+ALIVE window=0 elapsed_s=540.2
+ALIVE window=0 elapsed_s=555.0
+ALIVE window=0 elapsed_s=570.5
+ALIVE window=0 elapsed_s=585.0
+ALIVE window=0 elapsed_s=600.0
+ALIVE window=0 elapsed_s=615.0
+ALIVE window=0 elapsed_s=630.0
+ALIVE window=0 elapsed_s=645.5
+ALIVE window=0 elapsed_s=660.0
+ALIVE window=0 elapsed_s=675.0
+ALIVE window=0 elapsed_s=690.0
+ALIVE window=0 elapsed_s=705.0
+ALIVE window=0 elapsed_s=720.3
+ALIVE window=0 elapsed_s=735.0
+ALIVE window=0 elapsed_s=750.0
+ALIVE window=0 elapsed_s=765.0
+ALIVE window=0 elapsed_s=780.0
+ALIVE window=0 elapsed_s=795.1
+ALIVE window=0 elapsed_s=810.0
+ALIVE window=0 elapsed_s=825.4
+ALIVE window=0 elapsed_s=840.0
+ALIVE window=0 elapsed_s=855.0
+ALIVE window=0 elapsed_s=870.0
+ALIVE window=0 elapsed_s=885.0
+ALIVE window=0 elapsed_s=900.3
+ALIVE window=0 elapsed_s=915.0
+ALIVE window=0 elapsed_s=930.0
+ALIVE window=0 elapsed_s=945.0
+ALIVE window=0 elapsed_s=960.0
+ALIVE window=0 elapsed_s=975.3
+ALIVE window=0 elapsed_s=990.0
+ALIVE window=0 elapsed_s=1005.0
+ALIVE window=0 elapsed_s=1020.0
+ALIVE window=0 elapsed_s=1035.0
+ALIVE window=0 elapsed_s=1050.3
+ALIVE window=0 elapsed_s=1065.0
+ALIVE window=0 elapsed_s=1080.0
+ALIVE window=0 elapsed_s=1095.0
+ALIVE window=0 elapsed_s=1110.0
+ALIVE window=0 elapsed_s=1125.1
+ALIVE window=0 elapsed_s=1140.0
+ALIVE window=0 elapsed_s=1155.0
+ALIVE window=0 elapsed_s=1170.0
+ALIVE window=0 elapsed_s=1185.0
+ALIVE window=0 elapsed_s=1200.1
+ALIVE window=0 elapsed_s=1215.0
+ALIVE window=0 elapsed_s=1230.0
+ALIVE window=0 elapsed_s=1245.0
+ALIVE window=0 elapsed_s=1260.0
+ALIVE window=0 elapsed_s=1275.1
+ALIVE window=0 elapsed_s=1290.0
+ALIVE window=0 elapsed_s=1305.5
+ALIVE window=0 elapsed_s=1320.0
+ALIVE window=0 elapsed_s=1335.0
+ALIVE window=0 elapsed_s=1350.0
+ALIVE window=0 elapsed_s=1365.0
+ALIVE window=0 elapsed_s=1380.3
+ALIVE window=0 elapsed_s=1395.0
+ALIVE window=0 elapsed_s=1410.0
+ALIVE window=0 elapsed_s=1425.0
+ALIVE window=0 elapsed_s=1440.0
+ALIVE window=0 elapsed_s=1455.1
+ALIVE window=0 elapsed_s=1470.0
+ALIVE window=0 elapsed_s=1485.4
+ALIVE window=0 elapsed_s=1500.0
+ALIVE window=0 elapsed_s=1515.0
+ALIVE window=0 elapsed_s=1530.1
+ALIVE window=0 elapsed_s=1545.0
+ALIVE window=0 elapsed_s=1560.0
+ALIVE window=0 elapsed_s=1575.0
+ALIVE window=0 elapsed_s=1590.0
+ALIVE window=0 elapsed_s=1605.0
+ALIVE window=0 elapsed_s=1620.0
+ALIVE window=0 elapsed_s=1635.4
+ALIVE window=0 elapsed_s=1650.0
+ALIVE window=0 elapsed_s=1665.0
+ALIVE window=0 elapsed_s=1680.0
+ALIVE window=0 elapsed_s=1695.0
+ALIVE window=0 elapsed_s=1710.3
+ALIVE window=0 elapsed_s=1725.0
+ALIVE window=0 elapsed_s=1740.5
+ALIVE window=0 elapsed_s=1755.0
+ALIVE window=0 elapsed_s=1770.0
+ALIVE window=0 elapsed_s=1785.0
+CLEANED_SHM fastrtps_port27914
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":18000,"gaps":0,"mean_us":674.606,"p95_us":725,"p99_us":5439,"max_us":26455,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":89999,"gaps":0,"mean_us":595.003,"p95_us":692,"p99_us":4983,"max_us":43204,"sent":89999,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":49.999,"received_hz":49.999,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":18000,"gaps":0,"mean_us":658.366,"p95_us":711,"p99_us":4887,"max_us":15064,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":18000,"gaps":0,"mean_us":602.256,"p95_us":714,"p99_us":5407,"max_us":38860,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":89999,"gaps":0,"mean_us":614.107,"p95_us":769,"p99_us":5735,"max_us":37418,"sent":89999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":49.999,"received_hz":49.999,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":18000,"gaps":0,"mean_us":599.109,"p95_us":659,"p99_us":5447,"max_us":26081,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":17999,"gaps":0,"mean_us":693.029,"p95_us":981,"p99_us":5399,"max_us":37144,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":17999,"gaps":0,"mean_us":715.972,"p95_us":1293,"p99_us":5167,"max_us":34135,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":17999,"gaps":0,"mean_us":629.554,"p95_us":1006,"p99_us":4583,"max_us":37403,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+PASS rounds=1 results=/tmp/shm-soak-tmpfs-30m
+/root/robot-bench-run # SHM_TMPFS_30M_RC=0
+/root/robot-bench-run # w0-g0.log 6057 max_ms 315.0 slow>320 []
+w1-g0.log 6261 max_ms 337.2 slow>320 [(337.0, 887.5)]
+w2-g0.log 6406 max_ms 306.0 slow>320 []
+w3-g0.log 6493 max_ms 300.4 slow>320 []
+w4-g0.log 6114 max_ms 302.9 slow>320 []
+w5-g0.log 6448 max_ms 300.6 slow>320 []
+w6-g0.log 6453 max_ms 306.6 slow>320 []
+w7-g0.log 6465 max_ms 306.0 slow>320 []
+w8-g0.log 6452 max_ms 300.4 slow>320 []
+w9-g0.log 6063 max_ms 303.8 slow>320 []
+/root/robot-bench-run # SHM_TMPFS_30M_END
+/root/robot-bench-run # /root/robot-bench-run # 

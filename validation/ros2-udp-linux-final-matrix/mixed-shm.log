@@ -1,0 +1,14 @@
+RESULTS /root/ros2-udp-linux-final-matrix/mixed-shm
+CONFIG mode=concurrent transport=shm qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":4710.522,"p95_us":6487,"p99_us":10251,"max_us":10251,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":600,"gaps":0,"mean_us":562.646,"p95_us":1157,"p99_us":1465,"max_us":1833,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":90,"gaps":0,"mean_us":11148.11,"p95_us":15951,"p99_us":20591,"max_us":20591,"sent":90,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":30.0,"received_hz":30.0,"mib_s":79.1016}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":576.996,"p95_us":872,"p99_us":905,"max_us":905,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":600,"gaps":0,"mean_us":470.865,"p95_us":994,"p99_us":1227,"max_us":1627,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":89,"gaps":0,"mean_us":504.421,"p95_us":709,"p99_us":744,"max_us":744,"sent":89,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.667,"received_hz":29.667,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":30,"gaps":0,"mean_us":485.065,"p95_us":693,"p99_us":780,"max_us":780,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":30,"gaps":0,"mean_us":467.505,"p95_us":666,"p99_us":678,"max_us":678,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":30,"gaps":0,"mean_us":390.135,"p95_us":649,"p99_us":764,"max_us":764,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+PASS rounds=1 results=/root/ros2-udp-linux-final-matrix/mixed-shm

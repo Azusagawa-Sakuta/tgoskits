@@ -1,0 +1,17 @@
+WAIT vision=0/1 
+RB {"event":"ready","ns":191803953176}
+RB {"event":"tick","ns":192682495840,"counts":[[0,0]]}
+RB {"event":"tick","ns":192953862878,"counts":[[1,1]]}
+RB {"event":"tick","ns":193253849694,"counts":[[4,4]]}
+RB {"event":"tick","ns":193503854511,"counts":[[6,6]]}
+RB {"event":"tick","ns":193803820995,"counts":[[10,10]]}
+RB {"event":"tick","ns":194053845872,"counts":[[12,12]]}
+RB {"event":"tick","ns":194353847794,"counts":[[15,15]]}
+RB {"event":"tick","ns":194653849285,"counts":[[18,18]]}
+RB {"event":"tick","ns":194953839702,"counts":[[21,21]]}
+RB {"event":"tick","ns":195203856999,"counts":[[24,24]]}
+RB {"event":"tick","ns":195453859871,"counts":[[26,26]]}
+RB {"event":"tick","ns":195753842068,"counts":[[29,29]]}
+RB {"event":"tick","ns":196003845623,"counts":[[30,30]]}
+RB {"event":"tick","ns":196303842593,"counts":[[30,30]]}
+RB {"event":"end","ns":196403995757,"nodes":[{"name":"vision","sent":30,"first_ns":192901035566,"last_ns":195799934922,"inputs":{"camera":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":31335107,"p95_us":1721,"p99_us":8685,"max_us":8685,"first_ns":192901029241,"last_ns":195799928781}}}]}

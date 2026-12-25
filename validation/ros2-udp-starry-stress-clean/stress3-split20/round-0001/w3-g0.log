@@ -1,0 +1,15 @@
+WAIT cloud=0/1 lidar->cloud 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+WAIT cloud=0/1 
+RB {"event":"ready","ns":206050635861}

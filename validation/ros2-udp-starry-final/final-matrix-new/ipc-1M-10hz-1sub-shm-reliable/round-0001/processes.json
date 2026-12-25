@@ -1,0 +1,55 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 4305,
+      "start_ns": 900774966414,
+      "end_ns": 903774966414,
+      "signal": 2,
+      "signal_ns": 904314721745,
+      "exit": 0,
+      "reaped_ns": 904380877823
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 4306,
+      "start_ns": 900774966414,
+      "end_ns": 903774966414,
+      "signal": 2,
+      "signal_ns": 904315336370,
+      "exit": 0,
+      "reaped_ns": 904381274310
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 900774966414,
+      "end_ns": 903774966414
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [
+      "fastrtps_4758f296bf15389d",
+      "fastrtps_4758f296bf15389d_el",
+      "fastrtps_f72a8d415d4b17b4",
+      "fastrtps_f72a8d415d4b17b4_el",
+      "fastrtps_port27900",
+      "fastrtps_port27900_sl",
+      "fastrtps_port27910",
+      "fastrtps_port27910_el",
+      "fastrtps_port27911",
+      "fastrtps_port27911_el",
+      "fastrtps_port27912",
+      "fastrtps_port27912_el",
+      "fastrtps_port27913",
+      "fastrtps_port27913_el",
+      "sem.fastrtps_port27900_mutex",
+      "sem.fastrtps_port27910_mutex",
+      "sem.fastrtps_port27911_mutex",
+      "sem.fastrtps_port27912_mutex",
+      "sem.fastrtps_port27913_mutex"
+    ]
+  }
+}

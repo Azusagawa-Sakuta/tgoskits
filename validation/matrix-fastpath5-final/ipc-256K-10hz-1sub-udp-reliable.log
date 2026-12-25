@@ -1,0 +1,6 @@
+RESULTS /tmp/matrix-fastpath-final/ipc-256K-10hz-1sub-udp-reliable
+CONFIG mode=ipc transport=udp qos=reliable processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":262144,"received":30,"gaps":0,"mean_us":2474.501,"p95_us":5911,"p99_us":14143,"max_us":14143,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":2.5}
+PASS rounds=1 results=/tmp/matrix-fastpath-final/ipc-256K-10hz-1sub-udp-reliable

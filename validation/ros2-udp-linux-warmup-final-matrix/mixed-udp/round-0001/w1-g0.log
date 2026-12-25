@@ -1,0 +1,26 @@
+WAIT imu=0/1 decision=0/1 cloud->decision estimate->decision 
+RB {"event":"ready","ns":110878098629}
+RB {"event":"tick","ns":110930759710,"counts":[[0,0],[0,0]]}
+DBG_RX seq=0 size=128
+DBG_RX seq=1 size=128
+DBG_RX seq=2 size=128
+DBG_RX seq=3 size=128
+DBG_RX seq=4 size=128
+DBG_RX seq=5 size=128
+DBG_RX seq=6 size=128
+DBG_RX seq=7 size=128
+DBG_RX seq=8 size=128
+DBG_RX seq=9 size=128
+RB {"event":"tick","ns":111228066111,"counts":[[30,0],[1,36]]}
+RB {"event":"tick","ns":111478068846,"counts":[[80,0],[3,95]]}
+RB {"event":"tick","ns":111728076581,"counts":[[130,0],[5,155]]}
+RB {"event":"tick","ns":112028073267,"counts":[[190,0],[8,227]]}
+RB {"event":"tick","ns":112328073482,"counts":[[250,0],[11,299]]}
+RB {"event":"tick","ns":112578202779,"counts":[[300,0],[14,358]]}
+RB {"event":"tick","ns":112878114521,"counts":[[360,0],[17,430]]}
+RB {"event":"tick","ns":113178175083,"counts":[[420,0],[20,502]]}
+RB {"event":"tick","ns":113478083421,"counts":[[480,0],[23,575]]}
+RB {"event":"tick","ns":113778222145,"counts":[[540,0],[26,646]]}
+RB {"event":"tick","ns":114078097466,"counts":[[600,0],[29,718]]}
+RB {"event":"tick","ns":114378065699,"counts":[[600,0],[29,720]]}
+RB {"event":"end","ns":114628102484,"nodes":[{"name":"imu","sent":600,"first_ns":111082106749,"last_ns":114077338243,"inputs":{}},{"name":"decision","sent":29,"first_ns":111218056549,"last_ns":114020781900,"inputs":{"cloud":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":18972298,"p95_us":976,"p99_us":1292,"max_us":1292,"first_ns":111149718467,"last_ns":114020780600},"estimate":{"received":600,"bad":0,"reordered":0,"gaps":0,"sum_ns":349121513,"p95_us":1443,"p99_us":1843,"max_us":2459,"first_ns":111084323302,"last_ns":114079341344},"vision":{"received":90,"bad":0,"reordered":0,"gaps":0,"sum_ns":49540817,"p95_us":795,"p99_us":847,"max_us":847,"first_ns":111193273811,"last_ns":114079364292}}}]}

@@ -1,0 +1,106 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 1209
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 1217
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 1226
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 1234
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 1243
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 1250
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 1256
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 1266
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 1274
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 1282
+    },
+    {
+      "slot": 10,
+      "generation": 0,
+      "pid": 1292
+    },
+    {
+      "slot": 11,
+      "generation": 0,
+      "pid": 1300
+    },
+    {
+      "slot": 12,
+      "generation": 0,
+      "pid": 1307
+    },
+    {
+      "slot": 13,
+      "generation": 0,
+      "pid": 1314
+    },
+    {
+      "slot": 14,
+      "generation": 0,
+      "pid": 1320
+    },
+    {
+      "slot": 15,
+      "generation": 0,
+      "pid": 1328
+    },
+    {
+      "slot": 16,
+      "generation": 0,
+      "pid": 1335
+    },
+    {
+      "slot": 17,
+      "generation": 0,
+      "pid": 1348
+    },
+    {
+      "slot": 18,
+      "generation": 0,
+      "pid": 1353
+    },
+    {
+      "slot": 19,
+      "generation": 0,
+      "pid": 1355
+    }
+  ],
+  "windows": [],
+  "cleanup": {}
+}

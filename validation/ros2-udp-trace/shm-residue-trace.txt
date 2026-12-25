@@ -1,0 +1,29 @@
+BEFORE_CLEAN:
+~ # total 0
+drwxrwxrwt    2 root     root             2 Jan  1 00:00 [1;34m.[m
+drwxr-xr-x    1 root     root             0 Jan  1 00:00 [1;34m..[m
+~ # ~ # AFTER_CLEAN:
+~ # 0
+~ # /root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /root/issue70-runs/shm-clean-before-test
+CONFIG mode=soak transport=shm qos=reliable processes=10 nodes=10
+ROUND 1/1
+WINDOW 0 ready=10 duration=5.0s
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":50,"gaps":0,"mean_us":1639.961,"p95_us":4079,"p99_us":37311,"max_us":37311,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":249,"gaps":0,"mean_us":933.043,"p95_us":1809,"p99_us":6167,"max_us":57724,"sent":249,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":49.8,"received_hz":49.8,"mib_s":0.0243}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":50,"gaps":0,"mean_us":1440.948,"p95_us":1393,"p99_us":36051,"max_us":36051,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":834.893,"p95_us":2559,"p99_us":6367,"max_us":6367,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":249,"gaps":0,"mean_us":771.958,"p95_us":1881,"p99_us":6023,"max_us":8534,"sent":249,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":49.8,"received_hz":49.8,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":50,"gaps":0,"mean_us":929.881,"p95_us":3899,"p99_us":5696,"max_us":5696,"sent":50,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":49,"gaps":0,"mean_us":664.341,"p95_us":1403,"p99_us":6447,"max_us":6447,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":49,"gaps":0,"mean_us":720.056,"p95_us":975,"p99_us":7200,"max_us":7200,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":49,"gaps":0,"mean_us":922.245,"p95_us":6119,"p99_us":7307,"max_us":7307,"sent":49,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.8,"received_hz":9.8,"mib_s":0.0012}
+PASS rounds=1 results=/root/issue70-runs/shm-clean-before-test
+/root/robot-bench-run # SHM_RESIDUE_TEST_RC=0
+/root/robot-bench-run # AFTER_SHORT_SOAK:
+/root/robot-bench-run # total 0
+drwxrwxrwt    2 root     root             4 Jan  1 00:00 [1;34m.[m
+drwxr-xr-x    1 root     root             0 Jan  1 00:00 [1;34m..[m
+-rw-r--r--    1 root     root         62656 Jan  1 00:00 [0;0mfastrtps_port27915[m
+-rw-r--r--    1 root     root         62656 Jan  1 00:00 [0;0mfastrtps_port27926[m
+/root/robot-bench-run # SHM_RESIDUE_TRACE_END
+/root/robot-bench-run # /root/robot-bench-run # 

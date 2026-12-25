@@ -1,0 +1,57 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /tmp/mixed-udp-layout-probe
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":23862.782,"p95_us":36223,"p99_us":47127,"max_us":47127,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":599,"gaps":0,"mean_us":3443.772,"p95_us":5735,"p99_us":7015,"max_us":14256,"sent":599,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.667,"received_hz":199.667,"mib_s":0.0975}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":74,"gaps":0,"mean_us":80031.158,"p95_us":112639,"p99_us":159618,"max_us":159618,"sent":74,"lost":0,"loss_pct":0.0,"target_hz":30,"sent_hz":24.667,"received_hz":24.667,"mib_s":65.0391}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":3288.931,"p95_us":6151,"p99_us":6891,"max_us":6891,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":598,"gaps":0,"mean_us":3495.491,"p95_us":5823,"p99_us":7215,"max_us":20252,"sent":598,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.333,"received_hz":199.333,"mib_s":0.0243}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":72,"gaps":0,"mean_us":3813.019,"p95_us":7311,"p99_us":10972,"max_us":10972,"sent":72,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":24.0,"received_hz":24.0,"mib_s":0.0029}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":335999.589,"p95_us":530431,"p99_us":548702,"max_us":548702,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":25,"gaps":0,"mean_us":2922.847,"p95_us":5703,"p99_us":6981,"max_us":6981,"sent":25,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":8.333,"received_hz":8.333,"mib_s":0.001}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":25,"gaps":0,"mean_us":3316.578,"p95_us":5879,"p99_us":6371,"max_us":6371,"sent":25,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":8.333,"received_hz":8.333,"mib_s":0.001}
+PASS rounds=1 results=/tmp/mixed-udp-layout-probe
+/root/robot-bench-run # LAYOUT_PROBE_RC=0
+/root/robot-bench-run # RB_PUB_RAW n=0 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=97394704 w6=97394704 w7=0
+RB_PUB_RAW n=1 w0=0 w1=0 w2=0 w3=0 w4=1076045872 w5=1076046000 w6=1076046000 w7=1076014896
+RB_PUB_RAW n=2 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=97394704 w6=97394704 w7=0
+RB_PUB_RAW n=3 w0=0 w1=0 w2=0 w3=0 w4=1076045872 w5=1076046000 w6=1076046000 w7=1076014896
+RB_PUB_RAW n=4 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=97394704 w6=97394704 w7=0
+RB_PUB_RAW n=5 w0=0 w1=0 w2=0 w3=0 w4=1076045872 w5=1076046000 w6=1076046000 w7=1076014896
+RB_PUB_RAW n=6 w0=0 w1=0 w2=0 w3=0 w4=1076045872 w5=1076046000 w6=1076046000 w7=1076014896
+RB_PUB_RAW n=7 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=97394704 w6=97394704 w7=0
+RB_PUB_RAW n=0 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=1 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=2 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=3 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=4 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=5 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=6 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=7 w0=0 w1=0 w2=0 w3=0 w4=1075135296 w5=1075135808 w6=1075135808 w7=0
+RB_PUB_RAW n=0 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=1 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=2 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=3 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=4 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=5 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=6 w0=0 w1=0 w2=0 w3=0 w4=96473104 w5=99237904 w6=99237904 w7=0
+RB_PUB_RAW n=7 w0=0 w1=0 w2=0 w3=0 w4=1076062624 w5=1076062752 w6=1076062752 w7=1076031840
+RB_PUB_RAW n=0 w0=0 w1=0 w2=0 w3=0 w4=1075953568 w5=1075953696 w6=1075953696 w7=1075845792
+RB_PUB_RAW n=1 w0=0 w1=0 w2=0 w3=0 w4=1075953568 w5=1075953696 w6=1075953696 w7=1075845792
+RB_PUB_RAW n=2 w0=0 w1=0 w2=0 w3=0 w4=1075953568 w5=1075953696 w6=1075953696 w7=1075845792
+RB_PUB_RAW n=3 w0=0 w1=0 w2=0 w3=0 w4=1075953568 w5=1075953696 w6=1075953696 w7=1075845792
+RB_PUB_RAW n=4 w0=0 w1=0 w2=0 w3=0 w4=1076154624 w5=1076154752 w6=1076154752 w7=1076123840
+RB_PUB_RAW n=5 w0=0 w1=0 w2=0 w3=0 w4=1076154624 w5=1076154752 w6=1076154752 w7=1076123840
+RB_PUB_RAW n=6 w0=0 w1=0 w2=0 w3=0 w4=1075953568 w5=1075953696 w6=1075953696 w7=1075845792
+RB_PUB_RAW n=7 w0=0 w1=0 w2=0 w3=0 w4=1076154624 w5=1076154752 w6=1076154752 w7=1076123840
+RB_PUB_RAW n=0 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=1 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=2 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=3 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=4 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=5 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=6 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+RB_PUB_RAW n=7 w0=0 w1=0 w2=0 w3=0 w4=1075960336 w5=1075960464 w6=1075960464 w7=1075853232
+/root/robot-bench-run # MIXED_UDP_LAYOUT_PROBE_END
+/root/robot-bench-run # /root/robot-bench-run # 

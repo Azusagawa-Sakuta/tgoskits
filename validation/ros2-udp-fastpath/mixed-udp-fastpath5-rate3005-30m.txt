@@ -1,0 +1,136 @@
+/root/robot-bench-run # /root/robot-bench-run # /root/robot-bench-run # RESULTS /root/issue70-runs/mixed-udp-fastpath5-rate3005-30m
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10
+ROUND 1/1
+WINDOW 0 ready=5 duration=1800.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.0
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.0
+ALIVE window=0 elapsed_s=75.0
+ALIVE window=0 elapsed_s=90.0
+ALIVE window=0 elapsed_s=105.0
+ALIVE window=0 elapsed_s=120.2
+ALIVE window=0 elapsed_s=135.0
+ALIVE window=0 elapsed_s=150.0
+ALIVE window=0 elapsed_s=165.0
+ALIVE window=0 elapsed_s=180.0
+ALIVE window=0 elapsed_s=195.0
+ALIVE window=0 elapsed_s=210.0
+ALIVE window=0 elapsed_s=225.0
+ALIVE window=0 elapsed_s=240.0
+ALIVE window=0 elapsed_s=255.0
+ALIVE window=0 elapsed_s=270.0
+ALIVE window=0 elapsed_s=285.0
+ALIVE window=0 elapsed_s=300.0
+ALIVE window=0 elapsed_s=315.0
+ALIVE window=0 elapsed_s=330.0
+ALIVE window=0 elapsed_s=345.0
+ALIVE window=0 elapsed_s=360.0
+ALIVE window=0 elapsed_s=375.2
+ALIVE window=0 elapsed_s=390.0
+ALIVE window=0 elapsed_s=405.0
+ALIVE window=0 elapsed_s=420.1
+ALIVE window=0 elapsed_s=435.0
+ALIVE window=0 elapsed_s=450.0
+ALIVE window=0 elapsed_s=465.0
+ALIVE window=0 elapsed_s=480.0
+ALIVE window=0 elapsed_s=495.0
+ALIVE window=0 elapsed_s=510.0
+ALIVE window=0 elapsed_s=525.0
+ALIVE window=0 elapsed_s=540.0
+ALIVE window=0 elapsed_s=555.0
+ALIVE window=0 elapsed_s=570.0
+ALIVE window=0 elapsed_s=585.0
+ALIVE window=0 elapsed_s=600.1
+ALIVE window=0 elapsed_s=615.0
+ALIVE window=0 elapsed_s=630.0
+ALIVE window=0 elapsed_s=645.0
+ALIVE window=0 elapsed_s=660.0
+ALIVE window=0 elapsed_s=675.0
+ALIVE window=0 elapsed_s=690.0
+ALIVE window=0 elapsed_s=705.0
+ALIVE window=0 elapsed_s=720.2
+ALIVE window=0 elapsed_s=735.0
+ALIVE window=0 elapsed_s=750.0
+ALIVE window=0 elapsed_s=765.2
+ALIVE window=0 elapsed_s=780.0
+ALIVE window=0 elapsed_s=795.0
+ALIVE window=0 elapsed_s=810.1
+ALIVE window=0 elapsed_s=825.0
+ALIVE window=0 elapsed_s=840.0
+ALIVE window=0 elapsed_s=855.0
+ALIVE window=0 elapsed_s=870.0
+ALIVE window=0 elapsed_s=885.0
+ALIVE window=0 elapsed_s=900.0
+ALIVE window=0 elapsed_s=915.0
+ALIVE window=0 elapsed_s=930.0
+ALIVE window=0 elapsed_s=945.0
+ALIVE window=0 elapsed_s=960.0
+ALIVE window=0 elapsed_s=975.0
+ALIVE window=0 elapsed_s=990.0
+ALIVE window=0 elapsed_s=1005.0
+ALIVE window=0 elapsed_s=1020.0
+ALIVE window=0 elapsed_s=1035.0
+ALIVE window=0 elapsed_s=1050.0
+ALIVE window=0 elapsed_s=1065.0
+ALIVE window=0 elapsed_s=1080.0
+ALIVE window=0 elapsed_s=1095.0
+ALIVE window=0 elapsed_s=1110.0
+ALIVE window=0 elapsed_s=1125.0
+ALIVE window=0 elapsed_s=1140.0
+ALIVE window=0 elapsed_s=1155.2
+ALIVE window=0 elapsed_s=1170.0
+ALIVE window=0 elapsed_s=1185.0
+ALIVE window=0 elapsed_s=1200.0
+ALIVE window=0 elapsed_s=1215.0
+ALIVE window=0 elapsed_s=1230.0
+ALIVE window=0 elapsed_s=1245.0
+ALIVE window=0 elapsed_s=1260.0
+ALIVE window=0 elapsed_s=1275.0
+ALIVE window=0 elapsed_s=1290.0
+ALIVE window=0 elapsed_s=1305.0
+ALIVE window=0 elapsed_s=1320.0
+ALIVE window=0 elapsed_s=1335.0
+ALIVE window=0 elapsed_s=1350.1
+ALIVE window=0 elapsed_s=1365.0
+ALIVE window=0 elapsed_s=1380.0
+ALIVE window=0 elapsed_s=1395.0
+ALIVE window=0 elapsed_s=1410.0
+ALIVE window=0 elapsed_s=1425.0
+ALIVE window=0 elapsed_s=1440.0
+ALIVE window=0 elapsed_s=1455.1
+ALIVE window=0 elapsed_s=1470.0
+ALIVE window=0 elapsed_s=1485.0
+ALIVE window=0 elapsed_s=1500.0
+ALIVE window=0 elapsed_s=1515.0
+ALIVE window=0 elapsed_s=1530.1
+ALIVE window=0 elapsed_s=1545.1
+ALIVE window=0 elapsed_s=1560.0
+ALIVE window=0 elapsed_s=1575.0
+ALIVE window=0 elapsed_s=1590.0
+ALIVE window=0 elapsed_s=1605.3
+ALIVE window=0 elapsed_s=1620.0
+ALIVE window=0 elapsed_s=1635.0
+ALIVE window=0 elapsed_s=1650.2
+ALIVE window=0 elapsed_s=1665.0
+ALIVE window=0 elapsed_s=1680.0
+ALIVE window=0 elapsed_s=1695.1
+ALIVE window=0 elapsed_s=1710.0
+ALIVE window=0 elapsed_s=1725.0
+ALIVE window=0 elapsed_s=1740.1
+ALIVE window=0 elapsed_s=1755.0
+ALIVE window=0 elapsed_s=1770.0
+ALIVE window=0 elapsed_s=1785.0
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":18000,"gaps":0,"mean_us":7736.181,"p95_us":12719,"p99_us":13839,"max_us":65664,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":359999,"gaps":0,"mean_us":794.624,"p95_us":1505,"p99_us":2067,"max_us":11103,"sent":359999,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.999,"received_hz":199.999,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":54074,"gaps":0,"mean_us":17586.463,"p95_us":24831,"p99_us":27807,"max_us":165894,"sent":54074,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":30.041,"received_hz":30.041,"mib_s":79.21}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":18000,"gaps":0,"mean_us":898.436,"p95_us":1775,"p99_us":2319,"max_us":9504,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":359999,"gaps":0,"mean_us":891.357,"p95_us":1689,"p99_us":2167,"max_us":11582,"sent":359999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.999,"received_hz":199.999,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":54074,"gaps":0,"mean_us":676.942,"p95_us":1020,"p99_us":1721,"max_us":10033,"sent":54074,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":30.041,"received_hz":30.041,"mib_s":0.0037}
+LINK {"source":"decision","reader":"control","bytes":128,"received":17999,"gaps":0,"mean_us":4673.425,"p95_us":14239,"p99_us":17087,"max_us":113001,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":17999,"gaps":0,"mean_us":821.175,"p95_us":1533,"p99_us":2099,"max_us":6159,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":17999,"gaps":0,"mean_us":767.232,"p95_us":1379,"p99_us":1937,"max_us":5297,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+PASS rounds=1 results=/root/issue70-runs/mixed-udp-fastpath5-rate3005-30m
+/root/robot-bench-run # MIXED_UDP_FASTPATH5_RATE3005_30M_RC=0
+/root/robot-bench-run # MIXED_UDP_FASTPATH5_RATE3005_30M_END
+/root/robot-bench-run # /root/robot-bench-run # 

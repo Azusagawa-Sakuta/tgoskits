@@ -1,0 +1,231 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 3839,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787761933164,
+      "exit": 0,
+      "reaped_ns": 787832665332
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 3848,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787762376875,
+      "exit": 0,
+      "reaped_ns": 787832969097
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 3857,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787762612242,
+      "exit": 0,
+      "reaped_ns": 787833151222
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 3866,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787762823701,
+      "exit": 0,
+      "reaped_ns": 787833371672
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 3875,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787763047267,
+      "exit": 0,
+      "reaped_ns": 787833668806
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 3884,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787763295187,
+      "exit": 0,
+      "reaped_ns": 787833945246
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 3893,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787763533292,
+      "exit": 0,
+      "reaped_ns": 787834163463
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 3902,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787763785915,
+      "exit": 0,
+      "reaped_ns": 787834338346
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 3911,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787764047981,
+      "exit": 0,
+      "reaped_ns": 787834515288
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 3920,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787764274560,
+      "exit": 0,
+      "reaped_ns": 787834667226
+    },
+    {
+      "slot": 10,
+      "generation": 0,
+      "pid": 3929,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787764507173,
+      "exit": 0,
+      "reaped_ns": 787834820655
+    },
+    {
+      "slot": 11,
+      "generation": 0,
+      "pid": 3938,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787764734081,
+      "exit": 0,
+      "reaped_ns": 787835043808
+    },
+    {
+      "slot": 12,
+      "generation": 0,
+      "pid": 3947,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787764995061,
+      "exit": 0,
+      "reaped_ns": 787835208507
+    },
+    {
+      "slot": 13,
+      "generation": 0,
+      "pid": 3956,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787765228271,
+      "exit": 0,
+      "reaped_ns": 787835424029
+    },
+    {
+      "slot": 14,
+      "generation": 0,
+      "pid": 3963,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787765471309,
+      "exit": 0,
+      "reaped_ns": 787835564930
+    },
+    {
+      "slot": 15,
+      "generation": 0,
+      "pid": 3971,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787765684176,
+      "exit": 0,
+      "reaped_ns": 787835704203
+    },
+    {
+      "slot": 16,
+      "generation": 0,
+      "pid": 3980,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787765899383,
+      "exit": 0,
+      "reaped_ns": 787835834004
+    },
+    {
+      "slot": 17,
+      "generation": 0,
+      "pid": 3989,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787766109026,
+      "exit": 0,
+      "reaped_ns": 787835971284
+    },
+    {
+      "slot": 18,
+      "generation": 0,
+      "pid": 3997,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787766317707,
+      "exit": 0,
+      "reaped_ns": 787836185337
+    },
+    {
+      "slot": 19,
+      "generation": 0,
+      "pid": 4003,
+      "start_ns": 783056862509,
+      "end_ns": 786056862509,
+      "signal": 2,
+      "signal_ns": 787766544776,
+      "exit": 0,
+      "reaped_ns": 787836315943
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 783056862509,
+      "end_ns": 786056862509
+    }
+  ],
+  "cleanup": {}
+}

@@ -1,0 +1,33 @@
+# # # # # # # # # RESULTS /root/ros2-udp-settle-150
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+FAIL w1-g0.log: no progress or incorrect exit time
+# SETTLE150_RC=1
+# RESULTS /root/ros2-udp-settle-300
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+[   43.628022] vdd_gpu_s0: disabling
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":29,"gaps":0,"mean_us":4319.22,"p95_us":5239,"p99_us":5389,"max_us":5389,"sent":30,"lost":1,"loss_pct":3.333333,"target_hz":10.0,"sent_hz":10.0,"received_hz":9.667,"mib_s":9.6667}
+round 1: source->reader_0 lost 1/30
+FAIL rounds=1 results=/root/ros2-udp-settle-300
+# SETTLE300_RC=1
+# RESULTS /root/ros2-udp-settle-500
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":29,"gaps":0,"mean_us":4327.924,"p95_us":5127,"p99_us":5272,"max_us":5272,"sent":30,"lost":1,"loss_pct":3.333333,"target_hz":10.0,"sent_hz":10.0,"received_hz":9.667,"mib_s":9.6667}
+round 1: source->reader_0 lost 1/30
+FAIL rounds=1 results=/root/ros2-udp-settle-500
+# SETTLE500_RC=1
+# RESULTS /root/ros2-udp-settle-1000
+CONFIG mode=ipc transport=udp qos=best_effort processes=2 nodes=2
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":29,"gaps":0,"mean_us":4309.126,"p95_us":5047,"p99_us":5262,"max_us":5262,"sent":30,"lost":1,"loss_pct":3.333333,"target_hz":10.0,"sent_hz":10.0,"received_hz":9.667,"mib_s":9.6667}
+round 1: source->reader_0 lost 1/30
+FAIL rounds=1 results=/root/ros2-udp-settle-1000
+# SETTLE1000_RC=1
+# LINUX_SETTLE_SWEEP_END
+# # 

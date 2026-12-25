@@ -1,0 +1,4 @@
+RESULTS /root/final-stress-f6/split20
+CONFIG mode=concurrent transport=udp qos=reliable processes=20 nodes=20
+ROUND 1/1
+FAIL ROS discovery timed out, inspect worker logs and DDS profile w8-g0.log chassis=10/11
