@@ -45,12 +45,14 @@ mkdir -p "$work"
 cd "$work" || exit 1
 cp -L "$root/mobile.rknn" ./mobile.rknn || exit 1
 ok=1
+launch "$root/bench" A 1 1 smoke-reference - ref >/dev/null 2>&1 || ok=0
 echo "$marker phase=fixed seconds=$smoke_seconds"
 launch "$root/bench" A 1 "$smoke_seconds" smoke-fixed - soak >fixed.log 2>&1
 fixed_rc=$?
 tail -n 3 fixed.log
 fixed_end=$(tail -n 1 fixed.log)
-fixed_count=$(printf '%s\n' "$fixed_end" | awk '{print $4}')
+set -- $fixed_end
+fixed_count=${4:-}
 case "$fixed_end" in "END 0 0 "*) ;; *) ok=0 ;; esac
 [ "$fixed_rc" -eq 0 ] || ok=0
 case "$fixed_count" in ''|*[!0-9]*) ok=0 ;; *) [ "$fixed_count" -gt 0 ] || ok=0 ;; esac
@@ -66,7 +68,8 @@ launch "$root/bench" A 1 "$smoke_seconds" smoke-dynamic - soak >dynamic.log 2>&1
 dynamic_rc=$?
 tail -n 3 dynamic.log
 dynamic_end=$(tail -n 1 dynamic.log)
-dynamic_count=$(printf '%s\n' "$dynamic_end" | awk '{print $4}')
+set -- $dynamic_end
+dynamic_count=${4:-}
 case "$dynamic_end" in "END 0 0 "*) ;; *) ok=0 ;; esac
 [ "$dynamic_rc" -eq 0 ] || ok=0
 case "$dynamic_count" in ''|*[!0-9]*) ok=0 ;; *) [ "$dynamic_count" -gt 0 ] || ok=0 ;; esac

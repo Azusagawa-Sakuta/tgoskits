@@ -40,20 +40,22 @@ python3 -B ../board_regression.py check-task8 trial-01/eight \
 `--manifest` 也默认读取 root 下的 manifest；缺失、篡改或 suite 错误都返回非零。
 `--repeat` 若提供，也必须位于 root 且已被封存。
 
-用之前的真实实板归档（`trial-06`，提交 `1b27b8a`，内核 SHA-256
-`02888b22…`）按新格式重新封存后，上述一条命令的摘要为：
+本次在 ROCK 4D 上从干净重启开始跑完三条脚本的正式记录（commit
+`cf7ea99dd3975c6dd37de63c3d22f7306c11da2d`，镜像 SHA-256
+`f345ef80e871578fec0f062608b02b6e7957d69ee5d52db578721380da5459c4`）如下；
+一条 `check-task8` 命令退出0：
 
 ```text
-fixeda window_ns=[88150087849,149165568683] matched=956/956 fps=15.668 p95_ms=62.631
-fixedb window_ns=[88150402506,149151443394] matched=17727/17727 fps=290.602 p95_ms=3.579
-fixed common_window_ns=[88150402506,149151443394] common_duration_ns=61001040888 min_required_ns=60000000000
-dynamica window_ns=[151225002334,212230826932] matched=947/947 fps=15.523 p95_ms=62.909
-dynamicb window_ns=[151225555528,212226345099] matched=19137/19137 fps=313.717 p95_ms=3.524
-dynamic common_window_ns=[151225555528,212226345099] common_duration_ns=61000789571 min_required_ns=60000000000
+fixeda window_ns=[12833150141,73884439903] matched=997/997 fps=16.331 p95_ms=59.858
+fixedb window_ns=[12833518833,73739697206] matched=21205/21205 fps=348.158 p95_ms=2.984
+fixed common_window_ns=[12833518833,73739697206] common_duration_ns=60906178373 min_required_ns=60000000000
+dynamica window_ns=[75651322408,136703633557] matched=995/995 fps=16.297 p95_ms=60.003
+dynamicb window_ns=[75651695990,136653436968] matched=21073/21073 fps=345.449 p95_ms=2.968
+dynamic common_window_ns=[75651695990,136653436968] common_duration_ns=61001740978 min_required_ns=60000000000
 PASS fixed and dynamic readbacks, rejected settings and 30 matching recovery frames
 PASS three single-core cycles with matching reference and in-run readback
-same matched=840/840 start_ns=241166401128 end_ns=244427866550 elapsed_us=[2478927, 0] min_overlap_ns=0
-split matched=840/840 start_ns=246569346550 end_ns=249124986292 elapsed_us=[917102, 1578572] min_overlap_ns=0
+same matched=840/840 start_ns=166298083295 end_ns=169010158494 elapsed_us=[2317340, 0] min_overlap_ns=0
+split matched=840/840 start_ns=171313761925 end_ns=173592057183 elapsed_us=[852102, 1691790] min_overlap_ns=265596742
 PASS 15 ordered transitions
 ```
 
@@ -88,10 +90,11 @@ PY
 #   ValueError: short run fixeda
 ```
 
-归档中的完整原始日志、正常检查输出和上述短窗口失败输出保存在证据分支
-`evidence/pr65-issue53`（不进入本 PR 的代码 diff，链接见 PR 回复）。归档记录来自
-修复前已经通过的 `trial-06`；本轮重新启动设备后的记录、manifest 和输出另存，
-不使用历史数字代替新一轮实板结果。
+本轮的完整原始串口日志、完整 trial 归档、manifest、正常检查输出和上述短窗口
+失败输出保存在证据分支 `evidence/pr65-issue53` 的 `clean-run3/`（不进入本 PR
+的代码 diff，链接见 PR 回复）。第一轮实板运行曾出现17次转换（第3轮初始化时短暂
+降档再升回），原严格检查按预期拒绝；第二轮串口有一字符丢失也按预期拒绝；第三轮
+才是上面的通过记录。失败实例同样保留，不能用历史 `trial-06` 代替本轮数据。
 
 ## 板级短时 smoke
 
@@ -99,3 +102,7 @@ PY
 入口，运行 `cargo xtask starry test board --board rock-4d --test-case regression-smoke`
 可选。默认 `smoke_seconds=10`，固定档和动态档各跑一次。它只做短时 smoke，不替代
 上面的 60 秒验收，也不包含长时间压力或专项多媒体测试。
+
+板上实测（同一轮干净启动）：固定 `END 0 0 170`，动态 `opp start` 后读回
+700 MHz/775 mV，`END 0 0 170`，结束读回仍为700 MHz/775 mV，脚本退出0并打印
+`STARRY_ROCK4D_REGRESSION_SMOKE_OK seconds=10 fixed_count=170 dynamic_count=170`。
