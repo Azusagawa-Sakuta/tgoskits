@@ -81,10 +81,12 @@ python3 -m unittest -v test_matrix.py                # 矩阵编排自身的离�
 ```
 
 扫描维度为 `size`、`rate`、`subscribers`、`transport`、`qos` 和 `mixed`，重复参数只运行一次。
-`best_effort` 用例按无重传语义只允许约 1 个启动样本的丢包上限（其余 `reliable` 用例仍要求 0 丢包）。
-在 Linux 6.1 上，fresh match 后第一个 `best_effort` 样本可能丢失；逐消息 trace 已确认缺的是 `seq=1`
-且 `2..N` 连续，StarryOS 同样例 `seq=1..N` 完整。该现象是 startup/匹配时序，不是回环中途丢包；
-生产代码/worker 的预热修复尚未实现。每轮所有 worker 退出后，supervisor 会删除本轮新创建的
+所有用例（包括 `best_effort`）都要求严格 0 丢包。真实 Linux 内核上的 `best_effort` publisher 在第一次
+真实 `send()` 时，会先用独立消息 buffer 发送一帧 `seq=0` 预热帧，再发送 `seq=1` 的首个测量样本；
+接收端忽略 seq0 预热帧、不计入统计。这样 fresh match 后第一次真实写入不再是被丢弃的 `seq=1`。
+StarryOS（`uname` release `10.0.0`）的 `best_effort` 不丢首帧且不接受该预热时序，因此仅在 Linux
+启用；`reliable` 路径不需要也不发送预热帧。此前临时放宽 best_effort 启动样本上限（3.5%）的口径已删除。
+每轮所有 worker 退出后，supervisor 会删除本轮新创建的
 `fastrtps_port*` 文件并打印 `CLEANED_SHM`；运行前已存在或非 Fast DDS 的文件不删除。
 在 ROCK 4D 上做 Issue #70 的 CPU 隔离复现时，可在启动 `robot-bench` 前设置
 `ROBOT_BENCH_WORKER_CPUS=0,1,2,3,4,5,6`：工作进程（以及它们的线程）被限制在

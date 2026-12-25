@@ -75,14 +75,9 @@ def selected_cases(sweeps):
 
 
 def command_for(case, options):
-    # Fast DDS best_effort has no retransmission guarantee. On Linux the very
-    # first sample after a fresh match may be dropped; trace showed seq 2..N
-    # arriving consecutively. Give best_effort one startup sample (with a small
-    # rounding margin) while reliable sweeps stay at strict 0% loss.
+    # Worker-side pre-window warmup absorbs the first-write race for
+    # best_effort, so every case must meet strict zero-loss acceptance.
     loss_limit = 0.0
-    if 'best_effort' in case['id']:
-        rate = float(case['arguments'][case['arguments'].index('--rate') + 1])
-        loss_limit = 105.0 / (rate * options['duration'])
     return [str(options['runner']), *case['arguments'], '--duration', str(options['duration']),
             '--ready-timeout', str(options['ready_timeout']),
             '--max-loss-pct', f'{loss_limit:.6f}',

@@ -36,16 +36,13 @@ class MatrixTests(unittest.TestCase):
         for case in matrix.selected_cases(['qos']):
             self.assertIn('--qos', case['arguments'])
 
-    def test_best_effort_allows_one_startup_sample_only(self):
+    def test_all_cases_require_zero_loss(self):
         for case in matrix.CASES:
             options = dict(runner=Path('robot-bench'), output=Path('out'),
                            duration=3, ready_timeout=23)
             command = matrix.command_for(case, options)
             limit = float(command[command.index('--max-loss-pct') + 1])
-            if 'best_effort' in case['id']:
-                self.assertAlmostEqual(limit, 3.5)
-            else:
-                self.assertEqual(limit, 0.0)
+            self.assertEqual(limit, 0.0)
 
     def test_mixed_uses_depth_32(self):
         for case in matrix.selected_cases(['mixed']):
