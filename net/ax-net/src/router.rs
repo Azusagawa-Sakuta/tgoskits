@@ -1207,6 +1207,7 @@ enum DispatchOutcome {
     Retry(bool),
 }
 
+#[allow(clippy::too_many_arguments)]
 fn dispatch_unicast_packet(
     rx_buffer: &mut RouterPacketBuffer,
     devices: &mut [Option<DeviceHandle>],
