@@ -8,8 +8,8 @@ use alloc::{
 use core::ptr::NonNull;
 
 use crab_usb::{
-    DwcNewParams, DwcParams, DwcPhy, NamedResetLine, UdphyParam, Usb2PhyParam, Usb2PhyPortId,
-    UsbPhyInterfaceMode,
+    DwcNewParams, DwcParams, DwcPhy, NamedResetLine, NanengCombPhyParam, UdphyParam, Usb2PhyParam,
+    Usb2PhyPortId, UsbPhyInterfaceMode,
     usb_if::{DrMode, Speed},
 };
 use fdt_edit::{Fdt, Node, NodeType, Phandle, RegFixed};
@@ -86,13 +86,21 @@ struct UsbdpPhyResources {
     clocks: Vec<ClockLine>,
 }
 
+struct NanengCombPhyResources {
+    reg: RegFixed,
+    pipe_grf: Phandle,
+    phy_grf: Phandle,
+    apb_reset: Option<NamedResetLine>,
+    reset: NamedResetLine,
+    ref_clock: ClockLine,
+    enable_ssc: bool,
+    ext_refclk: bool,
+    clocks: Vec<ClockLine>,
+}
+
 enum HostPhyResources {
     Usbdp(UsbdpPhyResources),
-    Rk3576Usb2Only {
-        pipe_grf: Phandle,
-        phy_grf: Phandle,
-        reset: NamedResetLine,
-    },
+    NanengCombPhy(NanengCombPhyResources),
 }
 
 struct DwcResources {
@@ -144,15 +152,21 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
                 rst_list: &dp.resets,
             },
         ),
-        HostPhyResources::Rk3576Usb2Only {
-            pipe_grf,
-            phy_grf,
-            reset,
-        } => DwcPhy::Rk3576Usb2Only {
-            pipe_grf: map_phandle_reg(fdt, *pipe_grf, "rockchip,pipe-grf")?,
-            phy_grf: map_phandle_reg(fdt, *phy_grf, "rockchip,pipe-phy-grf")?,
-            reset: reset.line(),
-        },
+        HostPhyResources::NanengCombPhy(comb) => {
+            let refclk_rate = comb.ref_clock.rate()?;
+            DwcPhy::NanengCombPhy(
+                map_reg(comb.reg)?,
+                NanengCombPhyParam {
+                    pipe_grf: map_phandle_reg(fdt, comb.pipe_grf, "rockchip,pipe-grf")?,
+                    phy_grf: map_phandle_reg(fdt, comb.phy_grf, "rockchip,pipe-phy-grf")?,
+                    apb_reset: comb.apb_reset.as_ref().map(NamedResetLine::line),
+                    reset: comb.reset.line(),
+                    refclk_rate,
+                    enable_ssc: comb.enable_ssc,
+                    ext_refclk: comb.ext_refclk,
+                },
+            )
+        }
     };
     let usb2phy_grf = map_phandle_reg(fdt, resources.usb2.grf, "usb2phy-grf")?;
 
@@ -185,12 +199,7 @@ fn probe(probe: ProbeFdt<'_>) -> Result<(), OnProbeError> {
     })?;
 
     let node_name = probe.info().node.name().to_string();
-    let irq = match resources.phy {
-        HostPhyResources::Usbdp(_) => probe.register_usb_host(DRIVER_NAME, host)?,
-        HostPhyResources::Rk3576Usb2Only { .. } => {
-            probe.register_usb_host_with_root_hub_speed(DRIVER_NAME, host, Speed::High)?
-        }
-    };
+    let irq = probe.register_usb_host(DRIVER_NAME, host)?;
     info!(
         "DWC xHCI driver initialized successfully for {} with irq {:?}",
         node_name, irq
@@ -215,8 +224,10 @@ fn collect_resources(info: &FdtInfo<'_>, fdt: &Fdt) -> Result<DwcResources, OnPr
     }
     clocks.extend(info.clock_lines()?);
     clocks.extend(usb2.clocks.iter().cloned());
-    let phy = if usb2.reg == 0x2000 {
-        collect_rk3576_otg1(info.node.as_node(), fdt, usb2.grf, usbdp_port, &mut clocks)?
+    let phy = if is_naneng_combphy(fdt, usbdp_port) {
+        let comb = collect_naneng_combphy(info.node.as_node(), fdt, usbdp_port)?;
+        clocks.extend(comb.clocks.iter().cloned());
+        HostPhyResources::NanengCombPhy(comb)
     } else {
         let dp = collect_usbdp_phy(fdt, usbdp_port)?;
         clocks.extend(dp.clocks.iter().cloned());
@@ -233,54 +244,71 @@ fn collect_resources(info: &FdtInfo<'_>, fdt: &Fdt) -> Result<DwcResources, OnPr
     })
 }
 
-// The second RK3576 host refers directly to a Naneng PHY with one
-// PHY_TYPE_USB3 argument. It has no USBDP port or display lane registers.
-fn collect_rk3576_otg1(
+fn is_naneng_combphy(fdt: &Fdt, phandle: Phandle) -> bool {
+    fdt.get_by_phandle(phandle).is_some_and(|node| {
+        node.as_node()
+            .compatibles()
+            .any(|c| c == "rockchip,rk3576-naneng-combphy")
+    })
+}
+
+fn collect_naneng_combphy(
     node: &Node,
     fdt: &Fdt,
-    usb2_grf: Phandle,
     combo: Phandle,
-    clocks: &mut Vec<ClockLine>,
-) -> Result<HostPhyResources, OnProbeError> {
+) -> Result<NanengCombPhyResources, OnProbeError> {
     let phy = fdt
         .get_by_phandle(combo)
         .ok_or_else(|| OnProbeError::other("missing combo PHY"))?;
-    let grf = fdt
-        .get_by_phandle(usb2_grf)
-        .ok_or_else(|| OnProbeError::other("missing USB2 GRF"))?;
     let usb_mode = node
         .get_property("phys")
         .is_some_and(|p| p.get_u32_iter().skip(2).eq([4]));
-    if !node.compatibles().any(|c| c == "rockchip,rk3576-dwc3")
-        || !phy
-            .as_node()
-            .compatibles()
-            .any(|c| c == "rockchip,rk3576-naneng-combphy")
-        || !grf
-            .as_node()
-            .compatibles()
-            .any(|c| c == "rockchip,rk3576-usb2phy-grf")
-        || !usb_mode
-        || !grf
-            .regs()
-            .into_iter()
-            .next()
-            .is_some_and(|r| r.size.unwrap_or(0) >= 0x2084)
-    {
-        return Err(OnProbeError::other("unsupported OTG1 PHY binding"));
+    if !usb_mode {
+        return Err(OnProbeError::other(format!(
+            "[{}] combo PHY is not configured for PHY_TYPE_USB3",
+            node.name()
+        )));
     }
+    let reg = phy
+        .regs()
+        .into_iter()
+        .next()
+        .ok_or_else(|| OnProbeError::other(format!("[{}] has no reg", phy.name())))?;
     let pipe_grf = required_phandle_prop(phy.as_node(), "rockchip,pipe-grf", phy.name())?;
     let phy_grf = required_phandle_prop(phy.as_node(), "rockchip,pipe-phy-grf", phy.name())?;
-    let reset = parse_resets(phy)?
-        .into_iter()
-        .find(|rst| rst.name() == "combphy")
-        .ok_or_else(|| OnProbeError::other("missing combphy reset"))?;
-    // Only the USB2 path is used. Leave the PLL rate selected by firmware.
-    clocks.extend(clock_lines(phy)?);
-    Ok(HostPhyResources::Rk3576Usb2Only {
+    let resets = parse_resets(phy)?;
+    let apb_reset = resets
+        .iter()
+        .find(|rst| matches!(rst.name(), "combphy-apb" | "apb"))
+        .cloned();
+    let reset = resets
+        .iter()
+        .find(|rst| rst.name() == "phy")
+        .or_else(|| resets.iter().find(|rst| rst.name() == "combphy"))
+        .or_else(|| resets.first())
+        .cloned()
+        .ok_or_else(|| {
+            OnProbeError::other(format!("[{}] missing phy/combphy reset", phy.name()))
+        })?;
+
+    apply_assigned_clocks(phy)?;
+    let clocks = clock_lines(phy)?;
+    let ref_clock = clocks
+        .iter()
+        .find(|clk| clk.name().is_some_and(|name| name.starts_with("ref")))
+        .cloned()
+        .ok_or_else(|| OnProbeError::other(format!("[{}] missing ref clock", phy.name())))?;
+
+    Ok(NanengCombPhyResources {
+        reg,
         pipe_grf,
         phy_grf,
+        apb_reset,
         reset,
+        ref_clock,
+        enable_ssc: has_prop(phy.as_node(), &["rockchip,enable-ssc"]),
+        ext_refclk: has_prop(phy.as_node(), &["rockchip,ext-refclk"]),
+        clocks,
     })
 }
 
@@ -380,6 +408,14 @@ fn parse_resets(node: NodeType<'_>) -> Result<Vec<NamedResetLine>, OnProbeError>
 fn parse_dwc_params(node: &Node) -> DwcParams {
     let mut params = DwcParams {
         dr_mode: DrMode::Host,
+        max_speed: match prop_str(node, "maximum-speed") {
+            Some("super-speed-plus") => Speed::SuperSpeedPlus,
+            Some("super-speed") => Speed::SuperSpeed,
+            Some("high-speed") => Speed::High,
+            Some("full-speed") => Speed::Full,
+            Some("low-speed") => Speed::Low,
+            _ => Speed::SuperSpeed,
+        },
         ..DwcParams::default()
     };
 
@@ -405,7 +441,38 @@ fn parse_dwc_params(node: &Node) -> DwcParams {
         &[
             "snps,del_phy_power_chg_quirk",
             "snps,del-phy-power-chg-quirk",
+        ],
+    );
+    params.dis_del_phy_power_chg_quirk = has_prop(
+        node,
+        &[
+            "snps,dis_del_phy_power_chg_quirk",
             "snps,dis-del-phy-power-chg-quirk",
+        ],
+    );
+    params.dis_rxdet_inp3_quirk = has_prop(
+        node,
+        &["snps,dis_rxdet_inp3_quirk", "snps,dis-rxdet-inp3-quirk"],
+    );
+    params.dis_tx_ipgap_linecheck_quirk = has_prop(
+        node,
+        &[
+            "snps,dis_tx_ipgap_linecheck_quirk",
+            "snps,dis-tx-ipgap-linecheck-quirk",
+        ],
+    );
+    params.parkmode_disable_hs_quirk = has_prop(
+        node,
+        &[
+            "snps,parkmode_disable_hs_quirk",
+            "snps,parkmode-disable-hs-quirk",
+        ],
+    );
+    params.parkmode_disable_ss_quirk = has_prop(
+        node,
+        &[
+            "snps,parkmode_disable_ss_quirk",
+            "snps,parkmode-disable-ss-quirk",
         ],
     );
     params.lfps_filter_quirk =

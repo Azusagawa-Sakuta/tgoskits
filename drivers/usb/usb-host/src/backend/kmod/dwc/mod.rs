@@ -41,6 +41,7 @@ pub enum UsbPhyInterfaceMode {
 
 pub mod grf;
 // pub mod phy;
+mod combphy;
 mod consts;
 mod event;
 mod reg;
@@ -48,6 +49,8 @@ mod udphy;
 pub mod usb2phy;
 
 // pub use phy::{UsbDpMode, UsbDpPhy, UsbDpPhyConfig};
+use combphy::NanengCombPhy;
+pub use combphy::NanengCombPhyParam;
 use consts::*;
 use reg::Dwc3Regs;
 pub use udphy::UdphyParam;
@@ -89,42 +92,20 @@ impl NamedResetLine {
 pub enum DwcPhy<'a> {
     /// USB/DisplayPort shared lanes.
     Usbdp(Mmio, UdphyParam<'a>),
-    /// RK3576 OTG1 in USB 2.0 mode. Both GRFs are mapped by the platform.
-    Rk3576Usb2Only {
-        pipe_grf: Mmio,
-        phy_grf: Mmio,
-        reset: Arc<dyn ResetLine>,
-    },
+    /// Rockchip RK3576 Naneng Combo PHY in USB 3.0 mode.
+    NanengCombPhy(Mmio, NanengCombPhyParam),
 }
 
 enum HostPhy {
     Usbdp(Udphy),
-    Rk3576Usb2Only {
-        pipe_grf: udphy::regmap::Regmap,
-        phy_grf: udphy::regmap::Regmap,
-        reset: Arc<dyn ResetLine>,
-    },
+    NanengCombPhy(NanengCombPhy),
 }
 
 impl HostPhy {
     async fn setup(&mut self, kernel: &Kernel) -> Result<()> {
         match self {
             Self::Usbdp(phy) => phy.setup(kernel).await,
-            Self::Rk3576Usb2Only {
-                pipe_grf,
-                phy_grf,
-                reset,
-            } => {
-                // RK3576 PHP_GRF OTG1_CON: select the USB2-only PIPE status.
-                // GRF writes use the upper 16 bits as a write mask.
-                reset.assert();
-                pipe_grf.reg_write(0x38, 0xffff_0189);
-                phy_grf.reg_write(0x00, 0x003f_0004);
-                reset.deassert();
-                phy_grf.reg_write(0x14, 0x0003_0003);
-                info!("DWC3: RK3576 OTG1 USB2-only mode");
-                Ok(())
-            }
+            Self::NanengCombPhy(phy) => phy.setup(kernel).await,
         }
     }
 }
@@ -164,6 +145,11 @@ pub struct DwcParams {
     pub req_p1p2p3_quirk: bool,
     pub del_p1p2p3_quirk: bool,
     pub del_phy_power_chg_quirk: bool,
+    pub dis_del_phy_power_chg_quirk: bool,
+    pub dis_rxdet_inp3_quirk: bool,
+    pub dis_tx_ipgap_linecheck_quirk: bool,
+    pub parkmode_disable_hs_quirk: bool,
+    pub parkmode_disable_ss_quirk: bool,
     pub lfps_filter_quirk: bool,
     pub rx_detect_poll_quirk: bool,
     pub dis_u3_susphy_quirk: bool,
@@ -195,22 +181,15 @@ pub struct Dwc {
 }
 
 impl Dwc {
-    pub fn new(mut params: DwcNewParams<'_>) -> Result<Self> {
+    pub fn new(params: DwcNewParams<'_>) -> Result<Self> {
         let mmio_base = params.ctrl.as_ptr() as usize;
-        params.params.max_speed = Speed::Full;
         let xhci = Xhci::new(params.ctrl, params.dma, params.kernel)?;
 
         let phy = match params.phy {
             DwcPhy::Usbdp(base, config) => HostPhy::Usbdp(Udphy::new(base, config)),
-            DwcPhy::Rk3576Usb2Only {
-                pipe_grf,
-                phy_grf,
-                reset,
-            } => HostPhy::Rk3576Usb2Only {
-                pipe_grf: udphy::regmap::Regmap::new(pipe_grf),
-                phy_grf: udphy::regmap::Regmap::new(phy_grf),
-                reset,
-            },
+            DwcPhy::NanengCombPhy(base, config) => {
+                HostPhy::NanengCombPhy(NanengCombPhy::new(base, config))
+            }
         };
         let usb2_phy = Usb2Phy::new(params.usb2_phy_param, xhci.kernel().clone())?;
 
@@ -347,12 +326,20 @@ impl Dwc {
         if self.revistion >= DWC3_REVISION_250A {
             debug!("DWC3: Revision 250A or later detected");
 
-            if matches!(self.max_speed, Speed::Full | Speed::High) {
-                self.dwc_regs
-                    .globals()
-                    .guctl1
-                    .modify(GUCTL1::DEV_FORCE_20_CLK_FOR_30_CLK::Enable);
+            let mut guctl1 = self.dwc_regs.globals().guctl1.extract();
+            if self.dis_tx_ipgap_linecheck_quirk {
+                guctl1.modify(GUCTL1::TX_IPGAP_LINECHECK_DIS::Disable);
             }
+            if self.parkmode_disable_ss_quirk {
+                guctl1.modify(GUCTL1::PARKMODE_DISABLE_SS::Disable);
+            }
+            if self.parkmode_disable_hs_quirk {
+                guctl1.modify(GUCTL1::PARKMODE_DISABLE_HS::Disable);
+            }
+            if matches!(self.max_speed, Speed::Full | Speed::High) {
+                guctl1.modify(GUCTL1::DEV_FORCE_20_CLK_FOR_30_CLK::Enable);
+            }
+            self.dwc_regs.globals().guctl1.set(guctl1.get());
         }
 
         let mut reg = self.dwc_regs.globals().gctl.extract();
@@ -483,6 +470,10 @@ impl Dwc {
             gusb3.modify(GUSB3PIPECTL::U2SSINP3OK::Enable);
         }
 
+        if self.dis_rxdet_inp3_quirk {
+            gusb3.modify(GUSB3PIPECTL::DISRXDETINP3::Disable);
+        }
+
         if self.req_p1p2p3_quirk {
             gusb3.modify(GUSB3PIPECTL::REQP0P1P2P3::Yes);
         }
@@ -505,6 +496,10 @@ impl Dwc {
 
         if self.tx_de_emphasis_quirk {
             gusb3.modify(GUSB3PIPECTL::TX_DEEPH.val(self.tx_de_emphasis as u32));
+        }
+
+        if self.dis_del_phy_power_chg_quirk {
+            gusb3.modify(GUSB3PIPECTL::DEPOCHANGE::Disable);
         }
 
         const IS_ROCKCHIP: bool = true;
@@ -705,21 +700,33 @@ impl Dwc {
     async fn _init(&mut self) -> Result {
         info!("DWC3: Starting controller initialization");
 
-        // It must hold whole USB3.0 OTG controller in resetting to hold pipe
-        // power state in P2 before initializing TypeC PHY on RK3399 platform.
+        let hold_ctrl_reset_during_phy = matches!(self.usb3_phy, HostPhy::Usbdp(_));
+
+        // For Type-C / USBDP PHY (RK3399/RK3588/RK3576 OTG0), keep the USB3.0 OTG
+        // controller in reset while initializing PHY so PIPE stays in P2.
+        // For Naneng CombPHY (RK3576 OTG1), follow Linux `dwc3_core_probe()` ->
+        // `dwc3_core_init()`: deassert controller reset before `phy_init()`.
         for reset in self.rsts.values() {
             reset.assert();
         }
 
         self.kernel().delay(core::time::Duration::from_millis(1));
+        if !hold_ctrl_reset_during_phy {
+            for reset in self.rsts.values() {
+                reset.deassert();
+            }
+        }
+
         // 初始化 USB2 PHY（需要在 xHCI HCRST 之前）
         self.usb2_phy.setup().await?;
 
         let kernel = self.kernel().clone();
         self.usb3_phy.setup(&kernel).await?;
 
-        for reset in self.rsts.values() {
-            reset.deassert();
+        if hold_ctrl_reset_during_phy {
+            for reset in self.rsts.values() {
+                reset.deassert();
+            }
         }
 
         self.dwc3_init().await?;
