@@ -526,7 +526,7 @@ class ProcObservationTests(unittest.TestCase):
         self.assertIsNone(totals['mmap_regions'])
         self.assertIsNone(totals['futex_waiters'])
         self.assertEqual(observation_totals({}),
-                         {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0})
+                         {'shm_maps': None, 'mmap_regions': None, 'futex_waiters': None})
         observations = [
             dict(ns=1, alive=[1], shm_maps=2, mmap_regions=10, futex_waiters=1),
             dict(ns=2, alive=[1], shm_maps=1, mmap_regions=12, futex_waiters=3),

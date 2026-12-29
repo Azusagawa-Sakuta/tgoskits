@@ -230,7 +230,8 @@ def proc_futex_waiters(pid, proc_dir=PROC_DIR):
 
 def _sum_optional(values):
     values = list(values)
-    return None if any(value is None for value in values) else sum(values)
+    # No worker rows means nothing was observed, not "observed zero".
+    return None if not values or any(value is None for value in values) else sum(values)
 
 
 def observation_totals(rows):
