@@ -135,6 +135,7 @@ fn record(phase: &str, request: usize, readback: usize, datagrams: &[u32]) {
 
 #[test]
 fn limits_apply_before_bind_and_stay_local() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     let a = UdpSocket::new();
     let b = UdpSocket::new();
     assert_eq!(capacity(&a), UDP_RX_BUF_LEN);
@@ -149,6 +150,7 @@ fn limits_apply_before_bind_and_stay_local() {
 
 #[test]
 fn rcvbuf_per_socket() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     let mut link = InMemoryUdp::new();
     let small = link.receiver(49201);
     let large = link.receiver(49202);
@@ -173,6 +175,7 @@ fn rcvbuf_per_socket() {
 
 #[test]
 fn rcvbuf_shrink_keeps_queued() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     let mut link = InMemoryUdp::new();
     let socket = link.receiver(49204);
     set_capacity(&socket, LARGE);
@@ -195,6 +198,7 @@ fn rcvbuf_shrink_keeps_queued() {
 
 #[test]
 fn first_shrink_preserves_the_default_queue() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     let mut link = InMemoryUdp::new();
     let socket = link.receiver(49206);
     link.send_batch(&[49206]);
@@ -226,6 +230,7 @@ fn first_shrink_preserves_the_default_queue() {
 
 #[test]
 fn admission_resumes_before_the_queue_is_empty() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     const PORT: u16 = 49207;
     let mut link = InMemoryUdp::new();
     let socket = link.receiver(PORT);
@@ -249,6 +254,7 @@ fn admission_resumes_before_the_queue_is_empty() {
 
 #[test]
 fn growth_preserves_a_wrapped_queue() {
+    let _guard = crate::HOST_SOCKET_TEST_LOCK.lock();
     const PORT: u16 = 49203;
     let mut link = InMemoryUdp::new();
     let receiver = link.receiver(PORT);

@@ -153,6 +153,11 @@ pub use self::{
 static LISTEN_TABLE: LazyLock<ListenTable> = LazyLock::new(ListenTable::new);
 static SOCKET_SET: LazyLock<SocketSetWrapper> = LazyLock::new(SocketSetWrapper::new);
 
+/// Serializes host tests that poll the global socket set, so an interface
+/// owned by one test cannot consume datagrams queued by another test.
+#[cfg(test)]
+pub(crate) static HOST_SOCKET_TEST_LOCK: Mutex<()> = Mutex::new(());
+
 static SERVICE: OnceLock<Mutex<Service>> = OnceLock::new();
 static NET_CONTROL: OnceLock<Arc<NetControl>> = OnceLock::new();
 static QUEUE_RUNTIME: OnceLock<Mutex<Option<NetworkQueueRuntime>>> = OnceLock::new();
