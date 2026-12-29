@@ -27,7 +27,7 @@ use super::*;
 const LOOPBACK: Ipv4Addr = Ipv4Addr::new(127, 0, 0, 1);
 
 fn smol_addr() -> IpAddress {
-    IpAddress::Ipv4(LOOPBACK.into())
+    IpAddress::Ipv4(LOOPBACK)
 }
 
 fn bind_smol_loopback(socket: &UdpSocket, port: u16) {
