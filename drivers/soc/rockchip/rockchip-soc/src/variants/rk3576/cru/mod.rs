@@ -8,10 +8,12 @@ mod assignment;
 const OSC_HZ: u64 = 24_000_000;
 const CPLL_HZ: u64 = 1_000_000_000;
 const GPLL_HZ: u64 = 1_188_000_000;
+const PPLL_HZ: u64 = 1_300_000_000;
 
 const CLKSEL_CON_OFFSET: u32 = 0x0300;
 const CLKGATE_CON_OFFSET: u32 = 0x0800;
 const SOFTRST_CON_OFFSET: u32 = 0x0a00;
+const PPLL_CON_BASE: u32 = 0x8000 + 128 * 4;
 
 const SECURE_NS_GATE_INDEX: u32 = 0x10000 / 4;
 const CLK_GMAC0_125M_SRC: ClkId = ClkId::new(42);
@@ -111,7 +113,12 @@ const RKVDEC_ROOT_CLKSEL_INDEX: u32 = 110;
 const RKVDEC_HEVC_CLKSEL_INDEX: u32 = 111;
 const RKVDEC_HCLK_RATES_HZ: [u64; 4] = [200_000_000, 100_000_000, 50_000_000, OSC_HZ];
 
+const PHP_CLKSEL_BASE_INDEX: u32 = 0x8000 / 4;
 const PHP_GATE_BASE_INDEX: u32 = 0x8000 / 4;
+const PCLK_PHP_ROOT_GATE: (u32, u32) = (34, 1 << 0);
+const PCLK_PHPPHY_ROOT_GATE: (u32, u32) = (PHP_GATE_BASE_INDEX, 1 << 2);
+const CLK_PCIE_100M_SRC_GATE: (u32, u32) = (PHP_GATE_BASE_INDEX + 1, 1 << 1);
+const CLK_PCIE_100M_NDUTY_SRC_GATE: (u32, u32) = (PHP_GATE_BASE_INDEX + 1, 1 << 2);
 const PMU_GATE_BASE_INDEX: u32 = 0x20000 / 4;
 
 #[derive(Clone, Copy)]
@@ -255,12 +262,35 @@ impl Cru {
             CLK_GMAC1_PTP_REF => Some(CLK_GMAC1_PTP_REF_SRC_GATE),
             HCLK_RKVDEC => Some(HCLK_RKVDEC_ROOT_GATE),
             CLK_RKVDEC_CORE => Some(ACLK_RKVDEC_ROOT_GATE),
+            PCLK_PCIE1 => Some(PCLK_PHP_ROOT_GATE),
+            PCLK_PCIE2_COMBOPHY1 => Some(PCLK_PHPPHY_ROOT_GATE),
+            CLK_REF_PCIE1_PHY => match (self.read(clksel_con(PHP_CLKSEL_BASE_INDEX)) >> 14) & 0x3 {
+                0 => Some(CLK_PCIE_100M_SRC_GATE),
+                1 => Some(CLK_PCIE_100M_NDUTY_SRC_GATE),
+                _ => None,
+            },
             _ => None,
         };
         if let Some((parent_index, parent_mask)) = parent {
             self.write_mask(clkgate_con(parent_index), parent_mask, 0);
         }
         self.write_mask(clkgate_con(index), mask, 0);
+        if id == CLK_REF_PCIE1_PHY {
+            info!(
+                "RK3576 CRU CLK_REF_PCIE1_PHY enabled: php_clksel0={:#010x} php_gate0={:#010x} \
+                 php_gate1={:#010x} ppll_con0={:#010x} ppll_con1={:#010x} ppll_con6={:#010x} \
+                 mode_con0={:#010x} ppll_mode_con0={:#010x} ppll_hz={}",
+                self.read(clksel_con(PHP_CLKSEL_BASE_INDEX)),
+                self.read(clkgate_con(PHP_GATE_BASE_INDEX)),
+                self.read(clkgate_con(PHP_GATE_BASE_INDEX + 1)),
+                self.read(PPLL_CON_BASE),
+                self.read(PPLL_CON_BASE + 4),
+                self.read(PPLL_CON_BASE + 24),
+                self.read(0x0280),
+                self.read(0x8280),
+                self.ppll_rate_hz(),
+            );
+        }
         Ok(())
     }
 
@@ -366,6 +396,21 @@ impl Cru {
         }
         if id == CLK_RKVDEC_HEVC_CA {
             return self.composite_get_rate(id, RKVDEC_HEVC_CLKSEL_INDEX, 5, 0, &VDEC_PLL_PARENTS);
+        }
+        if id == CLK_REF_PCIE1_PHY {
+            let sel = self.read(clksel_con(PHP_CLKSEL_BASE_INDEX));
+            return match (sel >> 14) & 0x3 {
+                0 => {
+                    let div = ((sel >> 2) & 0x1f) + 1;
+                    Ok(self.ppll_rate_hz() / u64::from(div))
+                }
+                1 => {
+                    let div = ((sel >> 7) & 0x1f) + 1;
+                    Ok(self.ppll_rate_hz() / u64::from(div))
+                }
+                2 => Ok(OSC_HZ),
+                selector => Err(ClockError::invalid_clock_source(id, selector)),
+            };
         }
         if id != CCLK_SRC_SDMMC0 {
             return Err(ClockError::unsupported(id));
@@ -488,6 +533,30 @@ impl Cru {
                 rate_hz,
             );
         }
+        if id == CLK_REF_PCIE1_PHY {
+            if rate_hz == OSC_HZ {
+                self.write_mask(clksel_con(PHP_CLKSEL_BASE_INDEX), 0x3 << 14, 2 << 14);
+                return Ok(OSC_HZ);
+            }
+            if self.read(PPLL_CON_BASE + 4) & (1 << 13) != 0 {
+                warn!(
+                    "RK3576 CRU: PPLL is powered down (con1={:#010x}), falling back \
+                     CLK_REF_PCIE1_PHY to xin24m",
+                    self.read(PPLL_CON_BASE + 4)
+                );
+                self.write_mask(clksel_con(PHP_CLKSEL_BASE_INDEX), 0x3 << 14, 2 << 14);
+                return Ok(OSC_HZ);
+            }
+            let ppll_hz = self.ppll_rate_hz();
+            let div = select_div(ppll_hz, 32, rate_hz)
+                .ok_or_else(|| ClockError::invalid_rate(id, rate_hz))?;
+            self.write_mask(
+                clksel_con(PHP_CLKSEL_BASE_INDEX),
+                (0x3 << 14) | (0x1f << 2),
+                (div - 1) << 2,
+            );
+            return Ok(ppll_hz / u64::from(div));
+        }
         if id != CCLK_SRC_SDMMC0 {
             return Err(ClockError::unsupported(id));
         }
@@ -501,6 +570,28 @@ impl Cru {
             value,
         );
         Ok(config.rate_hz)
+    }
+
+    fn ppll_rate_hz(&self) -> u64 {
+        let con0 = self.read(PPLL_CON_BASE);
+        let con1 = self.read(PPLL_CON_BASE + 4);
+        let con2 = self.read(PPLL_CON_BASE + 8);
+        let m = u64::from(con0 & 0x3ff);
+        let p = u64::from(con1 & 0x3f);
+        let s = (con1 >> 6) & 0x7;
+        let k = (con2 & 0xffff) as i16 as i64;
+        if m == 0 || p == 0 {
+            return PPLL_HZ;
+        }
+        if con1 & (1 << 13) != 0 {
+            return OSC_HZ;
+        }
+        let mut rate = (OSC_HZ * m) / p;
+        if k != 0 {
+            let frac = (OSC_HZ as i64 * k) / (p as i64 * 65536);
+            rate = rate.saturating_add_signed(frac);
+        }
+        (rate >> s) * 2
     }
 
     fn reg(&self, offset: u32) -> *mut u32 {
@@ -551,6 +642,22 @@ impl ClockOp for Cru {
     fn clk_set_rate(&mut self, id: ClkId, rate_hz: u64) -> ClockResult<u64> {
         self.clk_set_rate(id, rate_hz)
     }
+}
+
+fn select_div(parent_hz: u64, max_div: u32, request_hz: u64) -> Option<u32> {
+    if request_hz == 0 {
+        return None;
+    }
+    let mut best_div = None;
+    let mut best_rate = 0u64;
+    for div in 1..=max_div {
+        let rate_hz = parent_hz / u64::from(div);
+        if rate_hz <= request_hz && rate_hz > best_rate {
+            best_rate = rate_hz;
+            best_div = Some(div);
+        }
+    }
+    best_div
 }
 
 fn select_cpll_div(request_hz: u64, max_div: u32) -> Option<u32> {
@@ -698,5 +805,49 @@ mod tests {
         assert_eq!(regs[hevc_sel], (((0x3 << 5) | 0x1f) << 16) | (1 << 5));
         regs[hevc_sel] &= 0xffff;
         assert_eq!(cru.clk_get_rate(CLK_RKVDEC_HEVC_CA).unwrap(), 1_000_000_000);
+    }
+
+    #[test]
+    fn combphy1_ref_clock_supports_100m_24m_and_parent_gates() {
+        let mut regs = vec![0_u32; 0x5_0000 / 4];
+        let php_gate0 = clkgate_con(PHP_GATE_BASE_INDEX) as usize / 4;
+        let php_gate1 = clkgate_con(PHP_GATE_BASE_INDEX + 1) as usize / 4;
+        let php_sel0 = clksel_con(PHP_CLKSEL_BASE_INDEX) as usize / 4;
+        let ppll_con0 = PPLL_CON_BASE as usize / 4;
+        let ppll_con1 = (PPLL_CON_BASE + 4) as usize / 4;
+        // 1300 MHz PPLL: m=325, p=3, s=2, k=0
+        regs[ppll_con0] = 325;
+        regs[ppll_con1] = 3 | (2 << 6);
+        regs[php_gate0] = 0xffff;
+        regs[php_gate1] = 0xffff;
+
+        let base = core::ptr::NonNull::new(regs.as_mut_ptr().cast()).unwrap();
+        let mut cru = Cru::new(base, base);
+
+        assert_eq!(
+            cru.clk_set_rate(CLK_REF_PCIE1_PHY, 100_000_000).unwrap(),
+            100_000_000
+        );
+        // div=13 -> field=12 at bit 2, mux=0 at bit 14.
+        assert_eq!(
+            regs[php_sel0],
+            (((0x3 << 14) | (0x1f << 2)) << 16) | (12 << 2)
+        );
+        regs[php_sel0] &= 0xffff;
+        assert_eq!(cru.clk_get_rate(CLK_REF_PCIE1_PHY).unwrap(), 100_000_000);
+
+        cru.clk_enable(CLK_REF_PCIE1_PHY).unwrap();
+        // Last write was CLK_REF_PCIE1_PHY (bit 8); verify parent gate write also cleared bit 1.
+        assert_eq!(regs[php_gate1] & ((1 << 8) | (1 << 1)), 0);
+
+        cru.clk_enable(PCLK_PCIE2_COMBOPHY1).unwrap();
+        assert_eq!(regs[php_gate0] & ((1 << 7) | (1 << 2)), 0);
+
+        assert_eq!(
+            cru.clk_set_rate(CLK_REF_PCIE1_PHY, 24_000_000).unwrap(),
+            24_000_000
+        );
+        regs[php_sel0] &= 0xffff;
+        assert_eq!(cru.clk_get_rate(CLK_REF_PCIE1_PHY).unwrap(), 24_000_000);
     }
 }

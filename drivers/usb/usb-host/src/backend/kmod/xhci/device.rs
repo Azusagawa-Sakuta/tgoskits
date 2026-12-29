@@ -210,13 +210,7 @@ impl Device {
 
     async fn setup_max_packet(&mut self, desc: DeviceDescriptorBase) -> Result {
         self.ctx.perper_change();
-        // USB 设备描述符的 bMaxPacketSize0 字段（偏移 7）
-        // 对于控制端点，这是直接的字节数值，不需要解码
-        let packet_size = if desc.max_packet_size_0 == 0 {
-            8u8
-        } else {
-            desc.max_packet_size_0
-        } as u16;
+        let packet_size = decode_ep0_max_packet_size(self.port_speed, desc.max_packet_size_0);
 
         let dci = Dci::CTRL;
         self.ctx.with_input(|input| {
@@ -717,22 +711,8 @@ impl Device {
         for desc in descriptors {
             let dci = desc.dci();
             let mut ep_raw = self.create_ep(dci.into())?;
-            let periodic_burst_size = match self.port_speed {
-                Speed::High
-                    if matches!(
-                        desc.transfer_type,
-                        EndpointType::Isochronous | EndpointType::Interrupt
-                    ) =>
-                {
-                    desc.packets_per_microframe.saturating_sub(1)
-                }
-                _ => 0,
-            };
-            ep_raw.configure_periodic(
-                desc.max_packet_size as usize,
-                periodic_burst_size,
-                desc.interval,
-            );
+            let max_burst_size = usize::from(endpoint_max_burst_size(self.port_speed, desc));
+            ep_raw.configure_periodic(desc.max_packet_size as usize, max_burst_size, desc.interval);
             endpoints.insert(desc.address, EndpointHandle::new(desc.into(), ep_raw));
         }
         Ok(endpoints)
@@ -771,17 +751,7 @@ impl Device {
                 descriptor.transfer_type,
                 descriptor.interval,
             );
-            let periodic_burst_size = match self.port_speed {
-                Speed::High
-                    if matches!(
-                        descriptor.transfer_type,
-                        EndpointType::Isochronous | EndpointType::Interrupt
-                    ) =>
-                {
-                    descriptor.packets_per_microframe.saturating_sub(1)
-                }
-                _ => 0,
-            };
+            let max_burst_size = endpoint_max_burst_size(self.port_speed, descriptor);
             self.ctx.with_input(|input| {
                 input.control_mut().set_add_context_flag(dci.into());
                 let endpoint_context = input.device_mut().endpoint_mut(dci.into());
@@ -791,15 +761,18 @@ impl Device {
                 endpoint_context.set_max_packet_size(descriptor.max_packet_size);
                 endpoint_context.set_error_count(3);
                 endpoint_context.set_dequeue_cycle_state();
+                if matches!(descriptor.transfer_type, EndpointType::Bulk) {
+                    endpoint_context.set_max_burst_size(max_burst_size);
+                    endpoint_context.set_average_trb_length(3072);
+                }
                 if matches!(
                     descriptor.transfer_type,
                     EndpointType::Isochronous | EndpointType::Interrupt
                 ) {
-                    endpoint_context
-                        .set_max_burst_size(periodic_burst_size.min(u8::MAX as usize) as u8);
+                    endpoint_context.set_max_burst_size(max_burst_size);
                     endpoint_context.set_mult(0);
                     let max_esit_payload =
-                        descriptor.max_packet_size as usize * (periodic_burst_size + 1);
+                        descriptor.max_packet_size as usize * (usize::from(max_burst_size) + 1);
                     endpoint_context
                         .set_average_trb_length(max_esit_payload.min(u16::MAX as usize) as u16);
                     endpoint_context.set_max_endpoint_service_time_interval_payload_low(
@@ -1014,8 +987,9 @@ impl Device {
                 }
             },
             _ => {
-                // 控制和批量端点不使用 interval
-                default
+                // 控制和批量端点不使用 interval（xHCI 规范表 6-12 要求为 0）
+                let _ = default;
+                0
             }
         }
     }
@@ -1130,9 +1104,63 @@ impl DeviceOp for Device {
     }
 }
 
+fn endpoint_max_burst_size(port_speed: Speed, descriptor: &EndpointDescriptor) -> u8 {
+    match port_speed {
+        Speed::SuperSpeed | Speed::SuperSpeedPlus
+            if matches!(
+                descriptor.transfer_type,
+                EndpointType::Bulk | EndpointType::Isochronous | EndpointType::Interrupt
+            ) =>
+        {
+            descriptor.max_burst_size
+        }
+        Speed::High
+            if matches!(
+                descriptor.transfer_type,
+                EndpointType::Isochronous | EndpointType::Interrupt
+            ) =>
+        {
+            descriptor
+                .packets_per_microframe
+                .saturating_sub(1)
+                .min(u8::MAX as usize) as u8
+        }
+        _ => 0,
+    }
+}
+
+fn decode_ep0_max_packet_size(port_speed: Speed, b_max_packet_size_0: u8) -> u16 {
+    match port_speed {
+        // USB 3.x spec §9.6.1: for SuperSpeed / SuperSpeedPlus devices,
+        // bMaxPacketSize0 is an exponent (2^N), always 9 (512 bytes).
+        Speed::SuperSpeed | Speed::SuperSpeedPlus => {
+            if (1..=15).contains(&b_max_packet_size_0) {
+                1u16 << b_max_packet_size_0
+            } else {
+                512
+            }
+        }
+        _ => {
+            if b_max_packet_size_0 == 0 {
+                8
+            } else {
+                u16::from(b_max_packet_size_0)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Dci, EndpointInfo, endpoint_address_dci};
+    use usb_if::{
+        descriptor::{EndpointDescriptor, EndpointType},
+        transfer::Direction,
+    };
+
+    use super::{
+        Dci, EndpointInfo, Speed, decode_ep0_max_packet_size, endpoint_address_dci,
+        endpoint_max_burst_size,
+    };
 
     #[test]
     fn disconnect_routes_match_registered_endpoint_contexts() {
@@ -1140,5 +1168,42 @@ mod tests {
         assert_eq!(endpoint_address_dci(control), Dci::CTRL.as_u8());
         assert_eq!(endpoint_address_dci(0x01), 2);
         assert_eq!(endpoint_address_dci(0x81), 3);
+    }
+
+    #[test]
+    fn decode_ep0_max_packet_size_handles_superspeed_exponent() {
+        assert_eq!(decode_ep0_max_packet_size(Speed::Low, 8), 8);
+        assert_eq!(decode_ep0_max_packet_size(Speed::Full, 0), 8);
+        assert_eq!(decode_ep0_max_packet_size(Speed::High, 64), 64);
+        assert_eq!(decode_ep0_max_packet_size(Speed::SuperSpeed, 9), 512);
+        assert_eq!(decode_ep0_max_packet_size(Speed::SuperSpeedPlus, 9), 512);
+    }
+
+    #[test]
+    fn endpoint_max_burst_size_uses_ss_companion_and_preserves_hs_periodic() {
+        let bulk_ss = EndpointDescriptor {
+            address: 0x81,
+            max_packet_size: 1024,
+            transfer_type: EndpointType::Bulk,
+            direction: Direction::In,
+            packets_per_microframe: 1,
+            max_burst_size: 4,
+            interval: 0,
+        };
+        assert_eq!(endpoint_max_burst_size(Speed::SuperSpeed, &bulk_ss), 4);
+        assert_eq!(endpoint_max_burst_size(Speed::SuperSpeedPlus, &bulk_ss), 4);
+        assert_eq!(endpoint_max_burst_size(Speed::High, &bulk_ss), 0);
+
+        let isoc_hs = EndpointDescriptor {
+            address: 0x82,
+            max_packet_size: 1024,
+            transfer_type: EndpointType::Isochronous,
+            direction: Direction::In,
+            packets_per_microframe: 3,
+            max_burst_size: 0,
+            interval: 1,
+        };
+        assert_eq!(endpoint_max_burst_size(Speed::High, &isoc_hs), 2);
+        assert_eq!(endpoint_max_burst_size(Speed::Full, &isoc_hs), 0);
     }
 }

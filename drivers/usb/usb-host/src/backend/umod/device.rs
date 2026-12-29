@@ -141,6 +141,7 @@ fn libusb_get_configuration_descriptors(
                     transfer_type,
                     direction,
                     packets_per_microframe,
+                    max_burst_size: 0,
                     interval: ep_desc.bInterval,
                 });
             }
