@@ -8,6 +8,7 @@
 #include <cmath>
 #include <ctime>
 #include <csignal>
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
 #include <unistd.h>
@@ -27,12 +28,40 @@ uint64_t now_ns() {
     return t.tv_sec * 1000000000ULL + t.tv_nsec;
 }
 
-// StarryOS reports release 10.0.0. Its best_effort path does not lose the first
-// write, and an extra warmup sample before the measured series is not supported
-// by that loopback path, so keep warmup limited to real Linux kernels.
-bool linux_kernel() {
+// StarryOS reports release 10.0.0.  best_effort warmup is always limited to
+// real Linux kernels (`--warmup on` asks for it explicitly there; StarryOS is
+// never warmed).  Fast exit is opt-in and only honoured on StarryOS.
+constexpr const char *kStarryRelease = "10.0.0";
+
+bool starry_kernel() {
     utsname u{};
-    return uname(&u) == 0 && std::string(u.release) != "10.0.0";
+    return uname(&u) == 0 && std::string(u.release) == kStarryRelease;
+}
+
+bool env_flag(const char *name) {
+    const char *value = std::getenv(name);
+    if (!value || !*value) return false;
+    const std::string text(value);
+    if (text == "1" || text == "true") return true;
+    if (text == "0" || text == "false") return false;
+    throw std::invalid_argument(std::string("invalid boolean in ") + name + ": " + text);
+}
+
+std::string warmup_mode() {
+    const char *value = std::getenv("ROBOT_BENCH_WARMUP");
+    if (!value || !*value) return "auto";
+    const std::string mode(value);
+    if (mode != "auto" && mode != "on" && mode != "off")
+        throw std::invalid_argument("ROBOT_BENCH_WARMUP must be auto, on or off");
+    return mode;
+}
+
+bool warmup_enabled(bool best_effort, const std::string &mode) {
+    return best_effort && mode != "off" && !starry_kernel();
+}
+
+bool starry_fast_exit() {
+    return starry_kernel() && env_flag("ROBOT_BENCH_STARRY_FAST_EXIT");
 }
 
 struct Window {
@@ -46,6 +75,7 @@ struct Window {
 struct Input {
     std::string name;
     uint64_t stream, value = 0;
+    uint64_t warm_received = 0;
     size_t size;
     Stats stats;
     rclcpp::Subscription<Frame>::SharedPtr subscription;
@@ -57,6 +87,8 @@ class Stage : public rclcpp::Node {
     Window &window_;
     const uint64_t generation_;
     bool warmup_;
+    bool warmed_ = false;
+    uint64_t warm_ns_ = 0;
     uint64_t stream_, first_tx_ = 0, last_tx_ = 0;
     size_t readers_;
     Frame message_;
@@ -68,13 +100,6 @@ class Stage : public rclcpp::Node {
     void send(uint64_t value) {
         const uint64_t now = now_ns();
         if (!window_.running(now)) return;
-        if (!sent && pub_ && warmup_) {
-            // Absorb the first-write race on a freshly matched best_effort
-            // endpoint: send one uncounted seq=0 frame immediately before the
-            // first measured sample. Receivers always ignore seq=0.
-            fill(warm_message_.data, Header{stream_, generation_, 0, now, 0});
-            pub_->publish(warm_message_);
-        }
         const Header header{stream_, generation_, sent + 1, now, value};
         fill(message_.data, header);
         pub_->publish(message_);
@@ -89,7 +114,10 @@ class Stage : public rclcpp::Node {
         if (msg.data.size() >= sizeof(Header)) {
             Header raw{};
             std::memcpy(&raw, msg.data.data(), sizeof(raw));
-            if (!raw.seq) return;
+            if (!raw.seq) {
+                if (raw.stream == edge.stream) ++edge.warm_received;
+                return;
+            }
         }
         Header h{};
         if (!valid(msg.data, edge.size, edge.stream, now, h)) {
@@ -165,14 +193,35 @@ public:
         return out.str();
     }
 
+    // Absorb the first-write race on freshly matched best_effort endpoints.
+    // Called once after discovery is complete and before the supervisor's
+    // window start, so seq=0 is never inside the measured window and never
+    // touches sent/first_ns/last_ns.  Relays warm their own publisher edges too.
+    void warm() {
+        if (!pub_ || !warmup_ || warmed_) return;
+        const auto now = now_ns();
+        fill(warm_message_.data, Header{stream_, generation_, 0, now, 0});
+        pub_->publish(warm_message_);
+        warm_ns_ = now;
+        warmed_ = true;
+    }
+
     void finish(std::ostream &out) const {
         out << "{\"name\":\"" << get_name() << "\",\"sent\":" << sent
+            << ",\"warm_sent\":" << (warmed_ ? 1 : 0) << ",\"warm_ns\":" << warm_ns_
             << ",\"first_ns\":" << first_tx_ << ",\"last_ns\":" << last_tx_ << ",\"inputs\":{";
         bool first = true;
         for (const auto &edge : inputs_) {
             if (!first) out << ',';
             out << '"' << edge->name << "\":";
             edge->stats.report(out);
+            first = false;
+        }
+        out << "},\"warm_received\":{";
+        first = true;
+        for (const auto &edge : inputs_) {
+            if (!first) out << ',';
+            out << '"' << edge->name << "\":" << edge->warm_received;
             first = false;
         }
         out << "}}";
@@ -184,7 +233,7 @@ int run(int argc, char **argv) {
     const auto generation = std::stoull(argv[2]);
     auto qos = rclcpp::QoS(std::stoul(argv[4])).durability_volatile();
     const bool best_effort = std::string(argv[3]) == "best_effort";
-    const bool warmup = best_effort && linux_kernel();
+    const bool warmup = warmup_enabled(best_effort, warmup_mode());
     if (best_effort) qos.best_effort();
     else qos.reliable();
     std::unique_ptr<rclcpp::Executor> executor;
@@ -218,6 +267,11 @@ int run(int argc, char **argv) {
                 }
                 return;
             }
+            // Discovery is complete. Warm every publisher (sources and relays)
+            // once from a separate buffer before announcing readiness; the
+            // supervisor still adds its start lead time, so seq=0 is sent and
+            // consumed before window.start and never updates measured counters.
+            for (const auto &stage : stages) stage->warm();
             std::cout << "RB {\"event\":\"ready\",\"ns\":" << now_ns() << '}' << std::endl;
             // The supervisor releases all workers against one CLOCK_MONOTONIC window.
             uint64_t begin, end;
@@ -241,17 +295,20 @@ int run(int argc, char **argv) {
     });
     executor->spin();
     if (!window.start) return 2;
-    std::cout << "RB {\"event\":\"end\",\"ns\":" << now_ns() << ",\"nodes\":[";
+    std::cout << "RB {\"event\":\"end\",\"ns\":" << now_ns()
+              << ",\"warmup\":" << (warmup ? "true" : "false") << ",\"nodes\":[";
     for (const auto &s : stages) {
         if (s != stages.front()) std::cout << ',';
         s->finish(std::cout);
     }
     std::cout << "]}" << std::endl;
-    // Do not destroy the executor/stages on StarryOS here: their Fast DDS
-    // teardown can block with 20 participants, after the result is complete.
     std::cout.flush();
     std::cerr.flush();
-    if (!linux_kernel()) ::_exit(0);
+    // Fast exit (StarryOS + explicit --starry-fast-exit only) must happen
+    // before run()'s locals are destroyed: executor/stage teardown is what can
+    // block with 20 participants.  Normal runs fall through to graceful
+    // destruction and rclcpp::shutdown() in main.
+    if (starry_fast_exit()) ::_exit(0);
     return 0;
 }
 } // namespace
@@ -262,12 +319,10 @@ int main(int argc, char **argv) {
         std::signal(SIGTERM, terminate_run);
         rclcpp::init(1, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
         const int status = run(argc, argv);
-        // On StarryOS, Fast DDS teardown can block in rclcpp::shutdown() with
-        // 20 participants after the final end event has been written.  The
-        // process has already flushed its result, so terminate from the main
-        // thread and let the kernel reclaim sockets/threads.  Real Linux keeps
-        // the normal graceful shutdown path (and SHM cleanup semantics).
-        if (!linux_kernel()) {
+        // StarryOS fast exit is opt-in (20-participant stress).  status != 0
+        // means no measurement window was produced; still skip teardown only
+        // when explicitly requested.  Linux always takes the graceful path.
+        if (starry_fast_exit()) {
             std::cout.flush();
             std::cerr.flush();
             ::_exit(status);

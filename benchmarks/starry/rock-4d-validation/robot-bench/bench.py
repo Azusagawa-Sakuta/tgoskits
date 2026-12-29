@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from telemetry import snapshot
-from workload import parse_size, profile, specs, topology
+from workload import TEMPLATE_VERSION, parse_size, profile, specs, topology
 from verify import audit, check, events
 
 HERE = Path(__file__).resolve().parent
@@ -22,35 +22,369 @@ NS = 1_000_000_000
 now = time.monotonic_ns
 SHM_DIR = Path('/dev/shm')
 SHM_FILE_PREFIX = 'fastrtps_'
+SHM_SEM_PREFIX = 'sem.' + SHM_FILE_PREFIX
+PROC_DIR = Path('/proc')
+STARRY_RELEASE = '10.0.0'
 
 
-def shm_port_names(directory=SHM_DIR):
-    """Names of Fast DDS shared-memory files in `directory`."""
+def is_fastrtps_name(name):
+    return name.startswith(SHM_FILE_PREFIX) or name.startswith(SHM_SEM_PREFIX)
+
+
+def fastrtps_state(directory=SHM_DIR):
+    """Snapshot Fast DDS shared-memory objects with their unstable identities.
+
+    An unreadable directory is reported as ok=False instead of an empty set: a
+    failed baseline must never make every pre-existing object look newly created.
+    """
+    directory = Path(directory)
     try:
         names = os.listdir(directory)
-    except OSError:
-        return set()
-    return {name for name in names
-            if name.startswith(SHM_FILE_PREFIX) or name.startswith('sem.' + SHM_FILE_PREFIX)}
-
-
-def cleanup_fastrtps_ports(before, directory=SHM_DIR):
-    """Remove Fast DDS shared-memory files created during this round.
-
-    Fast DDS can leave `fastrtps_port<N>` and `fastrtps_<guid>` segments behind
-    when StarryOS skips participant teardown (20-participant fast exit). Only
-    files that were absent from `before` are removed; pre-existing files are kept.
-    """
-    removed = []
-    for name in sorted(shm_port_names(directory) - set(before)):
+    except OSError as exc:
+        return dict(ok=False, error=f'{type(exc).__name__}: {exc}', objects={})
+    objects = {}
+    for name in sorted(names):
+        if not is_fastrtps_name(name):
+            continue
         try:
-            (Path(directory) / name).unlink()
-            removed.append(name)
+            status = os.lstat(directory / name)
         except FileNotFoundError:
-            pass
+            continue  # Removed between listdir and lstat.
+        except OSError as exc:
+            return dict(ok=False, error=f'{type(exc).__name__}: {exc}', objects={})
+        objects[name] = dict(dev=status.st_dev, ino=status.st_ino,
+                             mtime_ns=status.st_mtime_ns)
+    return dict(ok=True, error=None, objects=objects)
+
+
+def state_record(state):
+    """Compact JSON-ready view of a fastrtps_state() snapshot."""
+    objects = state.get('objects', {})
+    return dict(ok=bool(state.get('ok')), error=state.get('error'),
+                count=len(objects), names=sorted(objects),
+                objects={name: dict(dev=item['dev'], ino=item['ino'],
+                                    mtime_ns=item['mtime_ns'])
+                         for name, item in sorted(objects.items())})
+
+
+def _shm_reference_name(target, directory=SHM_DIR):
+    """Name of the Fast DDS object in a maps path or fd target, if any."""
+    directory = os.path.abspath(os.fspath(directory))
+    prefix = directory.rstrip(os.sep) + os.sep
+    path = target.strip()
+    if path.endswith(' (deleted)'):
+        path = path[:-len(' (deleted)')]
+    if not path.startswith(prefix):
+        return None
+    name = path[len(prefix):]
+    return name if name and os.sep not in name and is_fastrtps_name(name) else None
+
+
+def fastrtps_mapping_stats(text, directory=SHM_DIR):
+    """Return (distinct names, mapping count) referenced by /proc maps text."""
+    names, count = set(), 0
+    for line in text.splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) != 6:
+            continue
+        name = _shm_reference_name(fields[5], directory)
+        if name:
+            names.add(name)
+            count += 1
+    return names, count
+
+
+def fastrtps_mapping_names(text, directory=SHM_DIR):
+    """Distinct Fast DDS object names mapped in /proc/<pid>/maps text."""
+    return fastrtps_mapping_stats(text, directory)[0]
+
+
+def proc_shm_references(pid, directory=SHM_DIR, proc_dir=PROC_DIR):
+    """Objects one process maps or has open, read from /proc/<pid>.
+
+    Entries ending in " (deleted)" are included: an unlinked segment stays
+    visible in maps while it is still mapped. `maps_ok`/`fds_ok` report which
+    sources were readable and `gone` means the PID disappeared mid-scan.
+    """
+    root = Path(proc_dir) / str(pid)
+    result = dict(names=set(), maps_ok=False, fds_ok=False,
+                  mmap_regions=None, shm_mappings=None, gone=False, error=None)
+    errors = []
+    try:
+        text = (root / 'maps').read_text(errors='replace')
+        names, count = fastrtps_mapping_stats(text, directory)
+        result['names'].update(names)
+        result['mmap_regions'] = len(text.splitlines())
+        result['shm_mappings'] = count
+        result['maps_ok'] = True
+    except OSError as exc:
+        if not root.is_dir():
+            result['gone'] = True
+            return result
+        errors.append(f'maps: {type(exc).__name__}: {exc}')
+    try:
+        for fd in os.listdir(root / 'fd'):
+            try:
+                target = os.readlink(root / 'fd' / fd)
+            except OSError:
+                continue  # FD closed between listdir and readlink.
+            name = _shm_reference_name(target, directory)
+            if name:
+                result['names'].add(name)
+        result['fds_ok'] = True
+    except OSError as exc:
+        if not root.is_dir():
+            result['gone'] = True
+            return result
+        errors.append(f'fd: {type(exc).__name__}: {exc}')
+    if errors:
+        result['error'] = '; '.join(errors)
+    return result
+
+
+def _is_zombie(proc_root):
+    try:
+        stat = (proc_root / 'stat').read_bytes().rpartition(b')')[2].split()
+    except OSError:
+        return False
+    return bool(stat) and stat[0] in (b'Z', b'X')
+
+
+def proc_references(directory=SHM_DIR, proc_dir=PROC_DIR):
+    """Scan every visible process for Fast DDS SHM references.
+
+    `ok` is true only when all live processes could be inspected through both
+    maps and open FDs. Otherwise an unknown foreign user may exist and cleanup
+    must skip every object. PIDs that disappear during the scan are ignored.
+    """
+    root = Path(proc_dir)
+    try:
+        entries = sorted(int(name) for name in os.listdir(root) if name.isdigit())
+    except OSError as exc:
+        return dict(ok=False, by_pid={}, unreadable=[],
+                    error=f'{type(exc).__name__}: {exc}')
+    if not entries:
+        return dict(ok=False, by_pid={}, unreadable=[],
+                    error='no numeric PID entries in proc directory')
+    by_pid, unreadable, errors = {}, [], []
+    for pid in entries:
+        refs = proc_shm_references(pid, directory, proc_dir)
+        if refs['gone']:
+            continue
+        if not (refs['maps_ok'] and refs['fds_ok']):
+            if _is_zombie(root / str(pid)):
+                continue
+            unreadable.append(pid)
+            if refs['error']:
+                errors.append(f"{pid}: {refs['error']}")
+            continue
+        if refs['names']:
+            by_pid[pid] = sorted(refs['names'])
+    return dict(ok=not unreadable, by_pid=by_pid, unreadable=unreadable,
+                error='; '.join(errors) if errors else None)
+
+
+_FUTEX_SYSCALLS = {'x86_64': {'202'}, 'amd64': {'202'}, 'aarch64': {'98'},
+                   'arm64': {'98'}, 'riscv64': {'98'}, 'i386': {'240'},
+                   'i686': {'240'}, 'armv7l': {'240'}, 'armv8l': {'240'}}
+
+
+def proc_futex_waiters(pid, proc_dir=PROC_DIR):
+    """Count threads of `pid` sleeping in a futex, or None when unobservable.
+
+    Reads /proc/<pid>/task/<tid>/wchan (symbol contains "futex") and the
+    current syscall number. StarryOS may not expose these files; then the
+    observation is None rather than zero.
+    """
+    tasks = Path(proc_dir) / str(pid) / 'task'
+    try:
+        tids = [name for name in os.listdir(tasks) if name.isdigit()]
+    except OSError:
+        return None
+    try:
+        syscalls = _FUTEX_SYSCALLS.get(os.uname().machine.lower(), set())
+    except AttributeError:  # os.uname is unavailable outside POSIX.
+        syscalls = set()
+    readable = waiters = 0
+    for tid in tids:
+        task = tasks / tid
+        observed = waiting = False
+        try:
+            wchan = (task / 'wchan').read_text(errors='replace').strip()
+            observed = True
+            waiting = 'futex' in wchan.lower()
         except OSError:
             pass
-    return removed
+        try:
+            fields = (task / 'syscall').read_text(errors='replace').split()
+            observed = True
+            if fields and fields[0] in syscalls:
+                waiting = True
+        except OSError:
+            pass
+        if observed:
+            readable += 1
+            waiters += int(waiting)
+    return waiters if readable else None
+
+
+def _sum_optional(values):
+    values = list(values)
+    return None if any(value is None for value in values) else sum(values)
+
+
+def observation_totals(rows):
+    """Aggregate per-PID probe rows for one resource sample."""
+    values = list(rows.values())
+    return dict(shm_maps=_sum_optional(row['refs']['shm_mappings'] for row in values),
+                mmap_regions=_sum_optional(row['refs']['mmap_regions'] for row in values),
+                futex_waiters=_sum_optional(row['futex'] for row in values))
+
+
+def shutdown_summary(observations):
+    """Summarize mmap/futex observations taken while workers are stopping."""
+    def peak(key):
+        values = [row[key] for row in observations if row.get(key) is not None]
+        return max(values) if values else None
+    return dict(observations=list(observations),
+                peak_shm_mappings=peak('shm_maps'),
+                peak_mmap_regions=peak('mmap_regions'),
+                peak_futex_waiters=peak('futex_waiters'))
+
+
+def warmup_enabled(mode, qos, release=None):
+    """Whether a run should send pre-window seq=0 warmup frames.
+
+    auto keeps the historical Linux best_effort warmup; `on` explicitly asks
+    for it on real Linux; `off` is a cold start. StarryOS (release 10.0.0) is
+    always gated off, even for `on`, and reliable never needs a warmup.
+    """
+    release = os.uname().release if release is None else release
+    if qos != 'best_effort' or mode == 'off' or release == STARRY_RELEASE:
+        return False
+    return mode in ('auto', 'on')
+
+
+def starry_fast_exit_enabled(requested, release=None):
+    """Fast exit is opt-in and only takes effect on StarryOS."""
+    release = os.uname().release if release is None else release
+    return bool(requested) and release == STARRY_RELEASE
+
+
+def _observed_record(observed):
+    return {'objects': {
+        name: dict(pids=sorted(item.get('pids', ())),
+                   identities=[list(x) for x in sorted(item.get('identities', ()))])
+        for name, item in sorted(observed.items())}}
+
+
+def plan_shm_cleanup(pre, post, observed, live, round_pids=()):
+    """Ownership-checked cleanup plan for Fast DDS SHM objects.
+
+    A newly appearing name is removable only when:
+      * pre and post snapshots both succeeded;
+      * it was absent from the pre snapshot and did not reuse a pre name/inode;
+      * a worker of this round was observed mapping/opening that exact inode;
+      * a complete /proc scan shows no live process still using it.
+    Every other new object is kept with a reason; any global uncertainty skips
+    all removals. Returns (record, {name: (dev, ino)} of removable objects).
+    """
+    round_pids = set(round_pids)
+    live_by_pid = live.get('by_pid', {})
+    record = dict(pre=state_record(pre), post=state_record(post),
+                  new=[], reused=[], owned=[], removed=[], kept={}, skipped=None,
+                  live_users={}, observed=_observed_record(observed),
+                  live_scan=dict(ok=bool(live.get('ok')),
+                                 unreadable=sorted(live.get('unreadable', ())),
+                                 error=live.get('error'),
+                                 processes=len(live_by_pid),
+                                 references=sum(len(names) for names in live_by_pid.values())))
+    if not pre.get('ok'):
+        record['skipped'] = 'pre-snapshot-failed'
+        return record, {}
+    if not post.get('ok'):
+        record['skipped'] = 'post-snapshot-failed'
+        return record, {}
+    pre_objects, post_objects = pre.get('objects', {}), post.get('objects', {})
+    pre_identities = {(item['dev'], item['ino']) for item in pre_objects.values()}
+    new = sorted(set(post_objects) - set(pre_objects))
+    record['new'] = new
+    reused = {}
+    for name in sorted(set(post_objects) & set(pre_objects)):
+        old, current = pre_objects[name], post_objects[name]
+        if (old['dev'], old['ino']) != (current['dev'], current['ino']):
+            reused[name] = 'name-reused'
+    for name in new:
+        current = post_objects[name]
+        if (current['dev'], current['ino']) in pre_identities:
+            reused[name] = 'inode-reused'
+    record['reused'] = [dict(name=name, reason=reason) for name, reason in sorted(reused.items())]
+    if not live.get('ok'):
+        record['skipped'] = 'live-scan-incomplete'
+        record['kept'] = {name: 'live-scan-incomplete' for name in new}
+        return record, {}
+    by_pid = live_by_pid
+    users = {name: sorted(pid for pid, names in by_pid.items() if name in names)
+             for name in new}
+    record['live_users'] = {name: pids for name, pids in users.items() if pids}
+    removable = {}
+    for name in new:
+        if name in reused:
+            record['kept'][name] = reused[name]
+            continue
+        item = observed.get(name, {})
+        pids = set(item.get('pids', ()))
+        identities = {tuple(x) for x in item.get('identities', ())}
+        current = post_objects[name]
+        identity = (current['dev'], current['ino'])
+        if users.get(name):
+            record['kept'][name] = 'still-in-use'
+        elif not pids:
+            record['kept'][name] = 'not-observed'
+        elif not pids <= round_pids:
+            record['kept'][name] = 'observer-not-in-round'
+        elif len(identities) != 1 or identity not in identities:
+            record['kept'][name] = 'identity-unconfirmed'
+        else:
+            removable[name] = identity
+    record['owned'] = sorted(removable)
+    return record, removable
+
+
+def cleanup_owned_fastrtps(directory=SHM_DIR, *, pre, post, observed, live=None,
+                           round_pids=(), proc_dir=PROC_DIR):
+    """Remove only Fast DDS SHM objects confirmed to belong to this round.
+
+    Rechecks dev/inode immediately before unlink so a name replaced after the
+    post snapshot is not deleted. When ownership or live-user state is
+    uncertain, nothing is removed; the reason is recorded in the returned dict.
+    """
+    directory = Path(directory)
+    if live is None:
+        live = proc_references(directory, proc_dir)
+    record, removable = plan_shm_cleanup(pre, post, observed, live, round_pids)
+    for name, identity in sorted(removable.items()):
+        path = directory / name
+        try:
+            status = os.lstat(path)
+        except FileNotFoundError:
+            record['kept'][name] = 'vanished-before-unlink'
+            continue
+        except OSError as exc:
+            record['kept'][name] = f'stat-failed:{type(exc).__name__}'
+            continue
+        if (status.st_dev, status.st_ino) != identity:
+            record['kept'][name] = 'identity-changed-before-unlink'
+            continue
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            record['kept'][name] = 'vanished-before-unlink'
+        except OSError as exc:
+            record['kept'][name] = f'unlink-failed:{type(exc).__name__}'
+        else:
+            record['removed'].append(name)
+    return record
 
 
 def options(argv):
@@ -74,6 +408,13 @@ def options(argv):
     parser.add_argument('--stall-timeout', type=float, default=8, help='executor heartbeat deadline in seconds')
     parser.add_argument('--stop-timeout', type=float, default=12, help='graceful shutdown deadline in seconds')
     parser.add_argument('--interval', type=float, default=2, help='resource sampling period in seconds')
+    parser.add_argument('--warmup', '--warmup-mode', dest='warmup',
+                        choices=['auto', 'on', 'off'], default='auto',
+                        help='pre-window seq=0 warmup for best_effort: auto = Linux only (StarryOS skips), '
+                             'on = explicit Linux warmup (StarryOS still skips), off = cold start')
+    parser.add_argument('--starry-fast-exit', action='store_true',
+                        help='StarryOS only: skip executor/Fast DDS teardown after the final end event; '
+                             'needed for the 20-worker stress case, no effect on Linux')
     ipc = parser.add_argument_group('IPC only (one writer plus independent readers)')
     ipc.add_argument('--size', type=parse_size, help='payload bytes including header, e.g. 512, 900K, 1M (default 1M)')
     ipc.add_argument('--rate', type=float, help='target publications/s (default 10)')
@@ -108,6 +449,8 @@ def options(argv):
             cfg[key] = default
     if cfg['depth'] is None:
         cfg['depth'] = 32 if (not is_ipc and cfg['workload'] == 'mixed') else 8
+    if cfg['warmup'] == 'on' and cfg['qos'] != 'best_effort':
+        parser.error('--warmup on requires --qos best_effort')
     for key, low, high in [('depth', 1, 64), ('subscribers', 1, 3), ('processes', 1, 20),
                            ('cycles', 1, 10000), ('rate', 1, 1000), ('duration', 1, 86400),
                            ('domain', 0, 100), ('max_loss_pct', 0, 100), ('interval', .25, 300),
@@ -181,6 +524,7 @@ class Worker:
 class Round:
     def __init__(self, root, cfg, number, env, namespace):
         self.cfg = cfg
+        self.number = number
         self.directory = root / f'round-{number:04d}'
         self.directory.mkdir()
         self.namespace = namespace
@@ -192,6 +536,17 @@ class Round:
         self.next_sample = 0
         self.next_report = 0
         self.cleanup_record = {}
+        self.shm_before = None
+        self.shm_after = None
+        self.shm_observed = {}
+        self.shm_probes = 0
+        self.maps_readable_probes = 0
+        self.fds_readable_probes = 0
+        self.snapshot_ok_probes = 0
+        self.peak_shm_maps = None
+        self.peak_mmap_regions = None
+        self.peak_futex_waiters = None
+        self.shutdown_observations = []
 
     def spawn(self, slot, generation):
         args = [str(HERE / 'robot-worker'), self.namespace, str(generation), self.cfg['qos'],
@@ -200,8 +555,36 @@ class Round:
         self.active[slot] = child
         self.records.append(child.record)
 
+    def probe(self, children):
+        """Record SHM ownership evidence and mmap/futex observations for children."""
+        state = fastrtps_state()
+        self.snapshot_ok_probes += int(state['ok'])
+        rows = {}
+        for child in children:
+            pid = child.proc.pid
+            refs = proc_shm_references(pid)
+            rows[pid] = dict(refs=refs, futex=proc_futex_waiters(pid))
+            self.shm_probes += 1
+            self.maps_readable_probes += int(refs['maps_ok'])
+            self.fds_readable_probes += int(refs['fds_ok'])
+            for name in refs['names']:
+                item = self.shm_observed.setdefault(name, {'pids': set(), 'identities': set()})
+                item['pids'].add(pid)
+                obj = state['objects'].get(name) if state['ok'] else None
+                if obj:
+                    item['identities'].add((obj['dev'], obj['ino']))
+        return rows
+
     def sample(self, phase):
         row = snapshot([c.proc.pid for c in self.active.values()])
+        rows = self.probe(list(self.active.values()))
+        row.update(observation_totals(rows))
+        for key, attr in [('shm_maps', 'peak_shm_maps'), ('mmap_regions', 'peak_mmap_regions'),
+                          ('futex_waiters', 'peak_futex_waiters')]:
+            value = row[key]
+            if value is not None:
+                current = getattr(self, attr)
+                setattr(self, attr, value if current is None else max(current, value))
         row['phase'] = phase
         self.samples.write(json.dumps(row, separators=(',', ':')) + '\n')
         self.samples.flush()
@@ -303,8 +686,57 @@ class Round:
             c.reader.close()
             c.proc.stdin.close()
 
+    def shutdown(self):
+        """Signal all workers, observe teardown, then reap them."""
+        limit = now() + self.cfg['stop_timeout'] * NS
+        for child in self.active.values():
+            child.stop(signal.SIGTERM if self.number % 2 == 0 else signal.SIGINT)
+        observations = []
+        next_probe = 0
+        while any(child.proc.poll() is None for child in self.active.values()):
+            if now() >= next_probe:
+                alive = [child for child in self.active.values() if child.proc.poll() is None]
+                rows = self.probe(alive)
+                row = dict(ns=now(), alive=sorted(child.proc.pid for child in alive))
+                row.update(observation_totals(rows))
+                observations.append(row)
+                next_probe = now() + 100_000_000
+            if now() >= limit:
+                break
+            time.sleep(.02)
+        for child in self.active.values():
+            child.reap(limit)
+        return observations
+
+    def cleanup_shm(self):
+        live = proc_references(SHM_DIR)
+        record = cleanup_owned_fastrtps(SHM_DIR, pre=self.shm_before, post=self.shm_after,
+                                        observed=self.shm_observed, live=live,
+                                        round_pids=[item['pid'] for item in self.records])
+        record['observation'] = dict(
+            probes=self.shm_probes,
+            maps_readable_probes=self.maps_readable_probes,
+            fds_readable_probes=self.fds_readable_probes,
+            snapshot_ok_probes=self.snapshot_ok_probes,
+            peak_shm_mappings=self.peak_shm_maps,
+            peak_mmap_regions=self.peak_mmap_regions,
+            peak_futex_waiters=self.peak_futex_waiters)
+        self.cleanup_record = dict(shm_removed=record['removed'], shm=record)
+        removed = record['removed']
+        if removed:
+            print('CLEANED_SHM ' + ' '.join(removed), flush=True)
+        pre_ok, post_ok = record['pre']['ok'], record['post']['ok']
+        print(f"SHM_STATE pre={'ok' if pre_ok else 'failed'} "
+              f"post={'ok' if post_ok else 'failed'} new={len(record['new'])} "
+              f"removed={len(removed)} skipped={record['skipped'] or '-'}", flush=True)
+        unresolved = [name for name in record['new'] if name not in removed]
+        if unresolved:
+            print('SHM_UNRESOLVED ' + ' '.join(
+                f"{name}:{record['kept'].get(name, '?')}" for name in unresolved), flush=True)
+
     def run(self, number):
-        self.shm_before = shm_port_names()
+        self.shm_before = fastrtps_state()
+        self.cleanup_record = dict(shm=dict(pre=state_record(self.shm_before), post=None))
         with (self.directory / 'resources.jsonl').open('x') as self.samples:
             self.sample('before')
             try:
@@ -319,23 +751,58 @@ class Round:
                     for i in range(1, self.cfg['cycles'] + 1):
                         self.inject(i, rng)
                         self.window(i)
-                limit = now() + self.cfg['stop_timeout'] * NS
-                for c in self.active.values():
-                    c.stop(signal.SIGTERM if number % 2 == 0 else signal.SIGINT)
-                for c in self.active.values():
-                    c.reap(limit)
+                self.shutdown_observations = self.shutdown()
                 self.active.clear()
-                removed = cleanup_fastrtps_ports(self.shm_before)
-                if removed:
-                    self.cleanup_record['shm_removed'] = removed
-                    print('CLEANED_SHM ' + ' '.join(removed), flush=True)
+                self.shm_after = fastrtps_state()
+                self.cleanup_record['shm']['post'] = state_record(self.shm_after)
+                self.cleanup_shm()
                 self.sample('after')
                 leaked = [r['pid'] for r in self.records if Path(f"/proc/{r['pid']}").is_dir()]
                 check(not leaked, f'worker pid still present after wait: {leaked}')
             finally:
                 self.cleanup()
-                save(self.directory / 'processes.json', dict(workers=self.records, windows=self.windows,
-                                                              cleanup=self.cleanup_record))
+                save(self.directory / 'processes.json',
+                     dict(workers=self.records, windows=self.windows,
+                          cleanup=self.cleanup_record,
+                          shutdown=shutdown_summary(self.shutdown_observations)))
+
+
+def worker_environment(cfg, root, base=None):
+    """Environment for workers: isolated DDS settings plus explicit bench switches."""
+    root = Path(root)
+    xml = root / 'transport.xml'
+    source = os.environ if base is None else base
+    env = {k: v for k, v in source.items()
+           if not k.startswith(('FASTRTPS_', 'FASTDDS_', 'RMW_FASTRTPS_', 'ROS_DISCOVERY_SERVER'))}
+    # Humble's localhost override adds UDP and SHM even to an explicit XML
+    # profile. Enforce locality in the profile itself to keep both runs separate.
+    env.pop('SKIP_DEFAULT_XML', None)
+    env.update(ROS_DOMAIN_ID=str(cfg['domain']), ROS_LOCALHOST_ONLY='0',
+               RMW_IMPLEMENTATION='rmw_fastrtps_cpp', RMW_FASTRTPS_PUBLICATION_MODE='SYNCHRONOUS',
+               FASTRTPS_DEFAULT_PROFILES_FILE=str(xml), FASTDDS_DEFAULT_PROFILES_FILE=str(xml),
+               ROS_LOG_DIR=str(root / 'ros'), RCUTILS_COLORIZED_OUTPUT='0',
+               ROBOT_BENCH_WARMUP=cfg['warmup'],
+               ROBOT_BENCH_STARRY_FAST_EXIT='1' if cfg['starry_fast_exit'] else '0')
+    return env
+
+
+def build_manifest(cfg, run_id, nodes, groups, xml, worker, env, release=None):
+    """Build manifest.json, including workload template and runtime switches."""
+    xml, worker = Path(xml), Path(worker)
+    release = os.uname().release if release is None else release
+    return dict(
+        version=1, template_version=TEMPLATE_VERSION, run_id=run_id,
+        config=cfg, groups=groups, nodes=nodes, host=list(os.uname()),
+        kernel_release=release,
+        worker_sha256=sha256(worker.read_bytes()).hexdigest(),
+        localhost_only=env['ROS_LOCALHOST_ONLY'],
+        publication=env['RMW_FASTRTPS_PUBLICATION_MODE'],
+        profile_sha256=sha256(xml.read_bytes()).hexdigest(),
+        rmw=env['RMW_IMPLEMENTATION'],
+        warmup_mode=cfg['warmup'],
+        warmup_enabled=warmup_enabled(cfg['warmup'], cfg['qos'], release),
+        starry_fast_exit=bool(cfg['starry_fast_exit']),
+        starry_fast_exit_enabled=starry_fast_exit_enabled(cfg['starry_fast_exit'], release))
 
 
 def main(argv):
@@ -358,20 +825,13 @@ def main(argv):
     nodes, groups = topology(cfg)
     xml = root / 'transport.xml'
     xml.write_text(profile(cfg, len(groups)))
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('FASTRTPS_', 'FASTDDS_', 'RMW_FASTRTPS_', 'ROS_DISCOVERY_SERVER'))}
-    # Humble's localhost override adds UDP and SHM even to an explicit XML
-    # profile. Enforce locality in the profile itself to keep both runs separate.
-    env.pop('SKIP_DEFAULT_XML', None)
-    env.update(ROS_DOMAIN_ID=str(cfg['domain']), ROS_LOCALHOST_ONLY='0',
-               RMW_IMPLEMENTATION='rmw_fastrtps_cpp', RMW_FASTRTPS_PUBLICATION_MODE='SYNCHRONOUS',
-               FASTRTPS_DEFAULT_PROFILES_FILE=str(xml), FASTDDS_DEFAULT_PROFILES_FILE=str(xml),
-               ROS_LOG_DIR=str(root / 'ros'), RCUTILS_COLORIZED_OUTPUT='0')
-    save(root / 'manifest.json', dict(version=1, run_id=run_id, config=cfg, groups=groups, nodes=nodes,
-         host=list(os.uname()), worker_sha256=sha256(worker.read_bytes()).hexdigest(),
-         localhost_only=env['ROS_LOCALHOST_ONLY'], publication=env['RMW_FASTRTPS_PUBLICATION_MODE'],
-         profile_sha256=sha256(xml.read_bytes()).hexdigest(), rmw=env['RMW_IMPLEMENTATION']))
+    env = worker_environment(cfg, root)
+    save(root / 'manifest.json', build_manifest(cfg, run_id, nodes, groups, xml, worker, env))
+    warm = warmup_enabled(cfg['warmup'], cfg['qos'])
+    fast_exit = starry_fast_exit_enabled(cfg['starry_fast_exit'])
     print(f"CONFIG mode={cfg['mode']} transport={cfg['transport']} qos={cfg['qos']} "
-          f"processes={len(groups)} nodes={len(nodes)}", flush=True)
+          f"processes={len(groups)} nodes={len(nodes)} warmup={cfg['warmup']} "
+          f"warmup_enabled={int(warm)} starry_fast_exit_enabled={int(fast_exit)}", flush=True)
     count = cfg['cycles'] if cfg['mode'] == 'restart' else 1
     for number in range(1, count + 1):
         print(f'ROUND {number}/{count}', flush=True)

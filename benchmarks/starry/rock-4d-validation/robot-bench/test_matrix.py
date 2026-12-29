@@ -70,6 +70,35 @@ class MatrixTests(unittest.TestCase):
             self.assertEqual(matrix.main(['--sweep', 'mixed', '--list']), 0)
         self.assertEqual(stream.getvalue().splitlines(), ['mixed-udp', 'mixed-shm'])
 
+    def test_dry_run_without_output_uses_placeholder(self):
+        stream = io.StringIO()
+        with contextlib.redirect_stdout(stream):
+            code = matrix.main(['--runner', __file__, '--sweep', 'mixed', '--dry-run'])
+        self.assertEqual(code, 0)
+        lines = stream.getvalue().splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn('--output <output>/mixed-udp', lines[0])
+        self.assertIn('--output <output>/mixed-shm', lines[1])
+
+    def test_failure_prints_preserved_log_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            runner = tmp / 'failing-runner.py'
+            runner.write_text('#!/usr/bin/env python3\nimport sys\nsys.exit(1)\n')
+            runner.chmod(0o755)
+            out = tmp / 'out'
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                code = matrix.main(['--runner', str(runner), '--output', str(out),
+                                    '--sweep', 'mixed'])
+            self.assertEqual(code, 1)
+            text = stream.getvalue()
+            self.assertIn(f'log={out}/mixed-udp.log', text)
+            self.assertIn(f'log={out}/mixed-shm.log', text)
+            self.assertIn('FAILED mixed-udp', text)
+            self.assertTrue((out / 'mixed-udp.log').is_file())
+            self.assertTrue((out / 'matrix.json').is_file())
+
     def test_existing_output_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(FileExistsError):

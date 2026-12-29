@@ -140,12 +140,16 @@ def main(argv=None):
         for case in cases:
             print(case['id'])
         return 0
-    options = dict(runner=args.runner, output=args.output, duration=args.duration,
-                   ready_timeout=args.ready_timeout, timeout=args.timeout)
     if args.dry_run:
+        options = dict(runner=args.runner,
+                       output=args.output if args.output is not None else Path('<output>'),
+                       duration=args.duration, ready_timeout=args.ready_timeout,
+                       timeout=args.timeout)
         for case in cases:
             print(' '.join(command_for(case, options)))
         return 0
+    options = dict(runner=args.runner, output=args.output, duration=args.duration,
+                   ready_timeout=args.ready_timeout, timeout=args.timeout)
     if args.output is None:
         parser.error('--output is required unless --dry-run or --list is used')
     if args.duration <= 0 or args.ready_timeout <= 0 or args.timeout <= 0:
@@ -167,7 +171,10 @@ def main(argv=None):
                 stream.write(json.dumps(record, separators=(',', ':')) + '\n')
                 stream.flush()
                 print(f'RESULT {case["id"]} exit={record["exit_code"]} '
-                      f'status={record["status"]} timed_out={record["timed_out"]}', flush=True)
+                      f'status={record["status"]} timed_out={record["timed_out"]} '
+                      f'log={record["console"]}', flush=True)
+                if record['exit_code'] != 0 or record['timed_out'] or record['status'] != 'PASS':
+                    print(f'FAILED {case["id"]} log={record["console"]}', flush=True)
     except KeyboardInterrupt:
         result['interrupted'] = True
         result['failures'].append('INTERRUPTED')

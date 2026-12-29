@@ -2,6 +2,10 @@
 from collections import Counter
 import re
 
+# Bump when the generated workload/transport template changes in a way that
+# makes older `transport.xml` files incompatible with the current verifier.
+TEMPLATE_VERSION = 2
+
 
 def parse_size(text):
     match = re.fullmatch(r'(\d+)([km]?)(?:i?b)?', text.lower())
