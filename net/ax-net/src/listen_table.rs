@@ -46,6 +46,7 @@ use crate::{
     DeferPollWake, NetError, NetResult, SOCKET_SET,
     addr::listen_addrs_conflict,
     consts::{LISTEN_QUEUE_SIZE, TCP_RX_BUF_LEN, TCP_TX_BUF_LEN},
+    options::Linger,
 };
 
 struct ListenTableEntryInner {
@@ -60,6 +61,8 @@ struct ListenTableEntryInner {
     /// Whether this listener joined via `SO_REUSEPORT`, letting several
     /// listeners share the same endpoint.
     reuse_port: bool,
+    /// Shared with this listener only. Children get a value snapshot on SYN.
+    linger: Arc<RawSpinLock<Linger>>,
 }
 
 /// Child TCP socket returned by accept().
@@ -71,11 +74,17 @@ pub(crate) struct AcceptedTcp {
     pub(crate) local_endpoint: IpEndpoint,
     /// Remote endpoint observed for this connection.
     pub(crate) remote_endpoint: IpEndpoint,
+    pub(crate) linger: Linger,
 }
 
 impl ListenTableEntryInner {
     /// Creates a listener entry and clamps backlog to the global limit.
-    pub fn new(listen_endpoint: IpListenEndpoint, backlog: usize, reuse_port: bool) -> Self {
+    pub fn new(
+        listen_endpoint: IpListenEndpoint,
+        backlog: usize,
+        reuse_port: bool,
+        linger: Arc<RawSpinLock<Linger>>,
+    ) -> Self {
         let backlog = backlog.clamp(1, LISTEN_QUEUE_SIZE);
         Self {
             listen_endpoint,
@@ -83,6 +92,7 @@ impl ListenTableEntryInner {
             syn_queue: VecDeque::with_capacity(backlog),
             accept_poll: Arc::new(PollSet::new()),
             reuse_port,
+            linger,
         }
     }
 
@@ -150,6 +160,7 @@ impl ListenTable {
         listen_endpoint: IpListenEndpoint,
         backlog: usize,
         reuse_port: bool,
+        linger: Arc<RawSpinLock<Linger>>,
     ) -> NetResult {
         let port = listen_endpoint.port;
         assert_ne!(port, 0);
@@ -168,11 +179,12 @@ impl ListenTable {
             listen_endpoint,
             backlog,
             reuse_port,
+            linger,
         ));
         Ok(())
     }
 
-    /// Removes a listener and destroys any unaccepted child sockets.
+    /// Removes a listener and resets established, unaccepted connections.
     pub fn unlisten(&self, listen_endpoint: IpListenEndpoint) {
         debug!("TCP socket unlisten on {}", listen_endpoint);
         let (handles, remove_port) = {
@@ -193,7 +205,26 @@ impl ListenTable {
             self.tcp.lock().remove(&listen_endpoint.port);
         }
         for handle in handles {
-            SOCKET_SET.remove(handle);
+            // A peer may already be waiting for a response, with no more
+            // packets in flight to elicit a reset after the listener goes away.
+            // Release the bucket before taking SOCKET_SET, and let the protocol
+            // executor dispatch the reset before the handle can be reclaimed.
+            {
+                let mut sockets = SOCKET_SET.inner.lock();
+                let socket: &mut tcp::Socket = sockets.get_mut(handle);
+                if !matches!(socket.state(), State::Established | State::CloseWait) {
+                    // Remove half-open children under the same lock so that
+                    // a final ACK cannot race the decision to discard them.
+                    sockets.remove(handle);
+                    continue;
+                }
+                socket.abort();
+            }
+            let now = smoltcp::time::Instant::from_micros_const(
+                (ax_hal::time::monotonic_time_nanos() / 1_000) as i64,
+            );
+            crate::orphan::add_orphan(handle, now);
+            crate::request_poll();
         }
     }
 
@@ -367,6 +398,7 @@ impl ListenTable {
                 handle,
                 local_endpoint: dst,
                 remote_endpoint: src,
+                linger: *entry.linger.lock(),
             });
             entry.accept_poll.clone()
         };
@@ -411,9 +443,9 @@ mod tests {
         let second = endpoint(Some(Ipv4Address::new(198, 51, 100, 20)), 8080);
 
         assert!(table.can_listen(first));
-        table.listen(first, 16, false).unwrap();
+        table.listen(first, 16, false, Default::default()).unwrap();
         assert!(table.can_listen(second));
-        table.listen(second, 16, false).unwrap();
+        table.listen(second, 16, false, Default::default()).unwrap();
 
         table.unlisten(first);
         assert!(table.can_listen(first));
@@ -426,10 +458,15 @@ mod tests {
         let wildcard = endpoint(None, 8081);
         let specific = endpoint(Some(Ipv4Address::new(192, 0, 2, 10)), 8081);
 
-        table.listen(wildcard, 16, false).unwrap();
+        table
+            .listen(wildcard, 16, false, Default::default())
+            .unwrap();
 
         assert!(!table.can_listen(specific));
-        assert_eq!(table.listen(specific, 16, false), Err(NetError::AddrInUse));
+        assert_eq!(
+            table.listen(specific, 16, false, Default::default()),
+            Err(NetError::AddrInUse)
+        );
     }
 
     #[test]
@@ -438,15 +475,21 @@ mod tests {
         let ep = endpoint(Some(Ipv4Address::new(127, 0, 0, 1)), 8082);
 
         // Several SO_REUSEPORT listeners join the same endpoint.
-        table.listen(ep, 16, true).unwrap();
-        table.listen(ep, 16, true).unwrap();
+        table.listen(ep, 16, true, Default::default()).unwrap();
+        table.listen(ep, 16, true, Default::default()).unwrap();
 
         // A plain listener cannot join a reuseport group.
-        assert_eq!(table.listen(ep, 16, false), Err(NetError::AddrInUse));
+        assert_eq!(
+            table.listen(ep, 16, false, Default::default()),
+            Err(NetError::AddrInUse)
+        );
 
         // Each close removes one group member; the port frees on the last leave.
         table.unlisten(ep);
-        assert_eq!(table.listen(ep, 16, false), Err(NetError::AddrInUse));
+        assert_eq!(
+            table.listen(ep, 16, false, Default::default()),
+            Err(NetError::AddrInUse)
+        );
         table.unlisten(ep);
         assert!(table.can_listen(ep));
     }
@@ -457,7 +500,10 @@ mod tests {
         let ep = endpoint(Some(Ipv4Address::new(127, 0, 0, 1)), 8083);
 
         // The first owner is plain, so even a reuseport listener still conflicts.
-        table.listen(ep, 16, false).unwrap();
-        assert_eq!(table.listen(ep, 16, true), Err(NetError::AddrInUse));
+        table.listen(ep, 16, false, Default::default()).unwrap();
+        assert_eq!(
+            table.listen(ep, 16, true, Default::default()),
+            Err(NetError::AddrInUse)
+        );
     }
 }
