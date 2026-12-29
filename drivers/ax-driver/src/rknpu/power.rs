@@ -231,6 +231,10 @@ impl Meter {
     pub(super) fn quarantine(&self) {
         self.activity.lock().quarantined = true;
     }
+
+    pub(super) fn is_quarantined(&self) -> bool {
+        self.activity.lock().quarantined
+    }
 }
 
 /// A single worker owns this token. Dropping the task, including a cancelled
@@ -902,6 +906,7 @@ mod tests {
         gate_calls: u32,
         resume_calls: u32,
         fail_gate: bool,
+        quarantine_gate: bool,
     }
 
     impl Hardware for IdleGateSequence {
@@ -921,6 +926,9 @@ mod tests {
 
         fn power_off_idle(&mut self) -> Result<bool, Error> {
             self.gate_calls += 1;
+            if self.quarantine_gate {
+                return Err(Error::Quarantined);
+            }
             if self.fail_gate {
                 return Err(Error::InvalidData);
             }
@@ -944,6 +952,7 @@ mod tests {
                 gate_calls: 0,
                 resume_calls: 0,
                 fail_gate: false,
+                quarantine_gate: false,
             },
             clock,
         )
@@ -1069,5 +1078,29 @@ mod tests {
         assert!(needs_wake);
         control.resume_idle_power().unwrap();
         assert!(control.meter.begin(1, epoch).is_ok());
+    }
+
+    #[test]
+    fn review_gate_rollback_failure_quarantines_runtime_and_telemetry() {
+        let mut control = gated_governor();
+        control.hw.quarantine_gate = true;
+        let (mut runtime, _pages) = build_mock_runtime(RknpuType::Rk3576, Vec::new());
+        std::sync::Arc::get_mut(&mut runtime)
+            .expect("fresh mock runtime has one owner")
+            .meter = Some(Arc::clone(&control.meter));
+        assert!(!runtime.telemetry_snapshot().quarantined);
+
+        let worker = start(&mut control, ACTIVE);
+        poll_windows(&mut control, &worker, 5);
+        assert_eq!(control.read(), Ok(IDLE));
+        assert!(control.meter.is_quarantined());
+
+        assert_eq!(runtime.ensure_operational(), Err(Error::Quarantined));
+        assert!(runtime.telemetry_snapshot().quarantined);
+        assert!(matches!(
+            runtime.acquire_cores(1, true, 0, clock, &mut || {}),
+            Err(Error::Quarantined)
+        ));
+        assert_eq!(control.poll(&worker), Err(Error::NotFound));
     }
 }

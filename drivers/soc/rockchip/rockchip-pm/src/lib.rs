@@ -81,6 +81,7 @@ pub struct RockchipPM {
 }
 
 const QOS_OFFSETS: [usize; 5] = [0x08, 0x0c, 0x10, 0x14, 0x18];
+const QOS_UNSAVED: [u32; 5] = [u32::MAX; 5];
 
 struct QosState {
     regs: mmio_api::MmioRaw,
@@ -103,7 +104,7 @@ fn default_qos(board: RkBoard) -> Vec<(PowerDomain, QosState)> {
                 PowerDomain(index + 2),
                 QosState {
                     regs,
-                    saved: [0; 5],
+                    saved: QOS_UNSAVED,
                 },
             ))
         })
@@ -274,67 +275,139 @@ impl RockchipPM {
             .get(&domain)
             .cloned()
             .ok_or(PmError::DomainNotFound)?;
-        let delay_us = domain_info.delay_us;
-
         if domain_info.pwr_mask == 0 {
             return Ok(());
         }
 
-        if power_on && self.is_domain_on(&domain)? {
-            // A previous power-off may have timed out before changing the
-            // power state, leaving request/ack or clock-ungate bits behind.
-            // Normalize them before deciding the domain is already on.
-            let req_offset = (self.info.req_offset + domain_info.req_offset) as usize;
-            let request_pending = domain_info.req_mask != 0
-                && (self.reg.read_u32(req_offset) & domain_info.req_mask as u32) != 0;
-            let clock_mask = domain_info.clk_ungate_mask as u32;
-            let clock_pending = clock_mask != 0
-                && self.info.clk_ungate_offset != 0
-                && (self.reg.read_u32(self.info.clk_ungate_offset as usize) & clock_mask) != 0;
-            if !request_pending && !clock_pending {
-                return Ok(());
-            }
-            self.ungate_domain_clock(&domain_info, true);
-            let result = self.set_idle_request(&domain_info, false);
-            self.ungate_domain_clock(&domain_info, false);
-            result?;
-            return Ok(());
-        }
-        if !power_on && !self.is_domain_on(&domain)? {
-            return Ok(());
-        }
-
-        if !power_on {
-            self.save_qos(domain);
-        }
-        self.ungate_domain_clock(&domain_info, true);
-        if !power_on {
-            if let Err(error) = self.set_idle_request(&domain_info, true) {
-                // ACK/idle timeout happened before the power write. Undo the
-                // partial idle/clock transaction so a later power-on does not
-                // mistake the still-powered domain for a clean state.
-                let _ = self.set_idle_request(&domain_info, false);
-                self.ungate_domain_clock(&domain_info, false);
-                return Err(error);
-            }
-        }
-
-        // Write power control register
-        self.write_power_control(&domain, power_on)?;
-
-        // Wait for power domain status to stabilize
-        self.wait_power_domain_stable(&domain, power_on)?;
-
         if power_on {
-            self.set_idle_request(&domain_info, false)?;
-            if delay_us != 0 {
-                axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
-            }
-            self.restore_qos(domain);
+            return self.finish_power_on(&domain, &domain_info);
         }
-        self.ungate_domain_clock(&domain_info, false);
+        if !self.is_domain_on(&domain)? {
+            return Ok(());
+        }
+        self.save_qos(domain);
+        match self.try_power_off(&domain, &domain_info) {
+            Ok(()) => Ok(()),
+            Err(error) if self.rollback_power_off(&domain, &domain_info).is_ok() => Err(error),
+            Err(_) => Err(PmError::Timeout),
+        }
+    }
 
+    /// Finish a power-on transaction. It is valid to call this after a
+    /// previous wait timed out: hardware status alone is not sufficient proof
+    /// that the idle release, settling delay and QoS restore already happened.
+    fn finish_power_on(
+        &mut self,
+        domain: &PowerDomain,
+        domain_info: &crate::variants::RockchipDomainInfo,
+    ) -> PmResult<()> {
+        if self.powered_on_confirmed(domain, domain_info)? && !self.clock_is_ungated(domain_info) {
+            return Ok(());
+        }
+        self.ungate_domain_clock(domain_info, true);
+        // Rewriting power-on also cancels a power-off command left behind by
+        // an earlier timeout.
+        self.write_power_control(domain, true)?;
+        self.wait_power_domain_stable(domain, true)?;
+        self.set_idle_request(domain_info, false)?;
+        Self::wait_power_on_delay(domain_info.delay_us);
+        self.restore_qos(*domain);
+        if !self.powered_on_confirmed(domain, domain_info)? {
+            return Err(PmError::HardwareError);
+        }
+        self.ungate_domain_clock(domain_info, false);
+        if self.clock_is_ungated(domain_info) {
+            return Err(PmError::HardwareError);
+        }
         Ok(())
+    }
+
+    fn try_power_off(
+        &mut self,
+        domain: &PowerDomain,
+        domain_info: &crate::variants::RockchipDomainInfo,
+    ) -> PmResult<()> {
+        self.ungate_domain_clock(domain_info, true);
+        self.set_idle_request(domain_info, true)?;
+        self.write_power_control(domain, false)?;
+        self.wait_power_domain_stable(domain, false)?;
+        // Wait success is necessary but not enough: the last power command
+        // itself must be the requested one.
+        if self.power_control_is_on(domain_info) {
+            return Err(PmError::HardwareError);
+        }
+        Ok(())
+    }
+
+    /// Undo every visible part of a failed power-off. The caller still gets
+    /// the original off failure; a successful rollback only makes the domain
+    /// safe to use after a fresh, fully verified power-on request.
+    fn rollback_power_off(
+        &mut self,
+        domain: &PowerDomain,
+        domain_info: &crate::variants::RockchipDomainInfo,
+    ) -> PmResult<()> {
+        self.ungate_domain_clock(domain_info, true);
+        // The previous command may already have written power-off even though
+        // its status wait timed out. Explicitly cancel it.
+        self.write_power_control(domain, true)?;
+        self.wait_power_domain_stable(domain, true)?;
+        self.set_idle_request(domain_info, false)?;
+        Self::wait_power_on_delay(domain_info.delay_us);
+        self.restore_qos(*domain);
+        if !self.powered_on_confirmed(domain, domain_info)? {
+            return Err(PmError::HardwareError);
+        }
+        self.ungate_domain_clock(domain_info, false);
+        if self.clock_is_ungated(domain_info) {
+            return Err(PmError::HardwareError);
+        }
+        Ok(())
+    }
+
+    fn powered_on_confirmed(
+        &self,
+        domain: &PowerDomain,
+        domain_info: &crate::variants::RockchipDomainInfo,
+    ) -> PmResult<bool> {
+        if !self.is_domain_on(domain)? {
+            return Ok(false);
+        }
+        Ok(self.power_control_is_on(domain_info)
+            && !self.idle_state_pending(domain_info)
+            && !self.qos_needs_restore(*domain))
+    }
+
+    fn power_control_is_on(&self, info: &crate::variants::RockchipDomainInfo) -> bool {
+        let offset = (self.info.pwr_offset + info.pwr_offset) as usize;
+        self.reg.read_u32(offset) & info.pwr_mask as u32 == 0
+    }
+
+    fn clock_is_ungated(&self, info: &crate::variants::RockchipDomainInfo) -> bool {
+        let mask = info.clk_ungate_mask as u32;
+        mask != 0
+            && self.info.clk_ungate_offset != 0
+            && self.reg.read_u32(self.info.clk_ungate_offset as usize) & mask != 0
+    }
+
+    fn idle_state_pending(&self, info: &crate::variants::RockchipDomainInfo) -> bool {
+        if info.req_mask == 0 {
+            return false;
+        }
+        let req_offset = (self.info.req_offset + info.req_offset) as usize;
+        let request = self.reg.read_u32(req_offset) & info.req_mask as u32;
+        let ack = self.reg.read_u32(self.info.ack_offset as usize) & info.ack_mask as u32;
+        let idle = self.reg.read_u32(self.info.idle_offset as usize) & info.idle_mask as u32;
+        request != 0 || ack != 0 || idle != 0
+    }
+
+    fn wait_power_on_delay(delay_us: u32) {
+        #[cfg(not(test))]
+        if delay_us != 0 {
+            axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
+        }
+        #[cfg(test)]
+        let _ = delay_us;
     }
 
     fn save_qos(&mut self, domain: PowerDomain) {
@@ -354,12 +427,29 @@ impl RockchipPM {
             if *record_domain != domain {
                 continue;
             }
+            if qos.saved == QOS_UNSAVED {
+                continue;
+            }
             for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
                 qos.regs.write::<u32>(offset, qos.saved[index]);
             }
             mb();
             log::debug!("restored RK3576 QoS state for domain {domain:?}");
         }
+    }
+
+    fn qos_needs_restore(&self, domain: PowerDomain) -> bool {
+        for (record_domain, qos) in &self.qos {
+            if *record_domain != domain || qos.saved == QOS_UNSAVED {
+                continue;
+            }
+            for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
+                if qos.regs.read::<u32>(offset) != qos.saved[index] {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     fn ungate_domain_clock(&self, info: &crate::variants::RockchipDomainInfo, ungate: bool) {
@@ -419,8 +509,8 @@ impl RockchipPM {
         let mut is_idle = false;
         for _ in 0..10_000 {
             let value = self.reg.read_u32(self.info.idle_offset as usize);
-            let fully_idle = value & idle_mask == idle_mask;
-            if fully_idle == idle {
+            let target = if idle { idle_mask } else { 0 };
+            if value & idle_mask == target {
                 is_idle = true;
                 break;
             }
@@ -604,5 +694,86 @@ mod review_probe {
             matches!(pm.set_idle_request(top, true), Err(PmError::Timeout)),
             "accepted 0x08 of 0x18 as fully idle"
         );
+    }
+
+    #[test]
+    fn review_off_failure_keeps_unconfirmed_domain_blocked() {
+        for (ack, idle) in [(2, 0), (0, 2)] {
+            let mut regs = [0u32; 512];
+            regs[0x570 / 4] = 1 << 23; // NPU0 is still powered.
+            regs[0x120 / 4] = ack;
+            regs[0x128 / 4] = idle;
+            let mut pm = fake_pm(&mut regs);
+            let id = PowerDomain(2);
+            assert!(matches!(pm.power_domain_off(id), Err(PmError::Timeout)));
+            assert!(
+                pm.power_domain_on(id).is_err(),
+                "partial ACK/idle ({ack},{idle}) was reported as restored"
+            );
+        }
+    }
+
+    #[test]
+    fn review_power_off_timeout_cancels_command_then_retry_restores_state() {
+        let mut regs = [0u32; 512];
+        regs[0x570 / 4] = 1 << 23; // Power status never turns off in this model.
+        regs[0x120 / 4] = 2;
+        regs[0x128 / 4] = 2;
+        let mut pm = fake_pm(&mut regs);
+        let id = PowerDomain(2);
+        assert!(matches!(pm.power_domain_off(id), Err(PmError::Timeout)));
+        // The power-off write must be cancelled even though cleanup could
+        // not confirm that the ACK/idle state returned to zero.
+        assert_eq!(pm.reg.read_u32(0x214), 0x800000);
+
+        // Model the hardware finally releasing idle. A fresh power-on must
+        // finish the remaining work and leave the last power write as ON.
+        pm.reg.write_u32(0x120, 0);
+        pm.reg.write_u32(0x128, 0);
+        pm.power_domain_on(id).unwrap();
+        assert_eq!(pm.reg.read_u32(0x214), 0x800000);
+        assert_eq!(pm.reg.read_u32(0x110) & 2, 0);
+        assert_eq!(pm.reg.read_u32(0x120) & 2, 0);
+        assert_eq!(pm.reg.read_u32(0x128) & 2, 0);
+        assert_eq!(pm.reg.read_u32(0x140) & 0x1a, 0);
+    }
+
+    #[test]
+    fn review_power_on_timeout_retry_completes_qos_restore() {
+        let mut regs = [0u32; 512];
+        let mut qos_regs = [0u32; 8];
+        let mut pm = fake_pm(&mut regs);
+        let id = PowerDomain(2);
+        let qos_ptr = NonNull::new(qos_regs.as_mut_ptr().cast()).unwrap();
+        let qos_map =
+            unsafe { mmio_api::MmioRaw::new(mmio_api::MmioAddr::from(0u64), qos_ptr, 0x20) };
+        pm.qos.push((
+            id,
+            QosState {
+                regs: qos_map,
+                saved: [1, 2, 3, 4, 5],
+            },
+        ));
+
+        // The first attempt writes power-on, but the status still reads off.
+        assert!(matches!(pm.power_domain_on(id), Err(PmError::Timeout)));
+        pm.reg.write_u32(0x570, 1 << 23); // The domain has now actually come up.
+        pm.power_domain_on(id).unwrap();
+        assert_eq!(pm.reg.read_u32(0x214), 0x800000);
+        assert_eq!(pm.reg.read_u32(0x140) & 0x1a, 0);
+        assert_eq!(&qos_regs[2..7], &[1, 2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn review_nputop_exit_requires_all_idle_bits_clear() {
+        let mut regs = [0u32; 512];
+        regs[0x120 / 4] = 0; // ACK bits are clear.
+        regs[0x128 / 4] = 0x08; // Idle is only partially clear.
+        let pm = fake_pm(&mut regs);
+        let top = pm.info.domains.get(&PowerDomain(1)).unwrap();
+        assert!(matches!(
+            pm.set_idle_request(top, false),
+            Err(PmError::Timeout)
+        ));
     }
 }

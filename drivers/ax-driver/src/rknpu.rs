@@ -477,6 +477,18 @@ impl RknpuRuntime {
         if self.state.load(Ordering::Acquire) == DEVICE_QUARANTINED {
             DeviceState::Quarantined
         } else {
+            // A rollback in the power controller can quarantine the shared
+            // Meter without going through RknpuRuntime::quarantine().  The
+            // meter is the admission authority, so telemetry and every other
+            // device-state query must observe the same terminal state.
+            #[cfg(any(target_arch = "aarch64", test))]
+            if self
+                .meter
+                .as_ref()
+                .is_some_and(|meter| meter.is_quarantined())
+            {
+                return DeviceState::Quarantined;
+            }
             DeviceState::Operational
         }
     }
