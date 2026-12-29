@@ -65,3 +65,10 @@ PR #65. It is retained as real-device evidence and was resealed/rechecked with
 the new host verifier. A fresh clean-boot run on the new branch is recorded
 separately when the board is available; this archive is not presented as that
 new run.
+
+## Follow-up validation (2026-12-30)
+
+See [followup-20261230/README.md](followup-20261230/README.md) for the fresh
+ROCK 4D results for the follow-up to #65: sealed v2 task8 evidence, measured
+task7 windows, `--require-hardware` trace validation, and updated smoke
+readbacks.  These files are separate from the PR code diff.

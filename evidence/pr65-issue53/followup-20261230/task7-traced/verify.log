@@ -1,0 +1,38 @@
+refa driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=22.209 timeouts=0 faults=0 quarantined=0
+refa matched=1/1 fps=17.359 p95_ms=57.608 duration_s=0.058 rss_KiB(start,peak,end)=20548,20548,20548 min_available_KiB=6158098
+refb driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=2.062 timeouts=0 faults=0 quarantined=0
+refb matched=1/1 fps=387.420 p95_ms=2.581 duration_s=0.003 rss_KiB(start,peak,end)=10268,10268,10268 min_available_KiB=6201300
+soloa driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=888.548 timeouts=0 faults=0 quarantined=0
+soloa matched=40/40 fps=16.985 p95_ms=57.645 duration_s=2.355 rss_KiB(start,peak,end)=20548,20548,20548 min_available_KiB=6158061
+solob1 driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=1650.996 timeouts=0 faults=0 quarantined=0
+solob1 matched=800/800 fps=387.604 p95_ms=2.534 duration_s=2.064 rss_KiB(start,peak,end)=10268,10268,10268 min_available_KiB=6201186
+solob2 driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=1649.978 timeouts=0 faults=0 quarantined=0
+solob2 matched=800/800 fps=390.478 p95_ms=2.514 duration_s=2.049 rss_KiB(start,peak,end)=10268,10268,10268 min_available_KiB=6201148
+samea driver_busy=0 [0, 0, 0, 0, 0] queued=459 wait_ms=875.396 hw_ms=889.651 timeouts=0 faults=0 quarantined=0
+samea matched=40/40 fps=12.196 p95_ms=89.361 duration_s=3.280 rss_KiB(start,peak,end)=20552,20552,20552 min_available_KiB=6141676
+sameb driver_busy=0 [0, 0, 0, 0, 0] queued=763 wait_ms=425.290 hw_ms=1652.539 timeouts=0 faults=0 quarantined=0
+sameb matched=800/800 fps=293.234 p95_ms=6.482 duration_s=2.728 rss_KiB(start,peak,end)=10276,10276,10276 min_available_KiB=6141703
+same rknn_run_overlap_ms=1612.902
+same window_a_ns=[61808572610,65088335329] window_b_ns=[61808420937,64536619906] common_window_ns=[61808572610,64536619906] common_duration_ns=2728047296
+splita driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=944.510 timeouts=0 faults=0 quarantined=0
+splita matched=40/40 fps=16.343 p95_ms=59.970 duration_s=2.448 rss_KiB(start,peak,end)=20552,20552,20552 min_available_KiB=6141630
+splitb driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=1691.482 timeouts=0 faults=0 quarantined=0
+splitb matched=800/800 fps=352.659 p95_ms=2.945 duration_s=2.268 rss_KiB(start,peak,end)=10276,10276,10276 min_available_KiB=6141632
+split rknn_run_overlap_ms=987.273
+split window_a_ns=[65833827486,68281430032] window_b_ns=[65833917764,68102398413] common_window_ns=[65833917764,68102398413] common_duration_ns=2268480649
+soaka driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=25151.123 timeouts=0 faults=0 quarantined=0
+soaka matched=1059/1059 fps=16.292 p95_ms=60.040 duration_s=65.001 rss_KiB(start,peak,end)=20552,20552,20552 min_available_KiB=6140962
+soakb driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=48015.735 timeouts=0 faults=0 quarantined=0
+soakb matched=22697/22697 fps=349.175 p95_ms=2.960 duration_s=65.002 rss_KiB(start,peak,end)=10276,10276,10276 min_available_KiB=6140988
+soak rknn_run_overlap_ms=28109.019
+soak window_a_ns=[69021685163,134022280257] window_b_ns=[69021568060,134023430992] common_window_ns=[69021685163,134022280257] common_duration_ns=65000595094
+busy driver_busy=0 [0, 0, 0, 0, 0] queued=0 wait_ms=0.000 hw_ms=22.231 timeouts=0 faults=0 quarantined=0
+busy matched=1/1 fps=0.937 p95_ms=1067.262 duration_s=1.067 rss_KiB(start,peak,end)=20584,20604,20604 min_available_KiB=6147943
+samea first_poll_complete=0/2000
+sameb first_poll_complete=4/1600
+splita first_poll_complete=0/2000
+splitb first_poll_complete=3/1600
+busy first_poll_complete=0/50
+same confirmed_inflight_overlap_ms=0.000000 dispatch_to_completion_overlap_ms=0.000000
+split confirmed_inflight_overlap_ms=656.269668 dispatch_to_completion_overlap_ms=659.072122
+busy GEM reclaimed without a subsequent request

@@ -1,0 +1,29 @@
+{
+  "boot_marker": "PR65_REBOOT_NOW",
+  "stages": [
+    {
+      "done_marker": "PR65_COMPARE_RC=0",
+      "exit_code": 0,
+      "kernel_end_ns": 139697725000,
+      "kernel_start_ns": 73671900000,
+      "name": "compare",
+      "transition_count": 5
+    },
+    {
+      "done_marker": "PR65_CYCLE_RC=0",
+      "exit_code": 0,
+      "kernel_end_ns": 162548540000,
+      "kernel_start_ns": 143099511000,
+      "name": "cycle",
+      "transition_count": 6
+    },
+    {
+      "done_marker": "PR65_PLACEMENT_RC=0",
+      "exit_code": 0,
+      "kernel_end_ns": 174883952000,
+      "kernel_start_ns": 165249940000,
+      "name": "placement",
+      "transition_count": 4
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+e4f2271ed9de903164776e8dc73e4cd8370275a1026f40245fede7c5f4fc3835 tennis-rk3576-heads-fp16.rknn
+bc66943ea85ec0dd8a04da22c4276bfc8a4c6fe24f5ea8be7a1e5c3c22c8259d mobile.rknn
+088c93c3338df2259ce5e9734c4a1b5e4bdd2d99db4130cf40b813bef0834549 input.ppm
+d31fc19c85b85f6091b2bd0f6af9d962d5264a4e410bfb536402ec92bac738e8 librknnrt.so
+c7b9ffcac0b27c519bd3da8c9544d8540d0f043f944387fcedc7e0e9dfd3438d bench
+3a25ad375aa1e4dfa715c01543d6b3db39113c9eb370569346a81b2419551abd A.ref
+e65749884e134a1a1423b90438a38ccaa392e15242a00e615bd7f4eea20c1807 B.ref
+guard volt ret=-95 readback=700000000,775000
+guard uid=65534 freq ret=-1 readback=700000000,775000
+fixeda window_ns=[12050243260,73049679075] matched=992/992 fps=16.262 p95_ms=60.171
+fixedb window_ns=[12050037141,73051410783] matched=21261/21261 fps=348.533 p95_ms=2.970
+fixed common_window_ns=[12050243260,73049679075] common_duration_ns=60999435815 min_required_ns=60000000000
+fixed-before OPP t=11.529581724 op=get before=800000000,800000 ret=0 after=800000000,800000
+fixed-1 OPP t=21.587507725 op=get before=800000000,800000 ret=0 after=800000000,800000
+fixed-2 OPP t=31.629743841 op=get before=800000000,800000 ret=0 after=800000000,800000
+fixed-3 OPP t=41.670193079 op=get before=800000000,800000 ret=0 after=800000000,800000
+fixed-after OPP t=73.240713759 op=get before=800000000,800000 ret=0 after=800000000,800000
+start OPP t=73.275641869 op=start before=800000000,800000 ret=800000000 after=800000000,800000
+dynamica window_ns=[74820340099,135840420908] matched=992/992 fps=16.257 p95_ms=60.199
+dynamicb window_ns=[74820460619,135822681978] matched=21254/21254 fps=348.414 p95_ms=2.972
+dynamic common_window_ns=[74820460619,135822681978] common_duration_ns=61002221359 min_required_ns=60000000000
+dynamic-before OPP t=74.304543958 op=get before=700000000,775000 ret=0 after=700000000,775000
+dynamic-1 OPP t=84.349300048 op=get before=800000000,800000 ret=0 after=800000000,800000
+dynamic-2 OPP t=94.387202487 op=get before=800000000,800000 ret=0 after=800000000,800000
+dynamic-3 OPP t=104.427238141 op=get before=800000000,800000 ret=0 after=800000000,800000
+dynamic-after OPP t=137.035354973 op=get before=700000000,775000 ret=0 after=700000000,775000
+invalid OPP t=137.065648324 op=invalid before=700000000,775000 ret=-22 after=700000000,775000
+recovery-after OPP t=140.553305097 op=get before=700000000,775000 ret=0 after=700000000,775000
+PASS fixed and dynamic readbacks, rejected settings and 30 matching recovery frames
+META fixeda 17 A 1 61 soak
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 49700 0 439409 0 49700 0 7983 0 0 0 49700 1 0 0 0 0 49700 49700 0 0 0 0 0 0 5 1 6000 6000 49700
+END 0 0 992
+fixeda first_ns=12050243260 last_ns=73049679075 submits=49600 fps=16.262 p95_ms=60.171
+303f4edeb60d6379380eefdaed334f88b5f00109bcccfda3657e695850f4b708 fixeda.log
+META fixedb 19 B 2 61 soak
+STATS begin 4 0 108 0 4 0 37 0 0 0 4 2 0 0 0 0 4 4 0 0 0 0 0 0 5 2 6000 6000 4
+STATS end 42526 0 722982 0 42526 0 127603 0 0 0 42526 2 0 0 0 0 42526 42526 0 0 0 0 0 0 5 2 6000 6000 42526
+END 0 0 21261
+fixedb first_ns=12050037141 last_ns=73051410783 submits=42522 fps=348.533 p95_ms=2.970
+1565ab901421b57de6fdd1815ac87018a34e7f215a0fb817e5d5e091af28bde6 fixedb.log
+META dynamica 42 A 1 61 soak
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 49700 0 439409 0 49700 0 7983 0 0 0 49700 1 0 0 0 0 49700 49700 0 0 0 0 0 0 5 1 6000 6000 49700
+END 0 0 992
+dynamica first_ns=74820340099 last_ns=135840420908 submits=49600 fps=16.257 p95_ms=60.199
+7ccf2998ca6dd800df46c7db1ca0210f39be8dd1368d5e9612202d1701e3dd98 dynamica.log
+META dynamicb 44 B 2 61 soak
+STATS begin 4 0 108 0 4 0 37 0 0 0 4 2 0 0 0 0 4 4 0 0 0 0 0 0 5 2 6000 6000 4
+STATS end 42512 0 722744 0 42512 0 127561 0 0 0 42512 2 0 0 0 0 42512 42512 0 0 0 0 0 0 5 2 6000 6000 42512
+END 0 0 21254
+dynamicb first_ns=74820460619 last_ns=135822681978 submits=42508 fps=348.414 p95_ms=2.972
+4975156ce2eb79c14e5ac3ef1d042691691f435f30f9fd242602768b5f4f57d8 dynamicb.log
+META recovery 64 A 1 30 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 1600 0 14205 0 1600 0 287 0 0 0 1600 1 0 0 0 0 1600 1600 0 0 0 0 0 0 5 1 6000 6000 1600
+END 0 0 30
+recovery first_ns=137587527999 last_ns=139359733786 submits=1500 fps=16.928 p95_ms=57.833
+f57c4339f6df14229d7494f988591d833bec06fc1063b7ee7b0c4b3ec1071ccb recovery.log
+idle1 OPP t=142.691867194 op=get before=700000000,775000 ret=0 after=700000000,775000
+active1 OPP t=144.740778160 op=get before=800000000,800000 ret=0 after=800000000,800000
+final1 OPP t=147.960021909 op=get before=700000000,775000 ret=0 after=700000000,775000
+META single1 80 A 1 60 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 3100 0 27465 0 3100 0 527 0 0 0 3100 1 0 0 0 0 3100 3100 0 0 0 0 0 0 5 1 6000 6000 3100
+END 0 0 60
+single1 first_ns=143202483584 last_ns=146750692111 submits=3000 fps=16.910 p95_ms=57.866
+f14fa5dd23030249d003840d55ae5a90dbca5d2160a637dedd474ef5f1105394 single1.log
+idle2 OPP t=149.002805010 op=get before=700000000,775000 ret=0 after=700000000,775000
+active2 OPP t=151.049265027 op=get before=800000000,800000 ret=0 after=800000000,800000
+final2 OPP t=157.028702398 op=get before=700000000,775000 ret=0 after=700000000,775000
+META single2 103 A 1 60 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 3100 0 27465 0 3100 0 527 0 0 0 3100 1 0 0 0 0 3100 3100 0 0 0 0 0 0 5 1 6000 6000 3100
+END 0 0 60
+single2 first_ns=149713127684 last_ns=155797389175 submits=3000 fps=9.862 p95_ms=98.025
+b985b269ebc15dae5880d675ce040667942eae599978f9c3f0682f9352eea584 single2.log
+idle3 OPP t=158.071926163 op=get before=700000000,775000 ret=0 after=700000000,775000
+active3 OPP t=160.118835174 op=get before=800000000,800000 ret=0 after=800000000,800000
+final3 OPP t=163.421620456 op=get before=700000000,775000 ret=0 after=700000000,775000
+META single3 126 A 1 60 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 3100 0 27465 0 3100 0 527 0 0 0 3100 1 0 0 0 0 3100 3100 0 0 0 0 0 0 5 1 6000 6000 3100
+END 0 0 60
+single3 first_ns=158581622044 last_ns=162210610985 submits=3000 fps=16.534 p95_ms=57.813
+976fcf466626c2e4a0a35af84167d34a81a1ac5128a143176b739e5065d4874d single3.log
+PASS three single-core cycles with matching reference and in-run readback
+same-before OPP t=164.856307404 op=get before=700000000,775000 ret=0 after=700000000,775000
+same-active OPP t=165.898487910 op=get before=800000000,800000 ret=0 after=800000000,800000
+same-after OPP t=169.845462504 op=get before=700000000,775000 ret=0 after=700000000,775000
+META samea 155 A 1 40 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 2100 0 18625 0 2100 0 367 0 0 0 2100 1 458 872081064 0 0 2100 2100 0 0 0 0 0 0 5 1 6000 6000 2100
+END 0 0 40
+samea first_ns=165368794365 last_ns=168649935630 submits=2000 fps=12.191 p95_ms=89.599
+7952eebc58522791453656fe6ba4e048e69b41e8f1b86e85be16ac977480ff3e samea.log
+META sameb 157 B 1 800 run
+STATS begin 4 0 108 0 4 0 37 0 0 0 4 1 0 0 0 0 4 4 0 0 0 0 0 0 5 1 6000 6000 4
+STATS end 1604 0 27308 0 1604 0 4837 0 0 0 1604 1 769 426590292 0 0 1604 1604 0 0 0 0 0 0 5 1 6000 6000 1604
+END 0 0 800
+sameb first_ns=165368947170 last_ns=168087656641 submits=1600 fps=294.257 p95_ms=6.481
+6641d3fc00201a541464a6ba6de01bd589b87670b5da6216948cae953d2e3c68 sameb.log
+same matched=840/840 start_ns=165368947170 end_ns=168087656641 elapsed_us=[2301590, 0] min_overlap_ns=0
+split-before OPP t=169.876410678 op=get before=700000000,775000 ret=0 after=700000000,775000
+split-active OPP t=170.919691423 op=get before=800000000,800000 ret=0 after=800000000,800000
+split-after OPP t=175.791552634 op=get before=700000000,775000 ret=0 after=700000000,775000
+META splita 170 A 1 40 run
+STATS begin 100 0 945 0 100 0 47 0 0 0 100 1 0 0 0 0 100 100 0 0 0 0 0 0 5 1 6000 6000 100
+STATS end 2100 0 18625 0 2100 0 367 0 0 0 2100 1 0 0 0 0 2100 2100 0 0 0 0 0 0 5 1 6000 6000 2100
+END 0 0 40
+splita first_ns=170450516092 last_ns=174579362847 submits=2000 fps=9.688 p95_ms=100.721
+3efc47f14ab3bfe6d0ba3bfee90c3ec2f6572ed23c837673c1acf4ecf1fef513 splita.log
+META splitb 172 B 2 800 run
+STATS begin 4 0 108 0 4 0 37 0 0 0 4 2 0 0 0 0 4 4 0 0 0 0 0 0 5 2 6000 6000 4
+STATS end 1604 0 27308 0 1604 0 4837 0 0 0 1604 2 0 0 0 0 1604 1604 0 0 0 0 0 0 5 2 6000 6000 1604
+END 0 0 800
+splitb first_ns=170450415505 last_ns=172765555526 submits=1600 fps=345.551 p95_ms=3.091
+375faca7b8b15aa21f2e2782181a88d5e9e56bbd56f5d1fe95518acd66443ba7 splitb.log
+split matched=840/840 start_ns=170450516092 end_ns=172765555526 elapsed_us=[523632, 1675002] min_overlap_ns=0
+stage compare exit_code=0 kernel_ns=[73671900000,139697725000] transitions=5
+stage cycle exit_code=0 kernel_ns=[143099511000,162548540000] transitions=6
+stage placement exit_code=0 kernel_ns=[165249940000,174883952000] transitions=4
+[ 73.671900 1:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=73671897703 core_busy_ns=[0, 0] window_ns=100043275 target_hz=700000000
+[ 73.673231 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[ 73.674550 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[ 73.674564 1:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[ 73.678181 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[ 74.778730 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=74778726581 core_busy_ns=[32802365, 0] window_ns=100044320 target_hz=800000000
+[ 74.780070 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[ 74.783692 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[ 74.783709 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[ 74.785023 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[136.177155 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=136177152767 core_busy_ns=[0, 0] window_ns=100044915 target_hz=700000000
+[136.178494 0:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[136.179808 0:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[136.179816 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[136.183434 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[137.484071 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=137484068277 core_busy_ns=[24517800, 0] window_ns=100047289 target_hz=800000000
+[137.485408 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[137.489027 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[137.489042 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[137.490356 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[139.691446 1:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=139691443513 core_busy_ns=[0, 0] window_ns=100046817 target_hz=700000000
+[139.692778 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[139.694098 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[139.694111 1:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[139.697725 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[143.099511 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=143099508047 core_busy_ns=[24515744, 0] window_ns=100046184 target_hz=800000000
+[143.100848 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[143.104467 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[143.104483 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[143.105805 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[147.107702 1:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=147107699680 core_busy_ns=[0, 0] window_ns=100045741 target_hz=700000000
+[147.109035 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[147.110357 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[147.110370 1:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[147.113984 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[149.615428 2:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=149615426109 core_busy_ns=[20242322, 0] window_ns=100069503 target_hz=800000000
+[149.616763 2:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[149.620380 2:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[149.620394 2:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[149.621708 2:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[156.126533 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=156126530461 core_busy_ns=[0, 0] window_ns=100056837 target_hz=700000000
+[156.127865 0:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[156.129180 0:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[156.129188 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[156.132808 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[158.534026 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=158534023603 core_busy_ns=[33486345, 0] window_ns=100045244 target_hz=800000000
+[158.535366 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[158.538993 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[158.539009 1:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[158.540332 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[162.542263 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=162542260507 core_busy_ns=[0, 0] window_ns=100045980 target_hz=700000000
+[162.543599 0:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[162.544914 0:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[162.544923 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[162.548540 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[165.249940 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=165249937343 core_busy_ns=[24503122, 0] window_ns=100046762 target_hz=800000000
+[165.251278 2:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[165.254904 2:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[165.254918 2:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[165.256231 2:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[168.960425 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=168960422445 core_busy_ns=[0, 0] window_ns=100058024 target_hz=700000000
+[168.961764 0:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[168.963080 0:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[168.963088 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[168.966709 1:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+[170.267662 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=170267659633 core_busy_ns=[21552587, 0] window_ns=100065063 target_hz=800000000
+[170.269100 6:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=800000 selector=48
+[170.272730 6:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[170.272744 6:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=800000000
+[170.274054 6:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=800000000 uv=800000
+[174.877671 0:8589934648 ax_driver::rknpu::power:310] rknpu load t_ns=174877668399 core_busy_ns=[0, 0] window_ns=100051931 target_hz=700000000
+[174.879008 0:8589934648 ax_driver::rknpu::rock4d:478] rknpu opp write clock hz=700000000
+[174.880322 0:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=800000
+[174.880331 0:8589934648 ax_driver::rknpu::rock4d:469] rknpu opp write rail uv=775000 selector=44
+[174.883952 2:8589934648 ax_driver::rknpu::power:42] rknpu opp readback hz=700000000 uv=775000
+PASS 15 ordered transitions

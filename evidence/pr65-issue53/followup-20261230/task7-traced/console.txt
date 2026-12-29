@@ -1,0 +1,597 @@
+[37m[ 50.129556 6:38654705719 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+[37m[ 50.129809 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.133327 6:38654705719 [37mstarry_kernel::task::ops:563] [32mTask(38654705719, "busybox") exit with code: 0[m[m
+~ # [37m[ 50.133705 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+PR65_FOLLOWUP_TRACED_START
+[37m[ 50.133501 6:38654705719 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+~ # /opt/pr65-followup-task7 # [37m[ 50.138230 4:42949673015 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+[37m[ 50.138532 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.160012 4:42949673015 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+/opt/pr65-followup-task7 # [37m[ 50.160544 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 50.160163 4:42949673015 [37mstarry_kernel::task::ops:563] [32mTask(42949673015, "busybox") exit with code: 0[m[m
+[37m[ 50.160341 4:42949673015 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[ 50.163360 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.163118 4:47244640311 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+[37m[ 50.167084 4:47244640311 [37mstarry_kernel::task::ops:563] [32mTask(47244640311, "busybox") exit with code: 0[m[m
+/opt/pr65-followup-task7 # [37m[ 50.167470 5:427349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 50.167263 4:47244640311 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[ 50.170308 4:51539607607 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+[37m[ 50.170597 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+119ec30a0acae37f53cf6c8babb4146598f0cecbee24ba58647ba25c1c5f145f  capture
+ca7bf8b660f0007f07862f73f047c4a0c03a202c1476f080b7e947d74bd9cc42  run-traced.sh
+[37m[ 50.186900 4:51539607607 [37mstarry_kernel::task::ops:563] [32mTask(51539607607, "busybox") exit with code: 0[m[m
+/opt/pr65-followup-task7 # [37m[ 50.187264 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 50.187072 4:51539607607 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[ 50.190268 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.190032 4:55834574903 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff500[m[m
+[37m[ 50.201350 5:17179869238 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff620[m[m
+[37m[ 50.201481 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.205684 5:17179869238 [37mstarry_kernel::task::ops:563] [32mTask(17179869238, "busybox") exit with code: 0[m[m
+[37m[ 50.206038 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 50.205869 5:17179869238 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 50.208149 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 50.208015 5:21474836534 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff620[m[m
+[37m[ 50.679492 5:21474836534 [37mstarry_kernel::task::ops:563] [32mTask(21474836534, "busybox") exit with code: 0[m[m
+[37m[ 50.679833 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 50.679674 5:21474836534 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 50.682603 5:25769803830 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff620[m[m
+[37m[ 50.682751 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 52.356921 5:25769803830 [37mstarry_kernel::task::ops:563] [32mTask(25769803830, "busybox") exit with code: 0[m[m
+[37m[ 52.357321 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 52.357107 5:25769803830 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 52.361812 5:30064771126 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffeba0[m[m
+[37m[ 52.361985 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 52.724516 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 52.724540 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 52.724552 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 52.724562 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 52.724575 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 52.724586 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 52.724726 5:30064771126 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 52.735443 5:30064771126 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 52.739830 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 52.744999 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 52.787969 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 52.916042 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 52.921606 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 52.922110 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[ 52.925714 5:30064771126 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[ 52.964441 5:30064771126 [37mrockchip_npu::ioctrl:528] [33mrknpu submit: core_mask=0x1 active_cores=1 subcore_layout=[CoreSubmitState { core_idx: 0, slot_pos: 0, task_iter: 0, task_end: 30, current_start: 0, current_number: 0, current_int_mask: 0, inflight: false }][m[m
+[37m[ 53.201299 5:30064771126 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 53.379945 1:30064771126 [37mstarry_kernel::task::ops:563] [32mTask(30064771126, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 53.380381 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 53.380198 1:30064771126 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 53.382887 5:34359738422 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffeba0[m[m
+[37m[ 53.383043 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 53.456425 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 53.456453 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 53.456465 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 53.456475 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 53.456489 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 53.456500 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 53.456641 5:34359738422 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 53.457136 5:34359738422 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 53.459269 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 53.462998 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 53.479920 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 53.499689 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 53.500225 5:34359738422 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 53.516218 5:34359738422 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 53.631374 0:34359738422 [37mstarry_kernel::task::ops:563] [32mTask(34359738422, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 53.631700 1:34359738422 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 53.631882 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 53.633947 5:38654705718 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff620[m[m
+[37m[ 53.634095 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 53.697825 5:38654705718 [37mstarry_kernel::task::ops:563] [32mTask(38654705718, "busybox") exit with code: 0[m[m
+[37m[ 53.698193 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 53.698018 5:38654705718 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 53.700828 5:42949673014 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffeba0[m[m
+[37m[ 53.700980 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 53.780771 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 53.780799 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 53.780811 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 53.780821 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 53.780834 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 53.780847 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 53.780988 5:42949673014 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 53.781468 5:42949673014 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 53.785216 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 53.790373 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 53.833487 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 53.984222 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 53.989800 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 53.990309 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[ 53.993897 5:42949673014 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[ 56.533100 5:42949673014 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 56.702182 0:42949673014 [37mstarry_kernel::task::ops:563] [32mTask(42949673014, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 56.702519 1:42949673014 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 56.702703 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 56.705211 5:47244640310 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffeba0[m[m
+[37m[ 56.705353 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 56.778722 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 56.778750 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 56.778763 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 56.778773 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 56.778786 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 56.778796 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 56.778939 5:47244640310 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 56.779441 5:47244640310 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 56.781607 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 56.785348 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 56.802356 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 56.821996 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 56.822532 5:47244640310 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 58.896866 5:47244640310 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 59.011195 0:47244640310 [37mstarry_kernel::task::ops:563] [32mTask(47244640310, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 59.011525 1:47244640310 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 59.011720 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 59.014233 5:51539607606 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffeba0[m[m
+[37m[ 59.014411 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 59.085944 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 59.085972 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 59.085984 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 59.085995 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 59.086008 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 59.086019 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 59.086162 5:51539607606 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 59.086656 5:51539607606 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 59.088789 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 59.092520 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 59.109705 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 59.129642 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 59.130178 5:51539607606 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 61.189275 5:51539607606 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 61.303606 0:51539607606 [37mstarry_kernel::task::ops:563] [32mTask(51539607606, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 61.303947 1:51539607606 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 61.304144 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 61.306102 5:55834574902 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe990[m[m
+[37m[ 61.306251 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 61.309365 5:55834574902 [37mstarry_kernel::task::ops:563] [32mTask(55834574902, "capture") exit with code: 0[m[m
+[37m[ 61.309734 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 61.309539 5:55834574902 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 61.311755 5:60129542198 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffdc50[m[m
+[37m[ 61.314960 6:4294967352 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffddf0[m[m
+[37m[ 61.315612 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 61.316838 5:60129542198 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 61.316499 4:4294967353 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffcf10[m[m
+[37m[ 61.319860 5:4294967354 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffd0b0[m[m
+[37m[ 61.320084 6:4294967352 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 61.394239 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 61.394269 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 61.394282 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 61.394292 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 61.394306 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 61.394317 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 61.394479 5:4294967354 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 61.394990 5:4294967354 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 61.397213 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 61.400985 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 61.408194 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 61.408223 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 61.408235 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 61.408245 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 61.408266 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 61.408276 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 61.408420 4:4294967353 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 61.408890 4:4294967353 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 61.412791 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 61.418368 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 61.423252 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 61.444073 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 61.444677 5:4294967354 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 61.463652 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 61.614786 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 61.620368 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 61.620879 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[ 61.624489 4:4294967353 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[ 65.091806 1:4294967354 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 65.091843 4:4294967353 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 65.207973 1:4294967354 [37mstarry_kernel::task::ops:563] [32mTask(4294967354, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 65.208524 7:4294967352 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.208253 1:4294967354 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 29[m[m
+[37m[ 65.209371 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.208994 7:4294967352 [37mstarry_kernel::task::ops:563] [32mTask(4294967352, "busybox") exit with code: 0[m[m
+[37m[ 65.209432 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.209184 7:4294967352 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 65.260630 1:4294967353 [37mstarry_kernel::task::ops:563] [32mTask(4294967353, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 65.261040 5:60129542198 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.260860 1:4294967353 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 28[m[m
+[37m[ 65.261678 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.261439 5:60129542198 [37mstarry_kernel::task::ops:563] [32mTask(60129542198, "busybox") exit with code: 0[m[m
+[37m[ 65.261733 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.261602 5:60129542198 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 65.264135 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 65.263928 5:64424509494 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffee70[m[m
+[37m[ 65.337001 5:64424509494 [37mstarry_kernel::task::ops:563] [32mTask(64424509494, "capture") exit with code: 0[m[m
+[37m[ 65.337352 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.337190 5:64424509494 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 65.339401 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 65.339245 5:68719476790 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe990[m[m
+[37m[ 65.342381 5:68719476790 [37mstarry_kernel::task::ops:563] [32mTask(68719476790, "capture") exit with code: 0[m[m
+[37m[ 65.342780 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.342564 5:68719476790 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 65.344862 5:73014444086 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffdc50[m[m
+[37m[ 65.346972 6:8589934649 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffddf0[m[m
+[37m[ 65.347420 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 65.348085 5:73014444086 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 65.347867 4:8589934648 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffcf10[m[m
+[37m[ 65.350465 5:8589934650 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffd0b0[m[m
+[37m[ 65.350611 6:8589934649 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 65.420833 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 65.420862 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 65.420875 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 65.420885 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 65.420898 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 65.420909 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 65.421058 5:8589934650 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 65.421563 5:8589934650 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 65.423785 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 65.427573 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 65.434466 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 65.434494 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 65.434506 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 65.434517 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 65.434536 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 65.434547 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 65.434687 4:8589934648 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 65.435159 4:8589934648 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 65.439170 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 65.444734 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 65.449544 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 65.470439 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 65.471082 5:8589934650 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 65.489755 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 65.640726 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 65.646361 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 65.646873 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[ 65.650485 4:8589934648 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[ 68.284832 0:8589934650 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 68.284859 4:8589934648 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[ 68.400767 0:8589934650 [37mstarry_kernel::task::ops:563] [32mTask(8589934650, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 68.401140 1:8589934650 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 35[m[m
+[37m[ 68.402210 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.401386 6:8589934649 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.402271 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.401827 6:8589934649 [37mstarry_kernel::task::ops:563] [32mTask(8589934649, "busybox") exit with code: 0[m[m
+[37m[ 68.402019 6:8589934649 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 68.454009 0:8589934648 [37mstarry_kernel::task::ops:563] [32mTask(8589934648, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[ 68.454361 1:8589934648 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 34[m[m
+[37m[ 68.455180 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.454541 5:73014444086 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.455239 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.454943 5:73014444086 [37mstarry_kernel::task::ops:563] [32mTask(73014444086, "busybox") exit with code: 0[m[m
+[37m[ 68.457654 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 68.455105 5:73014444086 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 68.457430 5:77309411382 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffee70[m[m
+[37m[ 68.529653 5:77309411382 [37mstarry_kernel::task::ops:563] [32mTask(77309411382, "capture") exit with code: 0[m[m
+[37m[ 68.530003 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.529846 5:77309411382 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[ 68.531918 5:81604378678 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe740[m[m
+[37m[ 68.534018 6:12884901944 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe8e0[m[m
+[37m[ 68.534534 4:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[ 68.535096 5:81604378678 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 68.534927 4:12884901945 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffda00[m[m
+[37m[ 68.537142 5:12884901946 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffdba0[m[m
+[37m[ 68.537717 6:12884901944 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 68.608095 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 68.608125 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 68.608138 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 68.608149 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 68.608163 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 68.608174 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 68.608325 5:12884901946 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 68.608829 5:12884901946 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 68.611021 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 68.614808 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 68.621592 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[ 68.621621 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 68.621633 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[ 68.621643 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[ 68.621662 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[ 68.621673 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[ 68.621815 4:12884901945 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[ 68.622286 4:12884901945 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[ 68.626485 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[ 68.632040 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[ 68.636863 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 68.657769 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 68.658420 5:12884901946 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 68.677085 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[ 68.828392 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[ 68.834076 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[ 68.834591 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[ 68.838189 4:12884901945 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[134.028023 1:12884901946 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[134.028099 4:12884901945 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[134.143803 2:12884901946 [37mstarry_kernel::task::ops:563] [32mTask(12884901946, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[134.144310 6:12884901944 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.144085 2:12884901946 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 40[m[m
+[37m[134.145159 5:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.144770 6:12884901944 [37mstarry_kernel::task::ops:563] [32mTask(12884901944, "busybox") exit with code: 0[m[m
+[37m[134.145215 5:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.144954 6:12884901944 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[134.196892 0:12884901945 [37mstarry_kernel::task::ops:563] [32mTask(12884901945, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[134.197203 1:12884901945 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 39[m[m
+[37m[134.197405 5:81604378678 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.198055 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.200909 4:85899345974 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff010[m[m
+[37m[134.197795 5:81604378678 [37mstarry_kernel::task::ops:563] [32mTask(81604378678, "busybox") exit with code: 0[m[m
+[37m[134.198126 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.197950 5:81604378678 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[134.201115 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[134.270983 5:17179869241 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x12a108, sp=0x3fffffff9b0[m[m
+[37m[134.271417 4:85899345974 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: 44, options: WaitPidOptions(0x0)[m[m
+[37m[134.271455 5:17179869241 [37mstarry_kernel::task::ops:563] [32mTask(17179869241, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[134.271660 5:17179869241 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 43[m[m
+[37m[134.274961 5:21474836537 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x12a108, sp=0x3fffffff9b0[m[m
+[37m[134.275397 4:85899345974 [37mstarry_kernel::task::signal:763] [32mSend signal SIGKILL to process 45[m[m
+[37m[134.275476 5:21474836537 [37mstarry_kernel::task::ops:563] [32mTask(21474836537, "ld-linux-aarch64.so.1") exit with code: 9[m[m
+[37m[134.275447 4:85899345974 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: 45, options: WaitPidOptions(0x0)[m[m
+[37m[134.275682 5:21474836537 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 43[m[m
+[37m[134.278921 4:85899345974 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: 46, options: WaitPidOptions(0x0)[m[m
+[37m[134.278425 5:25769803833 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x12a108, sp=0x3fffffff9b0[m[m
+[37m[134.278957 5:25769803833 [37mstarry_kernel::task::ops:563] [32mTask(25769803833, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[134.279138 5:25769803833 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 43[m[m
+[37m[134.301751 4:85899345974 [37mstarry_kernel::task::ops:563] [32mTask(85899345974, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[134.302226 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.301953 4:85899345974 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[134.304444 4:90194313270 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe990[m[m
+[37m[134.304662 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[134.308164 4:90194313270 [37mstarry_kernel::task::ops:563] [32mTask(90194313270, "capture") exit with code: 0[m[m
+[37m[134.308637 1:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[134.312130 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[134.308357 4:90194313270 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[134.311894 4:94489280566 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffe0b0[m[m
+[37m[134.394441 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 0, version_patchlevel: 0, _padding: 0, name_len: 0, name: 0, date_len: 0, date: 0, desc_len: 0, desc: 0 }[m[m
+[37m[134.394470 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[134.394482 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1457] [32mdrm_version called: DrmVersion { version_major: 0, version_minor: 9, version_patchlevel: 8, _padding: 0, name_len: 5, name: 1074087312, date_len: 8, date: 1074087344, desc_len: 12, desc: 1074087376 }[m[m
+[37m[134.394491 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1503] [32m[drm_version] Set driver info: name_len=5, date_len=8, desc_len=12[m[m
+[37m[134.394504 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 0 }[m[m
+[37m[134.394515 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1517] [32mdrm_get_unique called: DrmUnique { unique_len: 0, unique: 1074087504 }[m[m
+[37m[134.394654 4:94489280566 [37mrockchip_npu:392] [33mPowerOn operation not yet implemented[m[m
+[37m[134.395122 4:94489280566 [37mrockchip_npu:388] [33mSetProcNice operation not applicable in bare metal context[m[m
+[37m[134.398687 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 1,
+    name: 0,
+}[m[m
+[37m[134.403864 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 2,
+    name: 0,
+}[m[m
+[37m[134.447163 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 3,
+    name: 0,
+}[m[m
+[37m[134.598616 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 4,
+    name: 0,
+}[m[m
+[37m[134.604226 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 5,
+    name: 0,
+}[m[m
+[37m[134.604740 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 6,
+    name: 0,
+}[m[m
+[37m[134.608347 4:94489280566 [37mstarry_kernel::pseudofs::dev::card1:1381] [32mdrm_gem_flink_ioctl called: DrmGemFlink {
+    handle: 7,
+    name: 0,
+}[m[m
+[37m[134.802839 5:30064771129 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x159f78, sp=0x4435960[m[m
+[37m[134.837105 5:30064771129 [37mstarry_kernel::task::ops:563] [32mTask(30064771129, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[135.876583 1:94489280566 [37mrockchip_npu:396] [33mPowerOff operation not yet implemented[m[m
+[37m[136.061141 0:94489280566 [37mstarry_kernel::task::ops:563] [32mTask(94489280566, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+[37m[136.061483 1:94489280566 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[136.061743 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[136.064567 4:98784247862 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3ffffffee70[m[m
+[37m[136.064879 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[136.071968 4:98784247862 [37mstarry_kernel::task::ops:563] [32mTask(98784247862, "capture") exit with code: 0[m[m
+[37m[136.072482 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[136.072204 4:98784247862 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[136.075440 4:103079215158 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff620[m[m
+[37m[136.075674 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[136.478733 4:103079215158 [37mstarry_kernel::task::ops:563] [32mTask(103079215158, "busybox") exit with code: 0[m[m
+[37m[136.479155 2:55834574903 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+[37m[136.478920 4:103079215158 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 17[m[m
+[37m[136.482571 2:55834574903 [37mstarry_kernel::task::ops:563] [32mTask(55834574903, "busybox") exit with code: 0[m[m
+PR65_TRACED_RC=0
+[37m[136.482960 5:4294967349 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+/opt/pr65-followup-task7 # [37m[136.482780 2:55834574903 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+PR65_FOLLOWUP_TRACED_DONE
+/opt/pr65-followup-task7 # /opt/pr65-followup-task7 # 
