@@ -8,7 +8,7 @@ use crate::{
     backend::kmod::{
         Kernel,
         dwc2::reg::{Dwc2Registers, HPRT_PWR, HPRT_RST, HPRT_W1C_MASK, Hprt},
-        hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState},
+        hub::{HubInfo, HubOp, PortChangeInfo, PortEvent, PortState, ScanMode},
     },
     err::Result,
 };
@@ -38,7 +38,7 @@ impl Dwc2RootHub {
         Ok(info)
     }
 
-    async fn changed_ports_inner(&mut self) -> Result<Vec<PortEvent>> {
+    async fn changed_ports_inner(&mut self, mode: ScanMode) -> Result<Vec<PortEvent>> {
         if matches!(self.port, PortState::Probed) {
             if !self.regs.hprt().is_connected() {
                 self.port = PortState::Uninit;
@@ -48,6 +48,9 @@ impl Dwc2RootHub {
             return Ok(Vec::new());
         }
 
+        if mode == ScanMode::RemovalsOnly {
+            return Ok(Vec::new());
+        }
         let hprt = self.regs.hprt();
         self.log_port_status("scan", &hprt);
         if !hprt.is_connected() {
@@ -104,8 +107,8 @@ impl HubOp for Dwc2RootHub {
         self.init_port(info).boxed()
     }
 
-    fn changed_ports<'a>(&'a mut self) -> BoxFuture<'a, Result<Vec<PortEvent>>> {
-        self.changed_ports_inner().boxed()
+    fn changed_ports(&mut self, mode: ScanMode) -> BoxFuture<'_, Result<Vec<PortEvent>>> {
+        self.changed_ports_inner(mode).boxed()
     }
 
     fn slot_id(&self) -> u8 {

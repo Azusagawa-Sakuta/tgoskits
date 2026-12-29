@@ -14,9 +14,33 @@ def check(condition, name):
         raise ValueError(name)
 
 
+def check_sticky(log):
+    lines = log.splitlines()
+    for line in lines:
+        check(not line.lstrip().startswith("FAIL:"), f"final-probes: {line}")
+
+    # A denied operation and the state of its operands are separate observations.
+    for message in (
+        "sticky directory protects a file owned by another user",
+        "sticky unlink leaves the victim unchanged",
+        "sticky directory protects rename of another user's file",
+        "sticky rename leaves the source unchanged",
+        "sticky directory protects another user's directory",
+        "sticky rename protects an existing target owned by another user",
+        "failed sticky replacement leaves both entries unchanged",
+        "file owner can unlink its own sticky entry",
+    ):
+        count = lines.count(f"PASS: {message}")
+        check(count == 1, f"final-probes: expected one PASS for {message!r}, found {count}")
+
+
 def abi():
-    records = dict(s.split("\n", 1) for s in read("receipts.txt").strip().split("\n\n"))
-    check("file owner can unlink its own sticky entry" in records["final-probes"], "sticky")
+    records = {}
+    for section in read("receipts.txt").strip().split("\n\n"):
+        tag, log = section.split("\n", 1)
+        check(tag not in records, f"duplicate section: {tag}")
+        records[tag] = log
+    check_sticky(records["final-probes"])
     for tag, delta in (("final-shm", 0), ("final-udp", 1908388)):
         log = records[tag]
         check("1777 /dev/shm" in log and "image-rc=0" in log, tag)
@@ -31,4 +55,7 @@ def abi():
 
 
 if __name__ == "__main__":
-    abi()
+    try:
+        abi()
+    except (OSError, KeyError, ValueError) as error:
+        raise SystemExit(f"FAIL task 4: {error}")

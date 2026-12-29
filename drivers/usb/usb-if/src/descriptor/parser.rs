@@ -22,6 +22,9 @@ pub(crate) const DESCRIPTOR_LEN_INTERFACE: u8 = 9;
 pub(crate) const DESCRIPTOR_TYPE_ENDPOINT: u8 = 0x05;
 pub(crate) const DESCRIPTOR_LEN_ENDPOINT: u8 = 7;
 
+pub(crate) const DESCRIPTOR_TYPE_SS_ENDPOINT_COMPANION: u8 = 0x30;
+pub(crate) const DESCRIPTOR_LEN_SS_ENDPOINT_COMPANION: u8 = 6;
+
 pub(crate) const DESCRIPTOR_TYPE_STRING: u8 = 0x03;
 
 /// USB defined language IDs for string descriptors.
@@ -657,6 +660,19 @@ impl<'a> EndpointDescriptor<'a> {
     pub fn packets_per_microframe(&self) -> u8 {
         ((self.max_packet_size_raw() >> 11) & 0b11) as u8 + 1
     }
+
+    /// For SuperSpeed / SuperSpeedPlus endpoints, get `bMaxBurst` from the trailing
+    /// SuperSpeed Endpoint Companion descriptor (type `0x30`), or `0` if absent.
+    #[doc(alias = "bMaxBurst")]
+    pub fn max_burst_size(&self) -> u8 {
+        self.descriptors()
+            .find(|desc| {
+                desc.descriptor_type() == DESCRIPTOR_TYPE_SS_ENDPOINT_COMPANION
+                    && desc.len() >= DESCRIPTOR_LEN_SS_ENDPOINT_COMPANION as usize
+            })
+            .map(|desc| desc[2])
+            .unwrap_or(0)
+    }
 }
 
 descriptor_fields! {
@@ -692,6 +708,7 @@ impl<'a> Debug for EndpointDescriptor<'a> {
             .field("transfer_type", &self.transfer_type())
             .field("max_packet_size", &self.max_packet_size())
             .field("packets_per_microframe", &self.packets_per_microframe())
+            .field("max_burst_size", &self.max_burst_size())
             .field("interval", &self.interval())
             .finish()
     }
@@ -1130,4 +1147,34 @@ fn test_dell_webcam() {
     assert!(endpoints.next().is_none());
     assert!(alts.next().is_none());
     assert!(interfaces.next().is_none());
+}
+
+#[test]
+fn test_ss_endpoint_companion_max_burst() {
+    #[rustfmt::skip]
+    let c = ConfigurationDescriptor::new(&[
+        // Configuration (9 + 9 + 7 + 6 + 7 + 6 = 44 = 0x2c)
+        0x09, 0x02, 0x2c, 0x00, 0x01, 0x01, 0x00, 0x80, 0x70,
+        // Interface 0 (MSC BOT)
+        0x09, 0x04, 0x00, 0x00, 0x02, 0x08, 0x06, 0x50, 0x00,
+        // Bulk IN 0x81, wMaxPacketSize=1024
+        0x07, 0x05, 0x81, 0x02, 0x00, 0x04, 0x00,
+        // SuperSpeed Endpoint Companion (bMaxBurst=4)
+        0x06, 0x30, 0x04, 0x00, 0x00, 0x00,
+        // Bulk OUT 0x02, wMaxPacketSize=1024
+        0x07, 0x05, 0x02, 0x02, 0x00, 0x04, 0x00,
+        // SuperSpeed Endpoint Companion (bMaxBurst=7)
+        0x06, 0x30, 0x07, 0x00, 0x00, 0x00,
+    ])
+    .unwrap();
+
+    let cfg = crate::descriptor::ConfigurationDescriptor::from(c);
+    let eps = &cfg.interfaces[0].alt_settings[0].endpoints;
+    assert_eq!(eps.len(), 2);
+    assert_eq!(eps[0].address, 0x81);
+    assert_eq!(eps[0].max_packet_size, 1024);
+    assert_eq!(eps[0].max_burst_size, 4);
+    assert_eq!(eps[1].address, 0x02);
+    assert_eq!(eps[1].max_packet_size, 1024);
+    assert_eq!(eps[1].max_burst_size, 7);
 }

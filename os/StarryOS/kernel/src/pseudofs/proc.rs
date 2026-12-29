@@ -298,7 +298,7 @@ fn render_cpuinfo() -> String {
 /// `/proc/device-tree/`. Returns `None` when the FDT is unavailable (non-FDT
 /// platform) or the property is missing/empty. Only the JPU/MPP path consumes
 /// this, so it is gated on the `jpeg` feature.
-#[cfg(feature = "jpeg")]
+#[cfg(any(feature = "jpeg", feature = "vdpu383"))]
 fn read_dt_root_property(name: &str) -> Option<Vec<u8>> {
     rdrive::with_fdt(|fdt| {
         let root = fdt.get_by_path("/")?;
@@ -1057,6 +1057,43 @@ fn collect_cpu_presence(cpus: &CpuSet, cpu_num: usize) -> Vec<bool> {
     cpu_presence
 }
 
+fn fd_index(name: &str) -> VfsResult<i32> {
+    if (name.starts_with('0') && name.len() > 1) || !name.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(VfsError::NotFound);
+    }
+    name.parse().map_err(|_| VfsError::NotFound)
+}
+
+/// Recognize an actual descriptor link in this task's table. A pathname
+/// matching a conventional alias can also name an ordinary file after chroot.
+pub(crate) fn self_fd_number(path: &str) -> Option<i32> {
+    let name = path
+        .strip_prefix("/proc/self/fd/")
+        .or_else(|| path.strip_prefix("/dev/fd/"))?;
+    let fd = fd_index(name).ok()?;
+    let task = current_user_task();
+    let cred = task.as_thread().cred();
+    let access = crate::syscall::mutation_credentials(&cred);
+    let context = current_fs_context();
+    let fs = context.lock();
+    let link = fs
+        .resolve_no_follow_checked(path, |dir| {
+            fs.check_search_path(dir, fs.permission_boundary(), &access)
+        })
+        .ok()?;
+    if link.node_type() != NodeType::Symlink || link.is_root_of_mount() {
+        return None;
+    }
+    let parent = link
+        .parent()?
+        .entry()
+        .downcast::<SimpleDir<ThreadFdDir>>()
+        .ok()?;
+    let owner = require_proc_task(&parent.operations().task).ok()?;
+    let table = owner.as_thread().clone_scope_item(&FD_TABLE);
+    Arc::ptr_eq(&table, &crate::file::current_fd_table()).then_some(fd)
+}
+
 /// The /proc/[pid]/fd directory
 struct ThreadFdDir {
     fs: Arc<SimpleFs>,
@@ -1082,7 +1119,7 @@ impl SimpleDirOps for ThreadFdDir {
     fn lookup_child(&self, name: &str) -> VfsResult<NodeOpsMux> {
         let fs = self.fs.clone();
         let task = require_proc_task(&self.task)?;
-        let fd = name.parse::<u32>().map_err(|_| VfsError::NotFound)?;
+        let fd = fd_index(name)?;
         let fd_table = task.as_thread().clone_scope_item(&FD_TABLE);
         let path = fd_table
             .read()
@@ -1124,7 +1161,7 @@ impl SimpleDirOps for ThreadFdInfoDir {
     fn lookup_child(&self, name: &str) -> VfsResult<NodeOpsMux> {
         let fs = self.fs.clone();
         let task = require_proc_task(&self.task)?;
-        let fd = name.parse::<u32>().map_err(|_| VfsError::NotFound)?;
+        let fd = fd_index(name)?;
         let fd_table = task.as_thread().clone_scope_item(&FD_TABLE);
         let pidfd = fd_table
             .read()
@@ -2151,6 +2188,24 @@ fn builder(fs: Arc<SimpleFs>, view: PidView) -> DirMaker {
         "cpuinfo",
         SimpleFile::new_regular(fs.clone(), || Ok(render_cpuinfo())),
     );
+    #[cfg(feature = "vdpu383")]
+    root.add(
+        "vdpu383",
+        SimpleFile::new_regular(fs.clone(), || {
+            let stats = crate::pseudofs::dev::mpp_service::vdpu383_stats();
+            Ok(format!(
+                "available: {}\nfaulted: {}\nsubmitted: {}\ncompleted: {}\nirq_handled: {}\nhw_errors: {}\ntimeouts: {}\nretained_dma: {}\n",
+                ax_driver::vdpu383::is_available(),
+                ax_driver::vdpu383::is_faulted() || stats.faulted,
+                stats.submitted,
+                stats.completed,
+                stats.irq_handled,
+                stats.hw_errors,
+                stats.timeouts,
+                stats.retained_dma,
+            ))
+        }),
+    );
     root.add(
         "uptime",
         SimpleFile::new_regular(fs.clone(), || {
@@ -2429,7 +2484,7 @@ fn builder(fs: Arc<SimpleFs>, view: PidView) -> DirMaker {
     // only when a real FDT actually provides the values; the raw bytes are exposed
     // verbatim and never fabricated on non-FDT platforms. A full FDT mirror is
     // unnecessary (only MPP reads device-tree; librga/rknn use their own nodes).
-    #[cfg(feature = "jpeg")]
+    #[cfg(any(feature = "jpeg", feature = "vdpu383"))]
     if let Some(compatible) = read_dt_root_property("compatible") {
         root.add("device-tree", {
             let mut dt = DirMapping::new();

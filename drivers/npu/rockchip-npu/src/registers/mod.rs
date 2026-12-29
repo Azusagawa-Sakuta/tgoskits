@@ -105,7 +105,7 @@ impl RknpuCore {
 
     /// Programs the RK3576 core 0 state after power-on or reset. The sequence
     /// matches `rk3576_state_init` in the Rockchip RKNPU driver.
-    pub(crate) fn initialize_rk3576(&self) {
+    pub fn initialize_rk3576(&self) {
         self.pc().base_address.set(1);
         self.cna().s_pointer.set(0);
         self.cna().data_size1.set(0x8000_0000);

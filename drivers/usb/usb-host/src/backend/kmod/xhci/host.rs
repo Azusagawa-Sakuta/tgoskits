@@ -24,7 +24,7 @@ use super::{
     cmd::CommandRing,
     context::{DeviceContextList, ScratchpadBufferArray},
     event::{EventRing, EventRingInfo},
-    hub::{PortChangeWaker, XhciRootHub},
+    hub::XhciRootHub,
     reg::{MemMapper, XhciRegisters, scan_extended_capabilities},
     transfer::TransferResultHandler,
 };
@@ -44,6 +44,8 @@ pub struct Xhci {
     pub(crate) kernel: Kernel,
     pub(crate) cmd: CommandRing,
     dev_ctx: Option<DeviceContextList>,
+    // A failed Disable Slot leaves the controller owning this context.
+    failed_enumeration: Option<Box<Device>>,
     event_handler: Option<EventHandler>,
     event_ring_info: EventRingInfo,
     scratchpad_buf_arr: Option<ScratchpadBufferArray>,
@@ -132,10 +134,9 @@ impl Xhci {
         let event_ring = EventRing::new(max_event_ring_segments, &kernel)?;
         let event_ring_info = event_ring.info();
 
-        let root_hub = XhciRootHub::new(reg.clone())?;
+        let root_hub = XhciRootHub::new(reg.port_status_registers(), runtime);
 
         let transfer_result_handler = TransferResultHandler::new(reg_shared.clone());
-        let ports = root_hub.waker();
         let irq_state = ControllerIrqState::new(false);
         let irq_mask = Arc::new(XhciIrqMaskState::masked());
 
@@ -144,13 +145,13 @@ impl Xhci {
             kernel,
             cmd,
             dev_ctx: None,
+            failed_enumeration: None,
             transfer_result_handler: transfer_result_handler.clone(),
             event_handler: Some(EventHandler::new(
                 reg,
                 cmd_finished,
                 event_ring,
                 transfer_result_handler,
-                ports,
                 irq_state.clone(),
                 irq_mask.clone(),
             )),
@@ -207,8 +208,19 @@ impl Xhci {
     }
 
     async fn new_device(&mut self, info: DeviceAddressInfo) -> Result<Box<dyn DeviceOp>> {
+        if self.failed_enumeration.is_some() {
+            return Err(USBError::InterfaceBroken);
+        }
         let mut device = Device::new(self).await?;
-        device.init(self, &info).await?;
+        if let Err(err) = device.init(self, &info).await {
+            // No topology entry exists to retire this slot on the next scan.
+            if let Err(cleanup) = device.disconnect().await {
+                warn!("xHCI: failed to retire incomplete address: {cleanup:?}");
+                self.failed_enumeration = Some(Box::new(device));
+                return Err(cleanup);
+            }
+            return Err(err);
+        }
 
         Ok(Box::new(device))
     }
@@ -554,7 +566,6 @@ pub struct EventHandler {
     cmd_finished: Finished<CommandCompletion>,
     event_ring: UnsafeCell<EventRing>,
     transfer_result_handler: TransferResultHandler,
-    ports: PortChangeWaker,
     irq_state: ControllerIrqState,
     irq_mask: Arc<XhciIrqMaskState>,
     task_gate: RawSpinLock<()>,
@@ -691,7 +702,6 @@ impl EventHandler {
         cmd_finished: Finished<CommandCompletion>,
         event_ring: EventRing,
         transfer_result_handler: TransferResultHandler,
-        ports: PortChangeWaker,
         irq_state: ControllerIrqState,
         irq_mask: Arc<XhciIrqMaskState>,
     ) -> Self {
@@ -702,7 +712,6 @@ impl EventHandler {
             cmd_finished,
             event_ring: UnsafeCell::new(event_ring),
             transfer_result_handler,
-            ports,
             irq_state,
             irq_mask,
             task_gate: RawSpinLock::new(()),
@@ -765,11 +774,8 @@ impl EventHandler {
                     port_events += 1;
                     let port_id = st.port_id();
                     trace!("xhci: event port status change port={}", port_id);
-                    self.ports.set_port_changed(port_id);
 
-                    event = Event::PortChange {
-                        port: st.port_id() as _,
-                    };
+                    event = Event::PortChange { port: port_id as _ };
                 }
                 Allowed::TransferEvent(c) => {
                     transfer_events += 1;

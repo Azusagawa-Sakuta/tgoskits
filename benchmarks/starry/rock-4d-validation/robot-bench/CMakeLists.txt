@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.16)
+project(robot_bench LANGUAGES C CXX)
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+
+add_executable(robot-worker worker.cpp)
+target_compile_features(robot-worker PRIVATE cxx_std_17)
+target_compile_options(robot-worker PRIVATE -Wall -Wextra -Wpedantic)
+ament_target_dependencies(robot-worker rclcpp std_msgs)
+
+install(TARGETS robot-worker RUNTIME DESTINATION .)
+install(PROGRAMS robot-bench smoke.sh DESTINATION .)
+install(FILES bench.py workload.py telemetry.py verify.py DESTINATION .)
+
+include(CTest)
+if(BUILD_TESTING)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_executable(frame-test frame_test.cpp)
+  target_compile_features(frame-test PRIVATE cxx_std_17)
+  add_test(NAME frames COMMAND frame-test)
+  add_test(NAME supervisor COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -v)
+  set_tests_properties(supervisor PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()

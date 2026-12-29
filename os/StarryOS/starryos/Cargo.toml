@@ -32,6 +32,7 @@ k230 = [
 rknpu = ["ax-driver/rknpu", "starry-kernel/rknpu"]
 uvc = ["starry-kernel/uvc"]
 jpeg = ["ax-driver/jpeg", "starry-kernel/jpeg"]
+vdpu383 = ["ax-driver/vdpu383", "starry-kernel/vdpu383"]
 rga = ["ax-driver/rga", "starry-kernel/rga"]
 
 [[bin]]

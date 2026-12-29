@@ -1,0 +1,61 @@
+ROCK 4D | 2026-12-16 | post-merge GMAC verification
+integration be1c5759202d320635b8da14726d56edcfd0f853
+tested 5fb2da642a84c49c1c94c7fd3fdf216c1358b2dc
+udp-r4_sha256 742645620083ec3d9daf884d622f9563f8cc193d9a99be2f40302aa9eea7ad05
+udp-pc.py_sha256 5d4cf606ff8727b781ca692fc6992b392338a417f153d667aaabe00bfca04f26
+
+BOOT 1000 Mbps
+tree 78eceae24a9384d5c157b06332e3bf8cc7f4c481
+image_sha256 56ba6bc089d4b89d1b81231e55392ef444933b1b403d7531a5411288c9185c70
+crc32 for 60200000 ... 60debfff ==> 568fd1eb
+[144.470162 0:4294967296 dwmac4::phy:74] dwmac4: PHY@1 id=0x001cc916 (realtek=true, mode=RgmiiRxId)
+[144.472870 0:4294967296 ax_driver::net::rk_gmac:235] rk3576-gmac0: registered at 0x2a220000 MAC=b2:d0:0f:eb:11:c4
+[147.629306 0:4294967306 dwmac4:431] dwmac4: link up (1000 Mbps, full)
+[351.648100 0:4294967306 dwmac4:437] dwmac4: link down
+[360.649174 0:4294967306 dwmac4:431] dwmac4: link up (1000 Mbps, full)
+2026-12-16T16:28:14 以太网 Up 1 Gbps
+
+RUN g16 standard
+R4_UDP_READY
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+END_UDP0
+PC rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+PC_RETURN=0
+
+RUN g16 small
+R4_UDP_READY
+BOARD rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+END_UDP0
+PC rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+PC_RETURN=0
+
+BOOT 100 Mbps
+tree cde1eafa6057a066d960d6641c07f8421f7a8a41
+image_sha256 9f6250a715ab8fbdd647de8728c6a84f088223b578b146f95add906879089eda
+crc32 for 60200000 ... 60debfff ==> eb1d614d
+[144.307861 0:4294967296 dwmac4::phy:74] dwmac4: PHY@1 id=0x001cc916 (realtek=true, mode=RgmiiRxId)
+[144.309574 0:4294967296 dwmac4::phy:87] dwmac4: temporary bench autoneg 100BASE-TX full duplex only
+[144.311885 0:4294967296 ax_driver::net::rk_gmac:235] rk3576-gmac0: registered at 0x2a220000 MAC=b2:d0:0f:eb:11:c4
+[148.467429 0:4294967306 dwmac4:431] dwmac4: link up (100 Mbps, full)
+2026-12-16T16:32:50 以太网 Up 100 Mbps
+
+RUN b16 standard
+R4_UDP_READY
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+END_UDP0
+PC rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+PC_RETURN=0
+
+RUN b16 small
+R4_UDP_READY
+BOARD rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+END_UDP0
+PC rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+PC_RETURN=0
+
+RUN b16 throughput
+R4_UDP_READY
+BOARD rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+END_UDP0
+PC rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+PC_RETURN=0

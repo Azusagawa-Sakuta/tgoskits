@@ -1,0 +1,8 @@
+available: true
+faulted: false
+submitted: 84
+completed: 84
+irq_handled: 85
+hw_errors: 0
+timeouts: 0
+retained_dma: 0

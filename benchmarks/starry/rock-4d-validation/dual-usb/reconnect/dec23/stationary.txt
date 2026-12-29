@@ -1,0 +1,71 @@
+[sample]
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=170045 elapsed_ms=6
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=170301 elapsed_ms=8
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=170559 elapsed_ms=8
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=170817 elapsed_ms=8
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171075 elapsed_ms=8
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171333 elapsed_ms=7
+PASS ESP32 stationary GET_STATUS
+[opens]
+OPEN=1
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171462 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=2
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171512 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=3
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171559 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=4
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171603 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=5
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171652 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=6
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171701 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=7
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171751 elapsed_ms=5
+PASS ESP32 stationary GET_STATUS
+OPEN=8
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171796 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=9
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171847 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+OPEN=10
+USB /dev/bus/usb/002/003 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=171898 elapsed_ms=6
+PASS ESP32 stationary GET_STATUS
+[final1]
+USB /dev/bus/usb/002/010 303a:1001
+GET_STATUS TX aa 55 21 00 21
+STATUS RX aa 55 91 07 00 00 00 00 00 00 00 96 xor=OK state=0 rpm0=0 rpm1=0 distActive=0 result=0 start_ms=1293761 elapsed_ms=4
+PASS ESP32 stationary GET_STATUS

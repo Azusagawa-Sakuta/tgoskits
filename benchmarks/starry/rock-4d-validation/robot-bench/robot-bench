@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = verify ]; then
+    shift
+    exec python3 -B "$here/verify.py" "$@"
+fi
+if [ -d "$here/runtime/lib" ]; then
+    prefix="$here/runtime"
+else
+    prefix=${ROBOT_ROS_PREFIX:-/opt/ros/humble}
+fi
+arch=$(uname -m)
+export LD_LIBRARY_PATH="$prefix/lib:$prefix/lib/$arch-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export AMENT_PREFIX_PATH="$prefix${AMENT_PREFIX_PATH:+:$AMENT_PREFIX_PATH}"
+export ROS_DISTRO=humble ROS_VERSION=2
+exec python3 -B "$here/bench.py" "$@"

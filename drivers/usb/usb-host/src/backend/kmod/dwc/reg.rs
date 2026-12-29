@@ -280,63 +280,62 @@ register_bitfields![u32,
 // Global USB3 PIPE Control Register (GUSB3PIPECTL) - 0xc2c0
 register_bitfields![u32,
     pub GUSB3PIPECTL [
-        /// PIPE 物理复位
+        /// PIPE 物理复位 (bit 31)
         PHYSOFTRST OFFSET(31) NUMBITS(1) [
             Normal = 0,
             Reset = 1
         ],
 
-        /// 使能 LBP
+        /// 使能 LBP (bit 30)
         ENABLE_LBP OFFSET(30) NUMBITS(1) [
             Disable = 0,
             Enable = 1
         ],
 
-        /// 发送延迟
-        TX_DEEMPHASIS OFFSET(29) NUMBITS(1) [
-            Minus6dB = 0,
-            Minus3_5dB = 1
+        /// U2 状态进入 P3 (bit 29)
+        U2SSINP3OK OFFSET(29) NUMBITS(1) [
+            Disable = 0,
+            Enable = 1
         ],
 
-        /// 暂停时 PIPE 进入 P3
+        /// 禁止在 P3 执行 Rx.Detect (bit 28)
+        DISRXDETINP3 OFFSET(28) NUMBITS(1) [
+            Enable = 0,
+            Disable = 1
+        ],
+
+        /// 延迟 P1/P2 到 P0 (bit 27)
+        UX_EXIT_PX OFFSET(27) NUMBITS(1) [
+            Disable = 0,
+            Enable = 1
+        ],
+
+        /// 暂停时 PIPE 进入 P3 (bit 25)
         PIPE_P3_P2_TO_P1 OFFSET(25) NUMBITS(1) [
             No = 0,
             Yes = 1
         ],
 
-        /// 在 U0 中请求暂停
+        /// 在 U0 中请求暂停 (bit 24)
         REQP0P1P2P3 OFFSET(24) NUMBITS(1) [
             No = 0,
             Yes = 1
         ],
 
-        /// 实现延迟
-        U1U2_EXIT_LATENCY OFFSET(17) NUMBITS(1) [
-            No = 0,
-            Yes = 1
-        ],
-
-        /// PHY 配置
-        PHY_CONFIG OFFSET(16) NUMBITS(1) [
-            Unchanged = 0,
-            Force = 1
-        ],
-
-        /// U2 状态进入 P3
-        U2SSINP3OK OFFSET(15) NUMBITS(1) [
-            Disable = 0,
-            Enable = 1
-        ],
-
-        /// 延迟 P1/P2/P3 (bit 19)
-        /// 值为 1 表示使能
-        DEP1P2P3 OFFSET(19) NUMBITS(1) [
+        /// 延迟 P1/P2/P3 (bits 21:19)
+        DEP1P2P3 OFFSET(19) NUMBITS(3) [
             Disable = 0,
             Enable = 1
         ],
 
         /// 延迟 PHY 电源变化 (bit 18)
         DEPOCHANGE OFFSET(18) NUMBITS(1) [
+            Disable = 0,
+            Enable = 1
+        ],
+
+        /// 使能暂停 USB3 PHY (bit 17)
+        SUSPHY OFFSET(17) NUMBITS(1) [
             Disable = 0,
             Enable = 1
         ],
@@ -353,44 +352,8 @@ register_bitfields![u32,
             Enable = 1
         ],
 
-        /// TX 去加重值 (bits 0-1)
-        TX_DEEPH OFFSET(0) NUMBITS(2) [],
-
-        /// 禁止接收检测在 P3
-        DISRXDETINP3 OFFSET(14) NUMBITS(1) [
-            Enable = 0,
-            Disable = 1
-        ],
-
-        /// TX 历史
-        TX_TX_HISTORY_T OFFSET(6) NUMBITS(1) [
-            FullSpeed = 0,
-            HighSpeed = 1
-        ],
-
-        /// 实体延迟发送
-        LATENCY_OFFSET_TX OFFSET(3) NUMBITS(1) [
-            No = 0,
-            Yes = 1
-        ],
-
-        /// 实体延迟接收
-        LATENCY_OFFSET_RX OFFSET(2) NUMBITS(1) [
-            No = 0,
-            Yes = 1
-        ],
-
-        /// 使能暂停 PHY
-        SUSPHY OFFSET(1) NUMBITS(1) [
-            Disable = 0,
-            Enable = 1
-        ],
-
-        /// 延迟 P1/P2 到 P0
-        UX_EXIT_PX OFFSET(0) NUMBITS(1) [
-            Disable = 0,
-            Enable = 1
-        ]
+        /// TX 去加重值 (bits 2:1)
+        TX_DEEPH OFFSET(1) NUMBITS(2) []
     ]
 ];
 
@@ -450,8 +413,14 @@ register_bitfields![u32,
             Yes = 1
         ],
 
-        /// 禁止 SS 停车模式
+        /// 禁止 SS 停车模式 (bit 17)
         PARKMODE_DISABLE_SS OFFSET(17) NUMBITS(1) [
+            Enable = 0,
+            Disable = 1
+        ],
+
+        /// 禁止 HS 停车模式 (bit 16)
+        PARKMODE_DISABLE_HS OFFSET(16) NUMBITS(1) [
             Enable = 0,
             Disable = 1
         ],

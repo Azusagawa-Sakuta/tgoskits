@@ -1,0 +1,10 @@
+PC 2026-12-13T14:09:20 Up 1 Gbps
+PC 2026-12-13T14:10:28 Disconnected 1 Gbps
+[558.645418 0:4294967306 dwmac4:435] dwmac4: link down
+PC 2026-12-13T14:10:52 Up 1 Gbps
+[582.646742 0:4294967306 dwmac4:429] dwmac4: link up (1000 Mbps, full)
+R4_UDP_READY
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0
+UDP_DONE0
+PC rx=256 tx=256 missing=0 dup=0 bad=0
+R4_UDP_BIDIRECTIONAL_OK

@@ -136,6 +136,7 @@ pub struct EndpointDescriptor {
     pub transfer_type: EndpointType,
     pub direction: Direction,
     pub packets_per_microframe: usize,
+    pub max_burst_size: u8,
     pub interval: u8,
 }
 
@@ -217,6 +218,7 @@ impl From<parser::EndpointDescriptor<'_>> for EndpointDescriptor {
             direction: desc.direction(),
             transfer_type: desc.transfer_type(),
             packets_per_microframe: desc.packets_per_microframe() as usize,
+            max_burst_size: desc.max_burst_size(),
             interval: desc.interval(),
         }
     }

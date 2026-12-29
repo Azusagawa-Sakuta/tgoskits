@@ -8,10 +8,14 @@ use tock_registers::interfaces::Readable;
 
 use crate::{
     JobMode, RKNPU_CORE_AUTO_MASK, RKNPU_CORE0_MASK, RKNPU_CORE1_MASK, RKNPU_CORE2_MASK, Rknpu,
-    RknpuError, RknpuTask, SubmitBase, SubmitRef, registers::rknpu_fuzz_status,
+    RknpuError, RknpuTask, SubmitBase, SubmitRef,
+    data::RknpuData,
+    registers::{RknpuCore, rknpu_fuzz_status},
 };
 
-const RKNN_NPU_CORE_ALL: u32 = 0xffff;
+pub const RKNN_NPU_CORE_ALL: u32 = 0xffff;
+pub const RKNPU_JOB_NONBLOCK: u32 = 1 << 1;
+pub const RKNPU_MAX_CORES: usize = 3;
 const RKNPU_SYNC_POLL_LOG_INTERVAL: u64 = 1_000_000;
 const NANOS_PER_MILLISECOND: u64 = 1_000_000;
 static LOGGED_SUBMIT_CORE_LAYOUT: AtomicBool = AtomicBool::new(false);
@@ -139,6 +143,7 @@ pub struct RknpuMemSync {
 #[derive(Debug)]
 struct CoreSubmitState {
     core_idx: usize,
+    slot_pos: usize,
     task_iter: usize,
     task_end: usize,
     current_start: usize,
@@ -149,7 +154,7 @@ struct CoreSubmitState {
 
 /// A monotonic deadline shared by all polling phases of one submission.
 #[derive(Debug, Clone, Copy)]
-struct SubmitDeadline {
+pub struct SubmitDeadline {
     expires_at_ns: u64,
 }
 
@@ -165,15 +170,15 @@ impl SubmitDeadline {
     }
 }
 
-/// Polls an MMIO condition until it becomes ready or the submission expires.
-///
-/// The clock is supplied by OS glue so this portable driver core does not depend
-/// on a particular runtime timer implementation.
-fn poll_until_ready<T>(
+/// Polls an MMIO condition until it becomes ready or the submission expires,
+/// invoking `on_wait(wait_iters)` between non-ready iterations.
+pub fn poll_until_ready_with<T>(
     deadline: SubmitDeadline,
     clock: &mut impl FnMut() -> u64,
+    on_wait: &mut impl FnMut(u64),
     mut poll: impl FnMut() -> Result<Option<T>, RknpuError>,
 ) -> Result<T, RknpuError> {
+    let mut wait_iters: u64 = 0;
     loop {
         if let Some(value) = poll()? {
             return Ok(value);
@@ -181,11 +186,25 @@ fn poll_until_ready<T>(
         if deadline.expired(clock()) {
             return Err(RknpuError::Timeout);
         }
-        spin_loop();
+        wait_iters = wait_iters.saturating_add(1);
+        on_wait(wait_iters);
     }
 }
 
-fn core_mask_for_index(core_idx: usize) -> u32 {
+/// Polls an MMIO condition until it becomes ready or the submission expires.
+///
+/// The clock is supplied by OS glue so this portable driver core does not depend
+/// on a particular runtime timer implementation.
+#[cfg(test)]
+fn poll_until_ready<T>(
+    deadline: SubmitDeadline,
+    clock: &mut impl FnMut() -> u64,
+    poll: impl FnMut() -> Result<Option<T>, RknpuError>,
+) -> Result<T, RknpuError> {
+    poll_until_ready_with(deadline, clock, &mut |_| spin_loop(), poll)
+}
+
+pub fn core_mask_for_index(core_idx: usize) -> u32 {
     match core_idx {
         0 => RKNPU_CORE0_MASK,
         1 => RKNPU_CORE1_MASK,
@@ -194,19 +213,83 @@ fn core_mask_for_index(core_idx: usize) -> u32 {
     }
 }
 
-fn active_core_count(core_mask: u32) -> usize {
+pub fn active_core_count(core_mask: u32) -> usize {
     ((core_mask & RKNPU_CORE0_MASK != 0) as usize)
         + ((core_mask & RKNPU_CORE1_MASK != 0) as usize)
         + ((core_mask & RKNPU_CORE2_MASK != 0) as usize)
 }
 
-fn is_supported_core_mask(core_mask: u32) -> bool {
+pub fn supported_core_count(supported_mask: u32) -> usize {
+    active_core_count(supported_mask)
+}
+
+pub fn is_supported_core_mask(core_mask: u32) -> bool {
     match core_mask {
         RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK => true,
         mask if mask == RKNPU_CORE0_MASK | RKNPU_CORE1_MASK => true,
         mask if mask == RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK => true,
         _ => false,
     }
+}
+
+/// Selects a single core mask for `RKNPU_CORE_AUTO_MASK`, preferring idle cores
+/// (`busy_mask & mask == 0`) before falling back to round-robin across all
+/// supported cores.
+pub fn pick_auto_core_mask(
+    supported_mask: u32,
+    busy_mask: u32,
+    cursor: &mut usize,
+) -> Result<u32, RknpuError> {
+    let mut supported_indices = [0usize; RKNPU_MAX_CORES];
+    let mut count = 0usize;
+    for core_idx in 0..RKNPU_MAX_CORES {
+        let mask = core_mask_for_index(core_idx);
+        if supported_mask & mask != 0 {
+            supported_indices[count] = core_idx;
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return Err(RknpuError::InvalidParameter);
+    }
+
+    let base_pos = *cursor % count;
+    for offset in 0..count {
+        let pos = (base_pos + offset) % count;
+        let mask = core_mask_for_index(supported_indices[pos]);
+        if busy_mask & mask == 0 {
+            *cursor = (pos + 1) % count;
+            return Ok(mask);
+        }
+    }
+
+    let mask = core_mask_for_index(supported_indices[base_pos]);
+    *cursor = (base_pos + 1) % count;
+    Ok(mask)
+}
+
+/// Normalizes and validates a requested core mask against `supported_mask` and
+/// the currently active `busy_mask`.
+pub fn normalize_core_mask_with_busy(
+    supported_mask: u32,
+    requested_mask: u32,
+    busy_mask: u32,
+    cursor: &mut usize,
+) -> Result<u32, RknpuError> {
+    let core_mask = match requested_mask {
+        RKNPU_CORE_AUTO_MASK => pick_auto_core_mask(supported_mask, busy_mask, cursor),
+        RKNN_NPU_CORE_ALL => Ok(supported_mask),
+        mask if (mask & !supported_mask) != 0 => Err(RknpuError::InvalidParameter),
+        mask => Ok(mask),
+    }?;
+    if !is_supported_core_mask(core_mask) || (core_mask & !supported_mask) != 0 {
+        warn!(
+            "rknpu submit: invalid core_mask={:#x}, supported_mask={:#x}",
+            requested_mask, supported_mask
+        );
+        return Err(RknpuError::InvalidParameter);
+    }
+    Ok(core_mask)
 }
 
 fn subcore_task_index(use_core_num: usize, core_idx: usize) -> usize {
@@ -258,135 +341,22 @@ impl Rknpu {
         tasks: &mut [RknpuTask],
         clock: &mut impl FnMut() -> u64,
     ) -> Result<(), RknpuError> {
-        if args.flags & 1 << 1 > 0 {
-            debug!("Nonblock task");
-        }
-
         let core_mask = self.normalize_core_mask(args.core_mask)?;
-
-        let use_core_num = active_core_count(core_mask);
-        let mut states = Vec::new();
-        for core_idx in 0..3 {
-            if core_mask & core_mask_for_index(core_idx) == 0 {
-                continue;
-            }
-            if self.base.get(core_idx).is_none() {
-                warn!(
-                    "rknpu submit: core {} requested by mask {:#x}, but only {} MMIO bases mapped",
-                    core_idx,
-                    core_mask,
-                    self.base.len()
-                );
-                return Err(RknpuError::InvalidParameter);
-            }
-            let subcore_idx = subcore_task_index(use_core_num, core_idx);
-            let subcore = args
-                .subcore_task
-                .get(subcore_idx)
-                .ok_or(RknpuError::InvalidParameter)?;
-            let (task_start, task_number) = if subcore.task_number != 0 {
-                (subcore.task_start, subcore.task_number)
-            } else if use_core_num == 1 && args.task_number != 0 {
-                (args.task_start, args.task_number)
-            } else {
-                warn!(
-                    "rknpu submit: core {} requested by mask {:#x}, but subcore_task[{}] is empty",
-                    core_idx, core_mask, subcore_idx
-                );
-                return Err(RknpuError::InvalidParameter);
-            };
-            let task_start =
-                usize::try_from(task_start).map_err(|_| RknpuError::InvalidParameter)?;
-            let task_number =
-                usize::try_from(task_number).map_err(|_| RknpuError::InvalidParameter)?;
-            let task_end = task_start
-                .checked_add(task_number)
-                .ok_or(RknpuError::InvalidParameter)?;
-            states.push(CoreSubmitState {
-                core_idx,
-                task_iter: task_start,
-                task_end,
-                current_start: 0,
-                current_number: 0,
-                current_int_mask: 0,
-                inflight: false,
-            });
-        }
-
-        if states.is_empty() {
-            warn!(
-                "rknpu submit: no active cores for core_mask={:#x}",
-                args.core_mask
-            );
-            return Err(RknpuError::InvalidParameter);
-        }
-
-        let required_tasks = states
-            .iter()
-            .map(|state| state.task_end)
-            .max()
-            .ok_or(RknpuError::InvalidParameter)?;
-        if required_tasks > tasks.len() {
-            warn!(
-                "rknpu submit: task array too short: need {}, got {}",
-                required_tasks,
-                tasks.len()
-            );
-            return Err(RknpuError::InvalidParameter);
-        }
-
-        if !LOGGED_SUBMIT_CORE_LAYOUT.swap(true, Ordering::Relaxed) {
-            warn!(
-                "rknpu submit: core_mask={:#x} active_cores={} subcore_layout={:?}",
-                core_mask, use_core_num, states
-            );
-        }
-
-        let deadline = SubmitDeadline::from_timeout(clock(), args.timeout);
-        for state in states.iter_mut() {
-            self.clear_pending_interrupts(state.core_idx, deadline, clock)?;
-            self.submit_next_chunk(state, args, tasks)?;
-        }
-
-        let mut wait_count: u64 = 0;
-        let result = poll_until_ready(deadline, clock, || {
-            let mut progressed = false;
-            for state in states.iter_mut().filter(|state| state.inflight) {
-                progressed |= self.poll_core_completion(state, args, tasks)?;
-            }
-            if progressed {
-                wait_count = 0;
-            } else {
-                wait_count += 1;
-                if wait_count.is_multiple_of(RKNPU_SYNC_POLL_LOG_INTERVAL) {
-                    warn!(
-                        "rknpu submit: still waiting for core_mask={:#x}, polled {} times",
-                        core_mask, wait_count
-                    );
-                }
-            }
-            Ok((!states.iter().any(|state| state.inflight)).then_some(()))
-        });
-        if let Err(RknpuError::Timeout) = result {
-            for state in states.iter().filter(|state| state.inflight) {
-                let core = &self.base[state.core_idx];
-                warn!(
-                    "rknpu submit: core {} timed out, irq={:#x}, raw_irq={:#x}, mask={:#x}, \
-                     counter={}",
-                    state.core_idx,
-                    core.pc().interrupt_status.get(),
-                    core.pc().interrupt_raw_status.get(),
-                    state.current_int_mask,
-                    core.completed_tasks(&self.data),
-                );
-            }
-        }
-        result?;
-
-        args.task_counter = args.task_number;
-        args.hw_elapse_time = (args.timeout / 2) as _;
-
-        Ok(())
+        let mut core_refs: Vec<(usize, &mut RknpuCore)> = self
+            .base
+            .iter_mut()
+            .enumerate()
+            .filter(|(core_idx, _)| core_mask & core_mask_for_index(*core_idx) != 0)
+            .collect();
+        submit_on_cores(
+            &self.data,
+            core_mask,
+            &mut core_refs,
+            args,
+            tasks,
+            clock,
+            &mut |_| spin_loop(),
+        )
     }
 
     /// Normalizes and validates the core mask before a submission is read.
@@ -394,142 +364,328 @@ impl Rknpu {
     /// Callers that need to inspect the per-core task layout must use the
     /// returned mask, because automatic and all-core masks are resolved here.
     pub fn normalize_core_mask(&mut self, requested_mask: u32) -> Result<u32, RknpuError> {
-        let core_mask = match requested_mask {
-            RKNPU_CORE_AUTO_MASK => self.select_auto_core_mask(),
-            RKNN_NPU_CORE_ALL => Ok(self.data.core_mask),
-            mask if mask > self.data.core_mask => Err(RknpuError::InvalidParameter),
-            mask => Ok(mask),
-        }?;
-        if !is_supported_core_mask(core_mask) {
+        normalize_core_mask_with_busy(
+            self.data.core_mask,
+            requested_mask,
+            0,
+            &mut self.auto_core_cursor,
+        )
+    }
+}
+
+/// Submits and waits for tasks on an explicit set of `(core_idx, &mut RknpuCore)`
+/// handles without borrowing `GemPool` or unrelated cores.
+pub fn submit_on_cores(
+    data: &RknpuData,
+    core_mask: u32,
+    cores: &mut [(usize, &mut RknpuCore)],
+    args: &mut RknpuSubmit,
+    tasks: &mut [RknpuTask],
+    clock: &mut impl FnMut() -> u64,
+    on_wait: &mut impl FnMut(u64),
+) -> Result<(), RknpuError> {
+    submit_with_gate(
+        data,
+        core_mask,
+        cores,
+        args,
+        tasks,
+        clock,
+        (on_wait, || Ok(())),
+    )
+}
+
+/// As in `submit_on_cores`, with a short-lived admission guard for each MMIO
+/// launch. The guard is never held while polling, yielding or recovering.
+pub fn submit_with_gate<G>(
+    data: &RknpuData,
+    core_mask: u32,
+    cores: &mut [(usize, &mut RknpuCore)],
+    args: &mut RknpuSubmit,
+    tasks: &mut [RknpuTask],
+    clock: &mut impl FnMut() -> u64,
+    (on_wait, mut gate): (&mut impl FnMut(u64), impl FnMut() -> Result<G, RknpuError>),
+) -> Result<(), RknpuError> {
+    if args.flags & RKNPU_JOB_NONBLOCK != 0 {
+        debug!("Nonblock task");
+    }
+
+    if !is_supported_core_mask(core_mask) || (core_mask & !data.core_mask) != 0 {
+        warn!(
+            "rknpu submit: invalid core_mask={:#x}, supported_mask={:#x}",
+            core_mask, data.core_mask
+        );
+        return Err(RknpuError::InvalidParameter);
+    }
+
+    let use_core_num = active_core_count(core_mask);
+    let mut states = Vec::new();
+    for core_idx in 0..RKNPU_MAX_CORES {
+        if core_mask & core_mask_for_index(core_idx) == 0 {
+            continue;
+        }
+        let Some(slot_pos) = cores.iter().position(|(idx, _)| *idx == core_idx) else {
             warn!(
-                "rknpu submit: invalid core_mask={:#x}, supported_mask={:#x}",
-                requested_mask, self.data.core_mask
+                "rknpu submit: core {} requested by mask {:#x}, but missing from supplied core \
+                 slots",
+                core_idx, core_mask
             );
             return Err(RknpuError::InvalidParameter);
-        }
-        Ok(core_mask)
-    }
-
-    fn select_auto_core_mask(&mut self) -> Result<u32, RknpuError> {
-        if self.data.core_mask == 0 {
-            return Err(RknpuError::InvalidParameter);
-        }
-
-        let base_index = self.auto_core_cursor % 3;
-        self.auto_core_cursor = self.auto_core_cursor.wrapping_add(1);
-        for offset in 0..3 {
-            let core_idx = (base_index + offset) % 3;
-            let mask = core_mask_for_index(core_idx);
-            if self.data.core_mask & mask != 0 {
-                return Ok(mask);
-            }
-        }
-
-        Err(RknpuError::InvalidParameter)
-    }
-
-    fn clear_pending_interrupts(
-        &mut self,
-        core_idx: usize,
-        deadline: SubmitDeadline,
-        clock: &mut impl FnMut() -> u64,
-    ) -> Result<(), RknpuError> {
-        let mut clear_count: u64 = 0;
-        poll_until_ready(deadline, clock, || {
-            if self.base[core_idx].handle_interrupt() == 0 {
-                return Ok(Some(()));
-            }
-            clear_count += 1;
-            if clear_count.is_multiple_of(RKNPU_SYNC_POLL_LOG_INTERVAL) {
-                warn!(
-                    "rknpu submit: stuck clearing core {} interrupts, cleared {} times",
-                    core_idx, clear_count
-                );
-            }
-            Ok(None)
-        })
-    }
-
-    fn submit_next_chunk(
-        &mut self,
-        state: &mut CoreSubmitState,
-        args: &mut RknpuSubmit,
-        tasks: &mut [RknpuTask],
-    ) -> Result<(), RknpuError> {
-        let max_submit_number = self.data.max_submit_number as usize;
-
-        let task_number = (state.task_end - state.task_iter).min(max_submit_number);
-        let submit_tasks = tasks
-            .get_mut(state.task_iter..state.task_iter + task_number)
-            .ok_or(RknpuError::InvalidParameter)?;
-
-        let job = SubmitRef {
-            base: SubmitBase {
-                flags: JobMode::from_bits_retain(args.flags),
-                task_base_addr: args.task_base_addr as _,
-                core_idx: state.core_idx,
-                int_mask: submit_tasks.last().unwrap().int_mask,
-                int_clear: submit_tasks[0].int_mask,
-                regcfg_amount: submit_tasks[0].regcfg_amount,
-            },
-            task_number,
-            regcmd_base_addr: submit_tasks[0].regcmd_addr as _,
         };
-        debug!(
-            "Submit {task_number} jobs on core {}: {job:#x?}",
-            state.core_idx
-        );
-        self.base[state.core_idx].submit_pc(&self.data, &job)?;
-
-        state.current_start = state.task_iter;
-        state.current_number = task_number;
-        state.current_int_mask = job.base.int_mask;
-        state.task_iter += task_number;
-        state.inflight = true;
-
-        Ok(())
-    }
-
-    fn poll_core_completion(
-        &mut self,
-        state: &mut CoreSubmitState,
-        args: &mut RknpuSubmit,
-        tasks: &mut [RknpuTask],
-    ) -> Result<bool, RknpuError> {
-        let status = self.base[state.core_idx].pc().interrupt_status.get();
-        let status = rknpu_fuzz_status(status);
-
-        if status != state.current_int_mask {
-            if status != 0 {
-                warn!(
-                    "rknpu submit: core {} unexpected interrupt status={:#x}, int_mask={:#x}",
-                    state.core_idx, status, state.current_int_mask
-                );
-                return Err(RknpuError::TaskError);
-            }
-            return Ok(false);
-        }
-
-        let int_status = status;
-        self.base[state.core_idx].pc().clean_interrupts();
-
-        if state.current_number == 0 {
-            return Err(RknpuError::InvalidParameter);
-        }
-        let last_task_index = state.current_start + state.current_number - 1;
-        tasks
-            .get_mut(last_task_index)
-            .ok_or(RknpuError::InvalidParameter)?
-            .int_status = int_status;
-
-        if state.task_iter < state.task_end {
-            self.submit_next_chunk(state, args, tasks)?;
+        let subcore_idx = subcore_task_index(use_core_num, core_idx);
+        let subcore = args
+            .subcore_task
+            .get(subcore_idx)
+            .ok_or(RknpuError::InvalidParameter)?;
+        let (task_start, task_number) = if subcore.task_number != 0 {
+            (subcore.task_start, subcore.task_number)
+        } else if use_core_num == 1 && args.task_number != 0 {
+            (args.task_start, args.task_number)
         } else {
-            state.inflight = false;
-        }
-
-        Ok(true)
+            warn!(
+                "rknpu submit: core {} requested by mask {:#x}, but subcore_task[{}] is empty",
+                core_idx, core_mask, subcore_idx
+            );
+            return Err(RknpuError::InvalidParameter);
+        };
+        let task_start = usize::try_from(task_start).map_err(|_| RknpuError::InvalidParameter)?;
+        let task_number = usize::try_from(task_number).map_err(|_| RknpuError::InvalidParameter)?;
+        let task_end = task_start
+            .checked_add(task_number)
+            .ok_or(RknpuError::InvalidParameter)?;
+        states.push(CoreSubmitState {
+            core_idx,
+            slot_pos,
+            task_iter: task_start,
+            task_end,
+            current_start: 0,
+            current_number: 0,
+            current_int_mask: 0,
+            inflight: false,
+        });
     }
+
+    if states.is_empty() {
+        warn!(
+            "rknpu submit: no active cores for core_mask={:#x}",
+            args.core_mask
+        );
+        return Err(RknpuError::InvalidParameter);
+    }
+
+    let required_tasks = states
+        .iter()
+        .map(|state| state.task_end)
+        .max()
+        .ok_or(RknpuError::InvalidParameter)?;
+    if required_tasks > tasks.len() {
+        warn!(
+            "rknpu submit: task array too short: need {}, got {}",
+            required_tasks,
+            tasks.len()
+        );
+        return Err(RknpuError::InvalidParameter);
+    }
+
+    // Check every chunk before launching the first one. A zero completion
+    // mask would make an idle status indistinguishable from completion.
+    let limit = data.max_submit_number as usize;
+    if limit == 0
+        || states.iter().any(|state| {
+            tasks[state.task_iter..state.task_end]
+                .chunks(limit)
+                .any(|chunk| chunk.last().is_none_or(|task| task.int_mask == 0))
+        })
+    {
+        return Err(RknpuError::InvalidParameter);
+    }
+
+    if !LOGGED_SUBMIT_CORE_LAYOUT.swap(true, Ordering::Relaxed) {
+        warn!(
+            "rknpu submit: core_mask={:#x} active_cores={} subcore_layout={:?}",
+            core_mask, use_core_num, states
+        );
+    }
+
+    let start_ns = clock();
+    let deadline = SubmitDeadline::from_timeout(start_ns, args.timeout);
+    for state in states.iter_mut() {
+        clear_pending_interrupts_on_core(
+            cores[state.slot_pos].1,
+            state.core_idx,
+            deadline,
+            clock,
+            on_wait,
+        )?;
+        submit_next_chunk_on_core(cores[state.slot_pos].1, data, state, args, tasks, &mut gate)?;
+    }
+
+    let mut wait_count: u64 = 0;
+    let result = poll_until_ready_with(deadline, clock, on_wait, || {
+        let mut progressed = false;
+        for state in states.iter_mut().filter(|state| state.inflight) {
+            progressed |= poll_core_completion_on_core(
+                cores[state.slot_pos].1,
+                data,
+                state,
+                args,
+                tasks,
+                &mut gate,
+            )?;
+        }
+        if progressed {
+            wait_count = 0;
+        } else {
+            wait_count += 1;
+            if wait_count.is_multiple_of(RKNPU_SYNC_POLL_LOG_INTERVAL) {
+                warn!(
+                    "rknpu submit: still waiting for core_mask={:#x}, polled {} times",
+                    core_mask, wait_count
+                );
+            }
+        }
+        Ok((!states.iter().any(|state| state.inflight)).then_some(()))
+    });
+    if let Err(RknpuError::Timeout) = result {
+        for state in states.iter().filter(|state| state.inflight) {
+            let core = &cores[state.slot_pos].1;
+            warn!(
+                "rknpu submit: core {} timed out, irq={:#x}, raw_irq={:#x}, mask={:#x}, counter={}",
+                state.core_idx,
+                core.pc().interrupt_status.get(),
+                core.pc().interrupt_raw_status.get(),
+                state.current_int_mask,
+                core.completed_tasks(data),
+            );
+        }
+    }
+    result?;
+
+    args.task_counter = args.task_number;
+    args.hw_elapse_time = (clock().saturating_sub(start_ns) / 1_000) as _;
+
+    Ok(())
+}
+
+fn clear_pending_interrupts_on_core(
+    core: &RknpuCore,
+    core_idx: usize,
+    deadline: SubmitDeadline,
+    clock: &mut impl FnMut() -> u64,
+    on_wait: &mut impl FnMut(u64),
+) -> Result<(), RknpuError> {
+    let mut clear_count: u64 = 0;
+    poll_until_ready_with(deadline, clock, on_wait, || {
+        if core.handle_interrupt() == 0 {
+            return Ok(Some(()));
+        }
+        clear_count += 1;
+        if clear_count.is_multiple_of(RKNPU_SYNC_POLL_LOG_INTERVAL) {
+            warn!(
+                "rknpu submit: stuck clearing core {} interrupts, cleared {} times",
+                core_idx, clear_count
+            );
+        }
+        Ok(None)
+    })
+}
+
+fn submit_next_chunk_on_core<G>(
+    core: &mut RknpuCore,
+    data: &RknpuData,
+    state: &mut CoreSubmitState,
+    args: &mut RknpuSubmit,
+    tasks: &mut [RknpuTask],
+    gate: &mut impl FnMut() -> Result<G, RknpuError>,
+) -> Result<(), RknpuError> {
+    let max_submit_number = data.max_submit_number as usize;
+
+    // Once the launch loop starts, an invariant failure may leave another
+    // core in flight. Only preflight may return InvalidParameter.
+    let task_number = state
+        .task_end
+        .checked_sub(state.task_iter)
+        .ok_or(RknpuError::TaskError)?
+        .min(max_submit_number);
+    if task_number == 0 {
+        return Err(RknpuError::TaskError);
+    }
+    let submit_tasks = tasks
+        .get_mut(state.task_iter..state.task_iter + task_number)
+        .ok_or(RknpuError::TaskError)?;
+
+    let job = SubmitRef {
+        base: SubmitBase {
+            flags: JobMode::from_bits_retain(args.flags),
+            task_base_addr: args.task_base_addr as _,
+            core_idx: state.core_idx,
+            int_mask: submit_tasks.last().unwrap().int_mask,
+            int_clear: submit_tasks[0].int_mask,
+            regcfg_amount: submit_tasks[0].regcfg_amount,
+        },
+        task_number,
+        regcmd_base_addr: submit_tasks[0].regcmd_addr as _,
+    };
+    debug!(
+        "Submit {task_number} jobs on core {}: {job:#x?}",
+        state.core_idx
+    );
+    {
+        let _permit = gate()?;
+        core.submit_pc(data, &job)
+            .map_err(|_| RknpuError::TaskError)?;
+    }
+
+    state.current_start = state.task_iter;
+    state.current_number = task_number;
+    state.current_int_mask = job.base.int_mask;
+    state.task_iter += task_number;
+    state.inflight = true;
+
+    Ok(())
+}
+
+fn poll_core_completion_on_core<G>(
+    core: &mut RknpuCore,
+    data: &RknpuData,
+    state: &mut CoreSubmitState,
+    args: &mut RknpuSubmit,
+    tasks: &mut [RknpuTask],
+    gate: &mut impl FnMut() -> Result<G, RknpuError>,
+) -> Result<bool, RknpuError> {
+    let status = core.pc().interrupt_status.get();
+    let status = rknpu_fuzz_status(status);
+
+    if status != state.current_int_mask {
+        if status != 0 {
+            warn!(
+                "rknpu submit: core {} unexpected interrupt status={:#x}, int_mask={:#x}",
+                state.core_idx, status, state.current_int_mask
+            );
+            return Err(RknpuError::TaskError);
+        }
+        return Ok(false);
+    }
+
+    let int_status = status;
+    core.pc().clean_interrupts();
+
+    if state.current_number == 0 {
+        return Err(RknpuError::TaskError);
+    }
+    let last_task_index = state.current_start + state.current_number - 1;
+    tasks
+        .get_mut(last_task_index)
+        .ok_or(RknpuError::TaskError)?
+        .int_status = int_status;
+
+    if state.task_iter < state.task_end {
+        submit_next_chunk_on_core(core, data, state, args, tasks, gate)?;
+    } else {
+        state.inflight = false;
+    }
+
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -661,5 +817,156 @@ mod tests {
         let result = poll_until_ready(deadline, &mut || now_ns, || Ok(Some(())));
 
         assert_eq!(result, Ok(()));
+    }
+
+    #[test]
+    fn rk3576_config_supports_two_cores_and_rejects_core2() {
+        let data = RknpuData::new(crate::RknpuType::Rk3576);
+        assert_eq!(data.core_mask, RKNPU_CORE0_MASK | RKNPU_CORE1_MASK);
+        assert_eq!(supported_core_count(data.core_mask), 2);
+        assert_eq!(data.irqs.len(), 2);
+
+        let mut cursor = 0;
+        assert_eq!(
+            normalize_core_mask_with_busy(data.core_mask, RKNN_NPU_CORE_ALL, 0, &mut cursor),
+            Ok(RKNPU_CORE0_MASK | RKNPU_CORE1_MASK)
+        );
+        assert_eq!(
+            normalize_core_mask_with_busy(data.core_mask, RKNPU_CORE2_MASK, 0, &mut cursor),
+            Err(RknpuError::InvalidParameter)
+        );
+        assert_eq!(
+            normalize_core_mask_with_busy(
+                data.core_mask,
+                RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK,
+                0,
+                &mut cursor,
+            ),
+            Err(RknpuError::InvalidParameter)
+        );
+    }
+
+    #[test]
+    fn rk3588_config_supports_three_cores() {
+        let data = RknpuData::new(crate::RknpuType::Rk3588);
+        assert_eq!(
+            data.core_mask,
+            RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK
+        );
+        assert_eq!(supported_core_count(data.core_mask), 3);
+
+        let mut cursor = 0;
+        assert_eq!(
+            normalize_core_mask_with_busy(data.core_mask, RKNN_NPU_CORE_ALL, 0, &mut cursor),
+            Ok(RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK)
+        );
+        assert_eq!(
+            normalize_core_mask_with_busy(data.core_mask, RKNPU_CORE2_MASK, 0, &mut cursor),
+            Ok(RKNPU_CORE2_MASK)
+        );
+    }
+
+    #[test]
+    fn pick_auto_core_mask_prefers_idle_cores() {
+        let mask_3576 = RKNPU_CORE0_MASK | RKNPU_CORE1_MASK;
+        let mut cursor = 0;
+        assert_eq!(
+            pick_auto_core_mask(mask_3576, RKNPU_CORE0_MASK, &mut cursor),
+            Ok(RKNPU_CORE1_MASK)
+        );
+        cursor = 0;
+        assert_eq!(
+            pick_auto_core_mask(mask_3576, mask_3576, &mut cursor),
+            Ok(RKNPU_CORE0_MASK)
+        );
+        assert_eq!(
+            pick_auto_core_mask(mask_3576, mask_3576, &mut cursor),
+            Ok(RKNPU_CORE1_MASK)
+        );
+
+        let mask_3588 = RKNPU_CORE0_MASK | RKNPU_CORE1_MASK | RKNPU_CORE2_MASK;
+        cursor = 0;
+        assert_eq!(
+            pick_auto_core_mask(mask_3588, RKNPU_CORE0_MASK | RKNPU_CORE1_MASK, &mut cursor),
+            Ok(RKNPU_CORE2_MASK)
+        );
+    }
+
+    #[test]
+    fn submit_on_cores_completes_on_two_independent_mock_cores_and_invokes_wait_hook() {
+        #[repr(align(4096))]
+        struct MockMmioPage([u32; 0x10000 / 4]);
+
+        let mut page0 = alloc::boxed::Box::new(MockMmioPage([0; 0x10000 / 4]));
+        let mut page1 = alloc::boxed::Box::new(MockMmioPage([0; 0x10000 / 4]));
+        let ptr0 = NonNull::new(page0.0.as_mut_ptr().cast::<u8>()).unwrap();
+        let ptr1 = NonNull::new(page1.0.as_mut_ptr().cast::<u8>()).unwrap();
+
+        let mut core0 = unsafe { RknpuCore::new(ptr0) };
+        let mut core1 = unsafe { RknpuCore::new(ptr1) };
+        let data = RknpuData::new(crate::RknpuType::Rk3576);
+
+        let mut args = RknpuSubmit {
+            timeout: 100,
+            task_number: 2,
+            core_mask: RKNPU_CORE0_MASK | RKNPU_CORE1_MASK,
+            ..RknpuSubmit::default()
+        };
+        args.subcore_task[0] = RknpuSubcoreTask {
+            task_start: 0,
+            task_number: 1,
+        };
+        args.subcore_task[1] = RknpuSubcoreTask {
+            task_start: 1,
+            task_number: 1,
+        };
+
+        let mut tasks = [
+            RknpuTask {
+                regcfg_amount: 4,
+                regcmd_addr: 0x1000_0000,
+                int_mask: 0x3,
+                ..Default::default()
+            },
+            RknpuTask {
+                regcfg_amount: 4,
+                regcmd_addr: 0x2000_0000,
+                int_mask: 0x3,
+                ..Default::default()
+            },
+        ];
+
+        let mut now_ns = 0u64;
+        let mut wait_calls = 0u64;
+        let mut core_refs = [(0usize, &mut core0), (1usize, &mut core1)];
+        let result = submit_on_cores(
+            &data,
+            RKNPU_CORE0_MASK | RKNPU_CORE1_MASK,
+            &mut core_refs,
+            &mut args,
+            &mut tasks,
+            &mut || {
+                now_ns += 1_000;
+                now_ns
+            },
+            &mut |iters| {
+                wait_calls += 1;
+                if iters == 2 {
+                    // Offset 0x28 = PC_INTERRUPT_STATUS (u32 index 10).
+                    unsafe {
+                        core::ptr::write_volatile(page0.0.as_mut_ptr().add(0x28 / 4), 0x3);
+                        core::ptr::write_volatile(page1.0.as_mut_ptr().add(0x28 / 4), 0x3);
+                    }
+                }
+            },
+        );
+
+        assert_eq!(result, Ok(()));
+        assert!(wait_calls >= 2);
+        let int_status_0 = tasks[0].int_status;
+        let int_status_1 = tasks[1].int_status;
+        assert_eq!(int_status_0, 0x3);
+        assert_eq!(int_status_1, 0x3);
+        assert_eq!(args.task_counter, 2);
     }
 }

@@ -43,6 +43,7 @@ nvme-driver
 dwmac4
 realtek-rtl8125
 rockchip-jpeg
+rockchip-vdpu383
 rockchip-npu
 rockchip-pwm
 rockchip-rga

@@ -4,7 +4,7 @@
 //! `librockchip_mpp` prefers the dma-heap allocator: it checks that the
 //! `/dev/dma_heap` directory exists, opens a per-heap node (e.g. `cma`,
 //! `system`), and allocates with `DMA_HEAP_IOCTL_ALLOC`, receiving a dma-buf fd.
-//! Here every heap maps to one contiguous, DMA-coherent allocator
+//! The standard heaps map to one contiguous, DMA-coherent allocator
 //! ([`crate::file::dmabuf::DmaBufFile`]); the returned fd resolves to a physical
 //! base that `/dev/mpp_service` programs into the decoder.
 
@@ -16,7 +16,7 @@ use bytemuck::{AnyBitPattern, NoUninit};
 use linux_raw_sys::general::O_CLOEXEC;
 
 use crate::{
-    file::{add_file_like, close_file_like, dmabuf::DmaBufFile},
+    file::{FileLike, add_file_like, close_file_like, dmabuf::DmaBufFile},
     mm::{UserConstPtr, UserPtr},
     pseudofs::DeviceOps,
 };
@@ -55,7 +55,13 @@ struct DmaHeapAllocData {
 }
 
 /// A contiguous dma-buf heap node.
-pub struct DmaHeap;
+pub enum DmaHeap {
+    /// Existing shared heaps for all accelerators.
+    Coherent,
+    /// Opt-in cacheable output buffers, imported only by VDPU383.
+    #[cfg(feature = "vdpu383")]
+    VdpuFrame,
+}
 
 impl DeviceOps for DmaHeap {
     fn read_at(&self, _buf: &mut [u8], _offset: u64) -> VfsResult<usize> {
@@ -85,11 +91,24 @@ impl DeviceOps for DmaHeap {
             return Err(VfsError::InvalidInput);
         }
 
-        let buf = DmaBufFile::alloc(data.len as usize)?;
+        let buf: Arc<dyn FileLike> = match self {
+            Self::Coherent => Arc::new(DmaBufFile::alloc(data.len as usize)?),
+            #[cfg(feature = "vdpu383")]
+            Self::VdpuFrame => {
+                use linux_raw_sys::general::O_RDWR;
+
+                // The decoder's external group requires a read/write fd.
+                if data.fd != 0 || data.heap_flags != 0 || data.fd_flags & !O_CLOEXEC != O_RDWR {
+                    return Err(VfsError::InvalidInput);
+                }
+                let len = usize::try_from(data.len).map_err(|_| VfsError::InvalidInput)?;
+                Arc::new(crate::file::dmabuf::VdpuFrame::alloc(len)?)
+            }
+        };
         // Honour O_CLOEXEC from fd_flags, matching the dma-heap UAPI (otherwise the
         // fd would leak across exec).
         let cloexec = data.fd_flags & O_CLOEXEC != 0;
-        let fd = add_file_like(Arc::new(buf), cloexec)?;
+        let fd = add_file_like(buf, cloexec)?;
 
         data.fd = fd as u32;
         if let Err(e) = copy_out(current, &data, arg) {

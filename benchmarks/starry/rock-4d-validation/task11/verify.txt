@@ -1,0 +1,6 @@
+first.jpg 640x480 24342 bytes sha256=c31dc112e497ed4d8ba72888974b123f8cdeee4dd90f8605250fbbf555e19498
+changed.jpg 640x480 34384 bytes sha256=3bc67a362764119c26bbb525e84b4a0970ea443a5429b3ba3addec15184fd88c
+linux1.jpg 640x480 34102 bytes sha256=85068dcb7a7ee6d7e76588eada3edb6e1b683a4eded2fb029bfad7643aabfb58
+board_before_vs_after mean_abs=46.0368 pixels_mean_abs_gt20=206594/307200 fraction=0.672507
+board_after_vs_linux mean_abs=1.7308 pixels_mean_abs_gt20=2919/307200 fraction=0.009502
+TASK11_ARTIFACTS_OK

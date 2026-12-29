@@ -1,0 +1,8 @@
+available: true
+faulted: false
+submitted: 112
+completed: 112
+irq_handled: 113
+hw_errors: 0
+timeouts: 0
+retained_dma: 0

@@ -32,6 +32,19 @@ use crate::{StarryError, StarryResult, pseudofs::DeviceMmap, sync::Mutex};
 
 const DMA_BUF_MASK: u64 = u32::MAX as u64;
 
+#[cfg(feature = "vdpu383")]
+mod vdpu_frame;
+#[cfg(feature = "vdpu383")]
+pub(crate) use vdpu_frame::VdpuFrame;
+
+fn dma32_device() -> dma_api::DeviceDma {
+    axklib::dma::device(dma_api::DmaDeviceInfo::new(
+        dma_api::DmaDomainId::Direct,
+        dma_api::DmaCoherency::NonCoherent,
+        dma_api::DmaConstraints::new(DMA_BUF_MASK),
+    ))
+}
+
 /// The owned contiguous allocation. Freed when the last reference (the fd's
 /// `DmaBufFile` and any mmap retainer) drops.
 struct DmaBufAlloc {
@@ -51,14 +64,7 @@ pub struct DmaBufFile {
 impl DmaBufFile {
     /// Allocate a page-aligned contiguous buffer of at least `len` bytes.
     pub fn alloc(len: usize) -> StarryResult<Self> {
-        Self::alloc_with_device(
-            len,
-            &axklib::dma::device(dma_api::DmaDeviceInfo::new(
-                dma_api::DmaDomainId::Direct,
-                dma_api::DmaCoherency::NonCoherent,
-                dma_api::DmaConstraints::new(DMA_BUF_MASK),
-            )),
-        )
+        Self::alloc_with_device(len, &dma32_device())
     }
 
     fn alloc_with_device(len: usize, dma: &dma_api::DeviceDma) -> StarryResult<Self> {
@@ -139,6 +145,7 @@ impl DmaBufFile {
     /// Physical base address.
     #[cfg(any(
         feature = "jpeg",
+        feature = "vdpu383",
         feature = "rknpu",
         feature = "rga",
         all(test, not(axtest))
@@ -151,7 +158,7 @@ impl DmaBufFile {
     ///
     /// Accelerator import paths use this to bound-check every imported buffer before
     /// an MMU-off DMA (a plane must not address past its buffer).
-    #[cfg(any(feature = "jpeg", feature = "rknpu", feature = "rga"))]
+    #[cfg(any(feature = "jpeg", feature = "vdpu383", feature = "rknpu", feature = "rga"))]
     pub fn size(&self) -> usize {
         self.alloc.size
     }
@@ -377,6 +384,21 @@ impl FileLike for DmaBufFile {
         let retainer: Arc<dyn Any + Send + Sync> = self.alloc.clone();
         Ok(DeviceMmap::Physical(self.phys_range(), Some(retainer)))
     }
+
+    fn ioctl(
+        &self,
+        _current: &crate::task::UserTaskRef,
+        cmd: u32,
+        _arg: usize,
+    ) -> StarryResult<usize> {
+        // `CoherentArray` already provides uncached/coherent access, so Linux
+        // `DMA_BUF_IOCTL_SYNC` (`_IOW('b', 0, u64)` = 0x40086200) and
+        // `DMA_BUF_SET_NAME` (`_IOW('b', 1/4, u64)`) succeed without cache ops.
+        match cmd {
+            0x4008_6200 | 0x4008_6201 | 0x4008_6204 => Ok(0),
+            _ => Err(StarryError::NotATty),
+        }
+    }
 }
 
 #[cfg(all(test, not(axtest)))]
@@ -402,6 +424,9 @@ mod tests {
     static TEST_DMA: TestDma = TestDma;
     static ALLOC_MASK: AtomicU64 = AtomicU64::new(0);
     static RELEASES: AtomicUsize = AtomicUsize::new(0);
+    static CLEANED: AtomicUsize = AtomicUsize::new(0);
+    static INVALIDATED: AtomicUsize = AtomicUsize::new(0);
+    static FRAME_RELEASES: AtomicUsize = AtomicUsize::new(0);
 
     impl DmaOp for TestDma {
         fn page_size(&self) -> usize {
@@ -409,18 +434,36 @@ mod tests {
         }
 
         /// # Safety
-        /// Test stub implementation.
+        /// The caller supplies a nonempty layout for a test allocation.
         unsafe fn alloc_contiguous(
             &self,
-            _constraints: DmaConstraints,
-            _layout: Layout,
+            constraints: DmaConstraints,
+            layout: Layout,
         ) -> Option<DmaAllocHandle> {
-            None
+            assert_eq!(constraints.addr_mask, DMA_BUF_MASK);
+            assert_eq!(layout.align(), PAGE_SIZE_4K);
+            // SAFETY: the DMA API passed a non-zero, validated layout.
+            let ptr = NonNull::new(unsafe { alloc_zeroed(layout) })?;
+            // SAFETY: both aliases refer to the same live allocation. The
+            // synthetic DMA address is never dereferenced by a device.
+            Some(unsafe { DmaAllocHandle::new(ptr, ptr, 0x4000_u64.into(), layout) })
         }
 
         /// # Safety
-        /// Test stub implementation.
-        unsafe fn dealloc_contiguous(&self, _handle: DmaAllocHandle) {}
+        /// The handle must come from alloc_contiguous on this test backend.
+        unsafe fn dealloc_contiguous(&self, handle: DmaAllocHandle) {
+            FRAME_RELEASES.fetch_add(1, Ordering::SeqCst);
+            // SAFETY: the final owner returns the original pointer and layout once.
+            unsafe { dealloc(handle.as_ptr().as_ptr(), handle.layout()) };
+        }
+
+        fn flush(&self, _addr: NonNull<u8>, size: usize) {
+            CLEANED.fetch_add(size, Ordering::SeqCst);
+        }
+
+        fn invalidate(&self, _addr: NonNull<u8>, size: usize) {
+            INVALIDATED.fetch_add(size, Ordering::SeqCst);
+        }
 
         /// # Safety
         /// Caller must ensure `layout` has non-zero size.
@@ -460,6 +503,44 @@ mod tests {
         /// # Safety
         /// Test stub implementation.
         unsafe fn unmap_streaming(&self, _handle: DmaMapHandle) {}
+    }
+
+    #[cfg(feature = "vdpu383")]
+    #[test]
+    fn vdpu_frame_transfers_full_pages_and_keeps_mapped_memory_alive() {
+        let device = DeviceDma::new(
+            dma_api::DmaDeviceInfo::new(
+                dma_api::DmaDomainId::Direct,
+                dma_api::DmaCoherency::NonCoherent,
+                dma_api::DmaConstraints::new(DMA_BUF_MASK),
+            ),
+            &TEST_DMA,
+        );
+        for len in [0, usize::MAX, u32::MAX as usize] {
+            assert!(VdpuFrame::alloc_with_device(len, &device).is_err());
+        }
+        let file = VdpuFrame::alloc_with_device(PAGE_SIZE_4K + 1, &device).unwrap();
+        let size = 2 * PAGE_SIZE_4K;
+        let DeviceMmap::PhysicalCached(range, Some(owner)) = file.device_mmap(0, 1).unwrap() else {
+            panic!("frame must use a cached mapping with an owner");
+        };
+        assert_eq!(range.start.as_usize(), 0x4000);
+        assert_eq!(range.size(), size);
+        for flags in [0, 4, 9, u64::MAX] {
+            assert!(file.sync(flags).is_err());
+        }
+        assert_eq!(CLEANED.load(Ordering::SeqCst), size);
+        assert_eq!(INVALIDATED.load(Ordering::SeqCst), 0);
+        for access in [1, 2, 3] {
+            file.sync(access).unwrap();
+            file.sync(access | 4).unwrap();
+            assert_eq!(INVALIDATED.load(Ordering::SeqCst), access as usize * size);
+            assert_eq!(CLEANED.load(Ordering::SeqCst), access as usize * size);
+        }
+        drop(file);
+        assert_eq!(FRAME_RELEASES.load(Ordering::SeqCst), 0);
+        drop(owner);
+        assert_eq!(FRAME_RELEASES.load(Ordering::SeqCst), 1);
     }
 
     #[test]

@@ -1,0 +1,72 @@
+ROCK 4D | 2026-12-15 | pre-merge integration snapshots
+integration 4cfe86690c8cbe62bbd56c91a71d40c9e35adf18
+GMAC source e4e525828518d90472ca33b3ce67440019e4558c
+udp-r4_sha256 742645620083ec3d9daf884d622f9563f8cc193d9a99be2f40302aa9eea7ad05
+
+BOOT 1000 Mbps
+local_commit bf69c9c04d816bcbca5acb6dece8cde38bb12788
+tree 19a5302ef23d701827d9319345922b98763c6025
+image_sha256 57bdd742d3b765fd5dc15830af86844209ef6fab1c5400dbab1e6314857340cd
+crc32 for 60200000 ... 60e08fff ==> 5d031b11
+[ 19.265850 0:4294967296 dwmac4::phy:74] dwmac4: PHY@1 id=0x001cc916 (realtek=true, mode=RgmiiRxId)
+[ 23.425758 0:4294967306 dwmac4:429] dwmac4: link up (1000 Mbps, full)
+
+RUN g1 standard
+R4_UDP_READY
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+END_UDP0
+PC rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+PC_RETURN=0
+
+RUN g1 small
+R4_UDP_READY
+BOARD rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+END_UDP0
+PC rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+PC_RETURN=0
+
+RUN g1 throughput
+R4_UDP_READY
+BOARD rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=1 rx_mbps=49.999680 loss_pct=0.000000
+END_UDP0
+PC rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+PC_RETURN=0
+
+BOOT 100 Mbps
+local_commit 6c4121d7c3a55a7957c5426005a798d9d80ab010
+tree 8fe738c155b54e7fd775ad43e2e8cc133eeaac2d
+image_sha256 97d311df2457617d889434e8b247268502ef0898fc47188ac5d24b26fdd9e53d
+crc32 for 60200000 ... 60f28fff ==> b9ffceac
+[ 15.845404 0:4294967296 dwmac4::phy:74] dwmac4: PHY@1 id=0x001cc916 (realtek=true, mode=RgmiiRxId)
+[ 15.847118 0:4294967296 dwmac4::phy:87] dwmac4: temporary bench autoneg 100BASE-TX full duplex only
+[ 20.020933 0:4294967306 dwmac4:429] dwmac4: link up (100 Mbps, full)
+Windows Get-NetAdapter
+以太网  Up     100 Mbps
+
+RUN b1 standard
+R4_UDP_READY
+BOARD rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+END_UDP0
+PC rx=256 tx=256 missing=0 dup=0 bad=0 profile=standard size=1024
+PC_RETURN=0
+
+RUN b1 small
+R4_UDP_READY
+BOARD rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+END_UDP0
+PC rx=100 tx=100 missing=0 dup=0 bad=0 profile=small size=512
+PC_RETURN=0
+
+RUN b1 throughput
+R4_UDP_READY
+BOARD rx=69621 tx=156250 missing=86629 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=22.278720 loss_pct=55.442560
+END_UDP1
+PC rx=156250 tx=69621 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+PC_RETURN=1
+
+RUN b3 throughput
+R4_UDP_READY
+BOARD rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+END_UDP0
+PC rx=156250 tx=156250 missing=0 dup=0 bad=0 profile=throughput size=1200 seconds=30 late=0 rx_mbps=50.000000 loss_pct=0.000000
+PC_RETURN=0

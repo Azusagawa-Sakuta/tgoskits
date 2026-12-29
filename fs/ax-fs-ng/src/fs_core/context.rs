@@ -402,7 +402,7 @@ impl FsContext {
 
     /// Recognizes the saved process root even below covering mounts. A dirfd
     /// only changes permission lookup and must not become a containment root.
-    fn is_process_root(&self, directory: &Location) -> bool {
+    pub(crate) fn is_process_root(&self, directory: &Location) -> bool {
         if directory.ptr_eq(&self.root_dir) {
             return true;
         }

@@ -40,7 +40,8 @@ pub use task::*;
 use tock_registers::interfaces::*;
 pub mod ioctrl;
 
-use crate::{data::RknpuData, registers::RknpuCore};
+pub use crate::data::RknpuData;
+use crate::registers::RknpuCore;
 
 const VERSION_MAJOR: u32 = 0;
 const VERSION_MINOR: u32 = 9;
@@ -80,6 +81,23 @@ pub enum RknpuAction {
     GetFreeSramSize     = 23,
     GetIommuDomainId    = 24,
     SetIommuDomainId    = 25,
+}
+
+pub use ioctrl::{
+    RKNN_NPU_CORE_ALL, RKNPU_JOB_NONBLOCK, RKNPU_MAX_CORES, active_core_count, core_mask_for_index,
+    is_supported_core_mask, normalize_core_mask_with_busy, pick_auto_core_mask, submit_on_cores,
+    supported_core_count,
+};
+
+/// Decomposed parts of [`Rknpu`] for callers that manage GEM allocation and
+/// per-core execution under separate locks.
+pub struct RknpuParts {
+    pub cores: Vec<RknpuCore>,
+    pub config: RknpuConfig,
+    pub data: RknpuData,
+    pub dma: DeviceDma,
+    pub iommu_enabled: bool,
+    pub gem: GemPool,
 }
 
 pub struct Rknpu {
@@ -156,6 +174,21 @@ impl Rknpu {
         &self.dma
     }
 
+    pub fn data(&self) -> &RknpuData {
+        &self.data
+    }
+
+    pub fn into_parts(self) -> RknpuParts {
+        RknpuParts {
+            cores: self.base,
+            config: self.config,
+            data: self.data,
+            dma: self.dma,
+            iommu_enabled: self.iommu_enabled,
+            gem: self.gem,
+        }
+    }
+
     pub fn mem_sync(&mut self, args: &mut ioctrl::RknpuMemSync) -> Result<(), RknpuError> {
         self.gem.sync(args)
     }
@@ -227,115 +260,16 @@ impl Rknpu {
     /// This function mirrors the Linux driver's rknpu_action implementation,
     /// providing a Rust-safe interface for hardware operations.
     pub fn action(&mut self, action: RknpuAction) -> Result<u32, RknpuError> {
-        match action {
-            RknpuAction::GetHwVersion => {
-                let val = self.get_hw_version();
-                Ok(val)
-            }
-            RknpuAction::GetDrvVersion => Ok(version(VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH)),
-            RknpuAction::GetFreq => {
-                // TODO FPGA频率获取
-                Ok(0)
-            }
-            RknpuAction::SetFreq => {
-                // 频率设置 - 需要时钟管理
-                Ok(0)
-            }
-            RknpuAction::GetVolt => {
-                // TODO FPGA电压获取
-                Ok(0)
-            }
-            RknpuAction::SetVolt => Err(RknpuError::InternalError),
-            RknpuAction::ActReset => {
-                // TODO FPGA复位操作
-                Ok(0)
-            }
-            RknpuAction::GetBwPriority => {
-                // 带宽优先级获取
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::SetBwPriority => {
-                // 带宽优先级设置
-                log::warn!("SetBwPriority operation not yet implemented");
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::GetBwExpect => {
-                // 带宽期望值获取
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::SetBwExpect => {
-                // 带宽期望值设置
-                log::warn!("SetBwExpect operation not yet implemented");
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::GetBwTw => {
-                // 带宽时间窗口获取
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::SetBwTw => {
-                // 带宽时间窗口设置
-                Err(RknpuError::InternalError)
-            }
-            RknpuAction::ActClrTotalRwAmount => {
-                // 清除读写总量统计
-                self.clear_rw_amount()?;
-                Ok(0)
-            }
-            RknpuAction::GetDtWrAmount => {
-                // 获取设备写数据量
-                warn!("Get rw_amount is not supported on this device!");
-                Ok(0)
-            }
-            RknpuAction::GetDtRdAmount => {
-                // 获取设备读数据量
-                warn!("Get rw_amount is not supported on this device!");
-                Ok(0)
-            }
-            RknpuAction::GetWtRdAmount => {
-                // 获取等待读数据量
-                warn!("Get rw_amount is not supported on this device!");
-                Ok(0)
-            }
-            RknpuAction::GetTotalRwAmount => {
-                // 获取总读写数据量
-                warn!("Get rw_amount is not supported on this device!");
-                Ok(0)
-            }
-            RknpuAction::GetIommuEn => {
-                // 获取IOMMU启用状态
-                Ok(if self.iommu_enabled { 1 } else { 0 })
-            }
-            RknpuAction::SetProcNice => {
-                // 设置进程优先级 - 在内核空间不适用
-                log::warn!("SetProcNice operation not applicable in bare metal context");
-                Ok(0)
-            }
-            RknpuAction::PowerOn => {
-                // 电源开启
-                log::warn!("PowerOn operation not yet implemented");
-                Ok(0)
-            }
-            RknpuAction::PowerOff => {
-                // 电源关闭
-                log::warn!("PowerOff operation not yet implemented");
-                Ok(0)
-            }
-            RknpuAction::GetTotalSramSize => {
-                // 获取总SRAM大小
-                Ok(0)
-            }
-            RknpuAction::GetFreeSramSize => Ok(self.data.nbuf_size as u32),
-            RknpuAction::GetIommuDomainId => {
-                // 获取IOMMU域ID - 需要IOMMU管理
-                log::warn!("GetIommuDomainId operation not yet implemented");
-                Ok(0)
-            }
-            RknpuAction::SetIommuDomainId => {
-                // 设置IOMMU域ID - 需要IOMMU管理
-                // log::warn!("SetIommuDomainId operation not yet implemented");
-                Ok(0)
-            }
+        if matches!(action, RknpuAction::ActClrTotalRwAmount) && self.data.amount_top.is_some() {
+            self.clear_rw_amount()?;
+            return Ok(0);
         }
+        run_action(
+            self.get_hw_version(),
+            &self.data,
+            self.iommu_enabled,
+            action,
+        )
     }
 
     /// Convenience method to check IOMMU status using action interface
@@ -405,6 +339,70 @@ impl Rknpu {
 
     pub fn new_irq_handler(&self, core_idx: usize) -> RknpuIrqHandler {
         RknpuIrqHandler(self.base[core_idx].clone())
+    }
+}
+
+/// Executes an [`RknpuAction`] using immutable device metadata without requiring
+/// exclusive access to the GEM pool or active NPU cores.
+pub fn run_action(
+    hw_version: u32,
+    data: &RknpuData,
+    iommu_enabled: bool,
+    action: RknpuAction,
+) -> Result<u32, RknpuError> {
+    match action {
+        RknpuAction::GetHwVersion => Ok(hw_version),
+        RknpuAction::GetDrvVersion => Ok(version(VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH)),
+        RknpuAction::GetFreq
+        | RknpuAction::SetFreq
+        | RknpuAction::GetVolt
+        | RknpuAction::ActReset => Ok(0),
+        RknpuAction::SetVolt
+        | RknpuAction::GetBwPriority
+        | RknpuAction::GetBwExpect
+        | RknpuAction::GetBwTw
+        | RknpuAction::SetBwTw => Err(RknpuError::InternalError),
+        RknpuAction::SetBwPriority => {
+            log::warn!("SetBwPriority operation not yet implemented");
+            Err(RknpuError::InternalError)
+        }
+        RknpuAction::SetBwExpect => {
+            log::warn!("SetBwExpect operation not yet implemented");
+            Err(RknpuError::InternalError)
+        }
+        RknpuAction::ActClrTotalRwAmount => {
+            if data.amount_top.is_none() {
+                warn!("RKNPU does not support read/write amount statistics");
+            }
+            Ok(0)
+        }
+        RknpuAction::GetDtWrAmount
+        | RknpuAction::GetDtRdAmount
+        | RknpuAction::GetWtRdAmount
+        | RknpuAction::GetTotalRwAmount => {
+            warn!("Get rw_amount is not supported on this device!");
+            Ok(0)
+        }
+        RknpuAction::GetIommuEn => Ok(if iommu_enabled { 1 } else { 0 }),
+        RknpuAction::SetProcNice => {
+            log::warn!("SetProcNice operation not applicable in bare metal context");
+            Ok(0)
+        }
+        RknpuAction::PowerOn => {
+            log::warn!("PowerOn operation not yet implemented");
+            Ok(0)
+        }
+        RknpuAction::PowerOff => {
+            log::warn!("PowerOff operation not yet implemented");
+            Ok(0)
+        }
+        RknpuAction::GetTotalSramSize => Ok(0),
+        RknpuAction::GetFreeSramSize => Ok(data.nbuf_size as u32),
+        RknpuAction::GetIommuDomainId => {
+            log::warn!("GetIommuDomainId operation not yet implemented");
+            Ok(0)
+        }
+        RknpuAction::SetIommuDomainId => Ok(0),
     }
 }
 
