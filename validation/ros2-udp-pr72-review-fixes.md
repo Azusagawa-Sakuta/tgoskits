@@ -1,12 +1,15 @@
-# PR #72 review follow-up — local changes (NOT pushed)
+# PR #72 review follow-up — pushed, board-validated
 
 Reviewer comment: https://github.com/MF-B/tgoskits/pull/72#issuecomment-8171654582
-(2026-12-29). Per the user's instruction: all changes are **local only**; no push,
-no PR body/comment update. Physical Ethernet (item 1) is deferred.
+(2026-12-29). Changes were pushed to the PR branch (after merging the new base
+`rk3576/integration` at `07d35f6b`; PR head `e9dedea2`); validation evidence was
+pushed to `evidence/pr72-issue70` at `a46a71a4`. The review comment is on hold
+per user instruction; PR body has not been updated. Physical Ethernet (item 1)
+is deferred.
 
 Local worktree: `/root/tgoskits-feat-format`
-Local HEAD: `1c48788` on `feat/ros2-udp-loopback-performance`; remote PR head is
-still `897c77b` (not pushed).
+Current HEAD: `e9dedea2` on `feat/ros2-udp-loopback-performance`; remote PR head
+is also `e9dedea2` (PR mergeable after resolving `tcp.rs` conflict).
 
 - `bdc232e` net: stage UDP sends before commit and keep loopback bindings stable
 - `c95dceb` bench: harden SHM ownership, pre-window warmup and entrypoints
@@ -14,11 +17,14 @@ still `897c77b` (not pushed).
 - `26efa64` bench: mark matrix.py executable (mode 100755; core.filemode=false
   had dropped the mode after an earlier index reset)
 - `1c48788` docs: record review-fix 30-minute long run
+- `e9dedea2` merge `origin/rk3576/integration` (`07d35f6b`); resolved
+  `tcp.rs` conflict by keeping base's `connected_tcp_pair`/`TCP_PAIR_LOCK` and
+  adding `HOST_SOCKET_TEST_LOCK` to the four TCP pair tests
+- `a46a71a4` evidence branch: archive PR #72 review-fix validation
 
 Board validation was done afterwards with the new review kernel
 `8afc22c1…` (SD FAT) and worker `7bdc8c22…`; see
-`validation/ros2-udp-review-20261229/README.md`. Still not pushed and no
-comment posted; remote PR head remains `897c77b`. A final-version same-condition
+`validation/ros2-udp-review-20261229/README.md`. A final-version same-condition
 30 min mixed-UDP run was also completed on 2026-12-30: **PASS, verify rc0,
 camera 54074/54074 = 30.041 Hz, all links 0 loss**.
 
@@ -171,7 +177,8 @@ Files: `bench.py`, `worker.cpp`, `test_bench.py`, `smoke.sh`, `README.md`.
 
 | what | result |
 |---|---|
-| `cargo test -p ax-net --features host-test` | **191 passed + 3 std; 0 failed**; doctests 2 ignored (pre-existing) |
+| `cargo test -p ax-net --features host-test` (before base merge) | **191 passed + 3 std; 0 failed**; doctests 2 ignored (pre-existing) |
+| `cargo test -p ax-net --features host-test` (after merging base `07d35f6b`) | **195 passed + 3 std; 0 failed** |
 | `python3 -B -m unittest discover` (robot-bench) | **42 tests OK** |
 | `cargo fmt --check -p ax-net`; `git diff --check` | pass |
 | `sh -n smoke.sh`; worker stub `g++ -fsyntax-only` (agent) | pass |
@@ -188,7 +195,7 @@ Files: `bench.py`, `worker.cpp`, `test_bench.py`, `smoke.sh`, `README.md`.
 ## Open / next (after user review)
 
 1. Physical Ethernet review item 1 (MTU/DF/MSS/tests) — intentionally deferred.
-2. Only after approval: push local commits / update PR body & reply to review.
+2. Review comment is on hold (user instruction); PR body not updated yet.
 
 ## Board evidence
 

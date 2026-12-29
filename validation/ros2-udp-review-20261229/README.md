@@ -1,11 +1,13 @@
-# PR #72 review-fix board validation (2026-12-29, local only)
+# PR #72 review-fix board validation (2026-12-29)
 
 Board validation of the local review-fix commits on top of PR head `897c77b`:
 
-- local commits (not pushed): `bdc232e` (net UDP semantics), `c95dceb`
+- commits pushed to the PR branch: `bdc232e` (net UDP semantics), `c95dceb`
   (bench/SHM/warmup/entrypoints/template), `c840797` (empty resource
   observations -> null), `26efa64` (matrix.py git mode 100755), `1c48788`
-  (README: final-version 30 min result)
+  (README: final-version 30 min result); after merging base `rk3576/integration`
+  (`07d35f6b`) the PR head is `e9dedea2` (mergeable; `tcp.rs` conflict resolved)
+- evidence branch `evidence/pr72-issue70` updated at `a46a71a4`
 - ROCK 4D / RK3576, StarryOS 10.0.0 and the same board's Linux 6.1.84
 - **new review kernel**: `artifacts/starryos-review.bin`, SHA-256
   `8afc22c141d3d47845b619ad5205b011ddc35e97d5dfeda7012a8da5afa610c8` (12,763,136 B)
@@ -131,6 +133,6 @@ and the five worker `end` records.
 ## Still open
 
 - **Physical Ethernet (review item 1)**: deferred by user; unchanged.
-- PR body/comment not updated and local commits not pushed (user instruction).
+- Review comment is on hold per user instruction; PR body not updated.
   Board is left running the new Starry kernel; `/dev/shm`=0; old `/root/robot-bench-run`
   retained; new package in `/root/robot-bench-review`.
