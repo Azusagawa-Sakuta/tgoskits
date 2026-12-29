@@ -1,0 +1,143 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 990,
+      "start_ns": 321861297701,
+      "end_ns": 324861297701,
+      "signal": 15,
+      "signal_ns": 325371917083,
+      "exit": 0,
+      "reaped_ns": 325658104417
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 991,
+      "start_ns": 321861297701,
+      "end_ns": 324861297701,
+      "signal": 15,
+      "signal_ns": 325372200302,
+      "exit": 0,
+      "reaped_ns": 325658264808
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 997,
+      "start_ns": 321861297701,
+      "end_ns": 324861297701,
+      "signal": 15,
+      "signal_ns": 325372439229,
+      "exit": 0,
+      "reaped_ns": 325658399829
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 1006,
+      "start_ns": 321861297701,
+      "end_ns": 324861297701,
+      "signal": 15,
+      "signal_ns": 325372700054,
+      "exit": 0,
+      "reaped_ns": 325658518655
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 1014,
+      "start_ns": 321861297701,
+      "end_ns": 324861297701,
+      "signal": 15,
+      "signal_ns": 325372918421,
+      "exit": 0,
+      "reaped_ns": 325658630728
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 321861297701,
+      "end_ns": 324861297701
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "new": [],
+      "reused": [],
+      "owned": [],
+      "removed": [],
+      "kept": {},
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {}
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 25,
+        "maps_readable_probes": 21,
+        "fds_readable_probes": 21,
+        "snapshot_ok_probes": 6,
+        "peak_shm_mappings": 0,
+        "peak_mmap_regions": 1293,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 325511796534,
+        "alive": [
+          990,
+          991,
+          997,
+          1006,
+          1014
+        ],
+        "shm_maps": 0,
+        "mmap_regions": 1289,
+        "futex_waiters": null
+      },
+      {
+        "ns": 325637020544,
+        "alive": [
+          990,
+          991,
+          997,
+          1006,
+          1014
+        ],
+        "shm_maps": null,
+        "mmap_regions": null,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": 0,
+    "peak_mmap_regions": 1289,
+    "peak_futex_waiters": null
+  }
+}

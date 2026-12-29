@@ -1,0 +1,15 @@
+RESULTS /root/review-matrix/mixed-udp
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":15037.112,"p95_us":24607,"p99_us":37987,"max_us":37987,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":600,"gaps":0,"mean_us":818.871,"p95_us":1615,"p99_us":2347,"max_us":4737,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":88,"gaps":0,"mean_us":28628.538,"p95_us":56831,"p99_us":163536,"max_us":163536,"sent":88,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":29.333,"received_hz":29.333,"mib_s":77.3438}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":1283.167,"p95_us":2195,"p99_us":2447,"max_us":2447,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":600,"gaps":0,"mean_us":875.209,"p95_us":1701,"p99_us":2187,"max_us":6598,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":87,"gaps":0,"mean_us":790.163,"p95_us":1611,"p99_us":4463,"max_us":4463,"sent":87,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.0,"received_hz":29.0,"mib_s":0.0035}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":7904.347,"p95_us":75519,"p99_us":110597,"max_us":110597,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":871.217,"p95_us":1461,"p99_us":2065,"max_us":2065,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":832.45,"p95_us":1679,"p99_us":1935,"max_us":1935,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=1 results=/root/review-matrix/mixed-udp

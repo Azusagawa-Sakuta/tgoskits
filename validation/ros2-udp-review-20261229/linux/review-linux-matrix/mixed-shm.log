@@ -1,0 +1,15 @@
+RESULTS /root/review-linux-matrix/mixed-shm
+CONFIG mode=concurrent transport=shm qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":6507.128,"p95_us":7991,"p99_us":12950,"max_us":12950,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":600,"gaps":0,"mean_us":796.844,"p95_us":1543,"p99_us":2045,"max_us":30172,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":91,"gaps":0,"mean_us":13113.986,"p95_us":16031,"p99_us":19723,"max_us":19723,"sent":91,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":30.333,"received_hz":30.333,"mib_s":79.9805}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":1012.563,"p95_us":1475,"p99_us":1478,"max_us":1478,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":600,"gaps":0,"mean_us":500.555,"p95_us":1161,"p99_us":1677,"max_us":2280,"sent":600,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":200.0,"received_hz":200.0,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":90,"gaps":0,"mean_us":447.249,"p95_us":670,"p99_us":778,"max_us":778,"sent":90,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":30.0,"received_hz":30.0,"mib_s":0.0037}
+LINK {"source":"decision","reader":"control","bytes":128,"received":30,"gaps":0,"mean_us":873.599,"p95_us":1713,"p99_us":1730,"max_us":1730,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":30,"gaps":0,"mean_us":688.86,"p95_us":1061,"p99_us":1099,"max_us":1099,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":30,"gaps":0,"mean_us":512.062,"p95_us":693,"p99_us":1171,"max_us":1171,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+PASS rounds=1 results=/root/review-linux-matrix/mixed-shm

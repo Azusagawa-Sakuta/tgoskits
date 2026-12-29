@@ -1,0 +1,7 @@
+RESULTS /root/review-matrix/ipc-1M-10hz-1sub-shm-reliable
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":28,"gaps":0,"mean_us":10590.684,"p95_us":42367,"p99_us":58924,"max_us":58924,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":9.333,"received_hz":9.333,"mib_s":9.3333}
+PASS rounds=1 results=/root/review-matrix/ipc-1M-10hz-1sub-shm-reliable

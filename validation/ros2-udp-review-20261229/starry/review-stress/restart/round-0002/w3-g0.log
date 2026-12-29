@@ -1,0 +1,17 @@
+WAIT chassis=0/1 
+RB {"event":"ready","ns":321292017095}
+RB {"event":"tick","ns":321711801144,"counts":[[0,0],[0,0]]}
+RB {"event":"tick","ns":321991954093,"counts":[[1,1],[1,1]]}
+RB {"event":"tick","ns":322291950347,"counts":[[4,4],[4,4]]}
+RB {"event":"tick","ns":322591920813,"counts":[[7,7],[7,7]]}
+RB {"event":"tick","ns":322841942113,"counts":[[10,10],[10,10]]}
+RB {"event":"tick","ns":323141934332,"counts":[[13,13],[13,13]]}
+RB {"event":"tick","ns":323391978571,"counts":[[15,15],[15,15]]}
+RB {"event":"tick","ns":323691926428,"counts":[[18,18],[18,18]]}
+RB {"event":"tick","ns":323941933689,"counts":[[21,21],[21,21]]}
+RB {"event":"tick","ns":324191936299,"counts":[[23,23],[23,23]]}
+RB {"event":"tick","ns":324491924379,"counts":[[26,26],[26,26]]}
+RB {"event":"tick","ns":324791925261,"counts":[[29,29],[29,29]]}
+RB {"event":"tick","ns":325041947216,"counts":[[30,30],[30,30]]}
+RB {"event":"tick","ns":325341921158,"counts":[[30,30],[30,30]]}
+RB {"event":"end","ns":325392005757,"warmup":false,"nodes":[{"name":"cloud","sent":30,"warm_sent":0,"warm_ns":0,"first_ns":321936558030,"last_ns":324835546367,"inputs":{"lidar":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":20265682,"p95_us":819,"p99_us":1633,"max_us":1633,"first_ns":321936551622,"last_ns":324835540418}},"warm_received":{"lidar":0}},{"name":"chassis","sent":30,"warm_sent":0,"warm_ns":0,"first_ns":321939202368,"last_ns":324837380489,"inputs":{"control":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":17198098,"p95_us":714,"p99_us":718,"max_us":718,"first_ns":321939198155,"last_ns":324837376114}},"warm_received":{"control":0}}]}

@@ -1,0 +1,18 @@
+RESULTS /root/review-smoke-recheck/restart
+CONFIG mode=restart transport=udp qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/2
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+ROUND 2/2
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":30,"gaps":0,"mean_us":715.792,"p95_us":783,"p99_us":2327,"max_us":2327,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":150,"gaps":0,"mean_us":606.215,"p95_us":771,"p99_us":2315,"max_us":2773,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":30,"gaps":0,"mean_us":933.568,"p95_us":2371,"p99_us":2829,"max_us":2829,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":640.421,"p95_us":987,"p99_us":1058,"max_us":1058,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":150,"gaps":0,"mean_us":598.278,"p95_us":761,"p99_us":1699,"max_us":1835,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":591.172,"p95_us":703,"p99_us":796,"max_us":796,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":579.223,"p95_us":763,"p99_us":1154,"max_us":1154,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":603.278,"p95_us":779,"p99_us":905,"max_us":905,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":641.239,"p95_us":900,"p99_us":3224,"max_us":3224,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=2 results=/root/review-smoke-recheck/restart

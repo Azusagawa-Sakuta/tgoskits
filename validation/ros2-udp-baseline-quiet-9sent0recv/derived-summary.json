@@ -1,0 +1,133 @@
+{
+  "status": "FAIL",
+  "kind": "raw-log derived summary (no supervisor summary.json was written)",
+  "run_id": "rb_a2bd06385c3d",
+  "config": {
+    "mode": "concurrent",
+    "transport": "udp",
+    "qos": "reliable",
+    "workload": "mixed",
+    "processes": 5,
+    "duration": 3.0,
+    "depth": 8
+  },
+  "nodes": {
+    "lidar": {
+      "worker_log": "w0-g0.log",
+      "sent": 30,
+      "inputs": {}
+    },
+    "vision": {
+      "worker_log": "w0-g0.log",
+      "sent": 0,
+      "inputs": {
+        "camera": {
+          "received": 0,
+          "gaps": 0
+        }
+      }
+    },
+    "imu": {
+      "worker_log": "w1-g0.log",
+      "sent": 600,
+      "inputs": {}
+    },
+    "decision": {
+      "worker_log": "w1-g0.log",
+      "sent": 0,
+      "inputs": {
+        "cloud": {
+          "received": 27,
+          "gaps": 0
+        },
+        "estimate": {
+          "received": 600,
+          "gaps": 0
+        },
+        "vision": {
+          "received": 0,
+          "gaps": 0
+        }
+      }
+    },
+    "camera": {
+      "worker_log": "w2-g0.log",
+      "sent": 9,
+      "inputs": {}
+    },
+    "control": {
+      "worker_log": "w2-g0.log",
+      "sent": 0,
+      "inputs": {
+        "decision": {
+          "received": 0,
+          "gaps": 0
+        }
+      }
+    },
+    "cloud": {
+      "worker_log": "w3-g0.log",
+      "sent": 27,
+      "inputs": {
+        "lidar": {
+          "received": 30,
+          "gaps": 0
+        }
+      }
+    },
+    "chassis": {
+      "worker_log": "w3-g0.log",
+      "sent": 0,
+      "inputs": {
+        "control": {
+          "received": 0,
+          "gaps": 0
+        }
+      }
+    },
+    "estimate": {
+      "worker_log": "w4-g0.log",
+      "sent": 600,
+      "inputs": {
+        "imu": {
+          "received": 600,
+          "gaps": 0
+        }
+      }
+    },
+    "feedback": {
+      "worker_log": "w4-g0.log",
+      "sent": 0,
+      "inputs": {
+        "chassis": {
+          "received": 0,
+          "gaps": 0
+        }
+      }
+    }
+  },
+  "camera_sent": 9,
+  "vision_camera_received": 0,
+  "raw_sha256": {
+    "raw\\manifest.json": "5d01f5028e860096a66d8bfdebb0f6680a0775f7caed88a05674a9a0c5a8441d",
+    "raw\\ros\\robot-worker_54_32482.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\ros\\robot-worker_55_32649.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\ros\\robot-worker_64_32812.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\ros\\robot-worker_73_32985.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\ros\\robot-worker_82_33148.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\round-0001\\processes.json": "daf5100bddbfe20c661be1ce6ef4c07eb3259186814355ba9b9a30aea457e7ac",
+    "raw\\round-0001\\resources.jsonl": "7b2325fa37a8027d1ecbeda04efb36bb012fe23ec67c042e76a050f7b04edeeb",
+    "raw\\round-0001\\w0-g0.log": "73e181280e697d92501a0581d7ec673cd913c74a605622136795e08b6176fb7b",
+    "raw\\round-0001\\w1-g0.log": "570a8e5c85649037d48f53050f6d8debec7c5d5d9c44c2ef22e3dfec9c667d19",
+    "raw\\round-0001\\w2-g0.log": "0d4840f21c88381a69c640e3892000a239a78d06e09765191e5ddc1418037671",
+    "raw\\round-0001\\w3-g0.log": "3fe6d023549f38c8881dc9b76ff45e1fc90de7d3ac1d9bf2ca30bfa48b13aaa7",
+    "raw\\round-0001\\w4-g0.log": "5c7d07d6ae74d855abf89fd1a7c007b0035469245a63c8ad8aff60158e5a4d24",
+    "raw\\transport.xml": "4300856c2775bc3913e5eb1f6132bed853c6873310783a4c7030e069190ccd2c"
+  },
+  "source_scripts": {
+    "release_tarball": "robot-bench-humble-arm64.tar.xz",
+    "workload.py": "73e33f474c78eed8d9873a6668481881360ec2bf9cd59ec427ac372627c803ce",
+    "bench.py": "c84b2fd267d60741ce1c34c1bb8c515c7e7f02d10afebab3a7310300b89d2ca8",
+    "verify.py": "7668556af79ecf7eef68afefcef7ef5f9a7ad2b71c2fe4dae9332fc75d7d4280"
+  }
+}

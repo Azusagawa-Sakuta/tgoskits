@@ -1,0 +1,15 @@
+RB {"event":"ready","ns":215121441993}
+RB {"event":"tick","ns":215496162717,"counts":[[0,3],[0,0]]}
+RB {"event":"tick","ns":215770528637,"counts":[[6,25],[0,7]]}
+RB {"event":"tick","ns":216070527383,"counts":[[21,40],[0,10]]}
+RB {"event":"tick","ns":216370520100,"counts":[[36,55],[0,13]]}
+RB {"event":"tick","ns":216620558008,"counts":[[48,67],[0,15]]}
+RB {"event":"tick","ns":216920543637,"counts":[[63,82],[0,18]]}
+RB {"event":"tick","ns":217220584257,"counts":[[78,97],[0,21]]}
+RB {"event":"tick","ns":217520548146,"counts":[[93,112],[0,24]]}
+RB {"event":"tick","ns":217820521653,"counts":[[108,127],[0,27]]}
+RB {"event":"tick","ns":218070543100,"counts":[[121,140],[0,30]]}
+RB {"event":"tick","ns":218370496705,"counts":[[136,155],[0,33]]}
+RB {"event":"tick","ns":218620542235,"counts":[[148,167],[0,35]]}
+RB {"event":"tick","ns":218920521333,"counts":[[163,182],[0,38]]}
+RB {"event":"end","ns":219020954429,"warmup":false,"nodes":[{"name":"estimate","sent":167,"warm_sent":0,"warm_ns":0,"first_ns":215661769269,"last_ns":218981874303,"inputs":{"imu":{"received":186,"bad":0,"reordered":0,"gaps":11,"sum_ns":815800732,"p95_us":3307,"p99_us":135679,"max_us":155508,"first_ns":215071694011,"last_ns":218981869668}},"warm_received":{"imu":0}},{"name":"feedback","sent":0,"warm_sent":0,"warm_ns":0,"first_ns":0,"last_ns":0,"inputs":{"chassis":{"received":39,"bad":0,"reordered":0,"gaps":0,"sum_ns":876011707,"p95_us":261631,"p99_us":361746,"max_us":361746,"first_ns":215496773808,"last_ns":218932994340}},"warm_received":{"chassis":0}}]}

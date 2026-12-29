@@ -1,0 +1,7 @@
+B30_BEGIN
+Linux starry 10.0.0 10.0.0 aarch64 Linux
+ 00:07:22 up 7 min,  0 users,  load average: 0.00, 0.00, 0.00
+0
+/usr/bin/nohup
+B30_END
+/root/robot-bench-review # /root/robot-bench-review # 

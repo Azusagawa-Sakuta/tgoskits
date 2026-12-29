@@ -1,0 +1,19 @@
+MMC_REVIEW
+brw-rw-rw-    1 root     root      179,   0 Jan  1 00:00 [1;35m/dev/mmcblk0[m
+brw-rw-rw-    1 root     root      179,   1 Jan  1 00:00 [1;35m/dev/mmcblk0p1[m
+brw-rw-rw-    1 root     root      179,   3 Jan  1 00:00 [1;35m/dev/mmcblk0p3[m
+PARTUUID=efcbf9e7-03 / ext4 rw 0 0
+proc /proc proc rw 0 0
+sysfs /sys sysfs rw 0 0
+debug /sys/kernel/debug debug rw 0 0
+sysfs /sys/bus/usb sysfs rw 0 0
+tmpfs /tmp tmpfs rw 0 0
+devfs /dev devfs rw 0 0
+tmpfs /dev/shm tmpfs rw 0 0
+mqueue /dev/mqueue mqueue rw 0 0
+usbfs /dev/bus/usb usbfs rw 0 0
+mount: mounting /dev/mmcblk0p1 on /mnt/efi failed: No such device
+MOUNT_RC=255
+total 0
+MMC_REVIEW_END
+/root # /root # 

@@ -1,0 +1,9 @@
+RESULTS /root/review-shm-fast-exit
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=1
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+CLEANED_SHM fastrtps_35acc68bb7c6ef43 fastrtps_35acc68bb7c6ef43_el fastrtps_78992e4f67c37ce9 fastrtps_78992e4f67c37ce9_el fastrtps_port27900 fastrtps_port27900_sl fastrtps_port27910 fastrtps_port27910_el fastrtps_port27911 fastrtps_port27911_el fastrtps_port27912 fastrtps_port27912_el fastrtps_port27913 fastrtps_port27913_el
+SHM_STATE pre=ok post=ok new=19 removed=14 skipped=-
+SHM_UNRESOLVED sem.fastrtps_port27900_mutex:not-observed sem.fastrtps_port27910_mutex:not-observed sem.fastrtps_port27911_mutex:not-observed sem.fastrtps_port27912_mutex:not-observed sem.fastrtps_port27913_mutex:not-observed
+LINK {"source":"source","reader":"reader_0","bytes":1024,"received":30,"gaps":0,"mean_us":998.79,"p95_us":5719,"p99_us":9749,"max_us":9749,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0098}
+PASS rounds=1 results=/root/review-shm-fast-exit

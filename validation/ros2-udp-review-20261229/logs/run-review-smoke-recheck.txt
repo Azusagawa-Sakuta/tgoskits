@@ -1,0 +1,28 @@
+SMOKE_RECHECK_RC=0
+RUN shm
+VERIFIED ipc shm rounds 1
+PASS shm
+RUN many
+VERIFIED ipc udp rounds 1
+PASS many
+RUN split
+VERIFIED concurrent udp rounds 1
+PASS split
+RUN composed
+VERIFIED concurrent udp rounds 1
+PASS composed
+RUN mixed-shm
+VERIFIED concurrent shm rounds 1
+PASS mixed-shm
+RUN restart
+VERIFIED restart udp rounds 2
+PASS restart
+RUN recovery
+VERIFIED recovery udp rounds 1
+PASS recovery
+RUN soak
+VERIFIED soak udp rounds 1
+PASS soak
+Results in /root/review-smoke-recheck
+SMOKE_RECHECK_END
+/root/robot-bench-review # /root/robot-bench-review # 

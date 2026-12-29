@@ -1,0 +1,15 @@
+RESULTS /root/review-smoke-recheck/composed
+CONFIG mode=concurrent transport=udp qos=reliable processes=1 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=1 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":30,"gaps":0,"mean_us":319.632,"p95_us":471,"p99_us":765,"max_us":765,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0391}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":150,"gaps":0,"mean_us":283.795,"p95_us":345,"p99_us":449,"max_us":1505,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":30,"gaps":0,"mean_us":311.911,"p95_us":519,"p99_us":797,"max_us":797,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":237.792,"p95_us":308,"p99_us":309,"max_us":309,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":150,"gaps":0,"mean_us":233.423,"p95_us":305,"p99_us":386,"max_us":411,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":242.103,"p95_us":404,"p99_us":529,"max_us":529,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":29,"gaps":0,"mean_us":218.842,"p95_us":263,"p99_us":310,"max_us":310,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":29,"gaps":0,"mean_us":236.976,"p95_us":304,"p99_us":310,"max_us":310,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":29,"gaps":0,"mean_us":233.459,"p95_us":305,"p99_us":434,"max_us":434,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+PASS rounds=1 results=/root/review-smoke-recheck/composed

@@ -1,0 +1,115 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 1799,
+      "start_ns": 497156574336,
+      "end_ns": 500156574336,
+      "signal": 2,
+      "signal_ns": 500658675124,
+      "exit": 0,
+      "reaped_ns": 500875658396
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 1800,
+      "start_ns": 497156574336,
+      "end_ns": 500156574336,
+      "signal": 2,
+      "signal_ns": 500659410220,
+      "exit": 0,
+      "reaped_ns": 500875959677
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 1809,
+      "start_ns": 497156574336,
+      "end_ns": 500156574336,
+      "signal": 2,
+      "signal_ns": 500659656835,
+      "exit": 0,
+      "reaped_ns": 500876067286
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 497156574336,
+      "end_ns": 500156574336
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "new": [],
+      "reused": [],
+      "owned": [],
+      "removed": [],
+      "kept": {},
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {}
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 13,
+        "maps_readable_probes": 13,
+        "fds_readable_probes": 13,
+        "snapshot_ok_probes": 6,
+        "peak_shm_mappings": 0,
+        "peak_mmap_regions": 775,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 500732997806,
+        "alive": [
+          1799,
+          1800,
+          1809
+        ],
+        "shm_maps": 0,
+        "mmap_regions": 768,
+        "futex_waiters": null
+      },
+      {
+        "ns": 500854572360,
+        "alive": [
+          1800
+        ],
+        "shm_maps": 0,
+        "mmap_regions": 250,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": 0,
+    "peak_mmap_regions": 768,
+    "peak_futex_waiters": null
+  }
+}

@@ -1,0 +1,128 @@
+[2026-12-29 23:48:39] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # WINDOW 0 ready=5 duration=1800.0s
+ALIVE window=0 elapsed_s=15.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-29 23:50:42] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=120.0
+ALIVE window=0 elapsed_s=135.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-29 23:52:46] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=240.0
+ALIVE window=0 elapsed_s=255.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-29 23:54:50] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=375.0
+ALIVE window=0 elapsed_s=390.1
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-29 23:56:53] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=495.0
+ALIVE window=0 elapsed_s=510.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-29 23:58:56] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=615.0
+ALIVE window=0 elapsed_s=630.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:01:00] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=735.2
+ALIVE window=0 elapsed_s=750.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:03:03] found_marker=True captured_chars=271 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=870.0
+ALIVE window=0 elapsed_s=885.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:05:07] found_marker=True captured_chars=272 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=990.0
+ALIVE window=0 elapsed_s=1005.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:07:09] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1110.0
+ALIVE window=0 elapsed_s=1125.3
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:09:11] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1230.0
+ALIVE window=0 elapsed_s=1245.2
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:11:13] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1350.0
+ALIVE window=0 elapsed_s=1365.1
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:13:15] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1470.0
+ALIVE window=0 elapsed_s=1485.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:15:17] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1605.0
+ALIVE window=0 elapsed_s=1620.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:17:20] found_marker=True captured_chars=273 MON30_BEGIN
+/root/robot-bench-review # MON30_RUNNING
+/root/robot-bench-review # ALIVE window=0 elapsed_s=1725.0
+ALIVE window=0 elapsed_s=1740.0
+/root/robot-bench-review # 5
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 
+[2026-12-30 00:19:23] found_marker=True captured_chars=506 MON30_BEGIN
+/root/robot-bench-review # MON30_DONE rc=0
+/root/robot-bench-review # LINK {"source":"chassis","reader":"feedback","bytes":128,"received":17999,"gaps":0,"mean_us":743.097,"p95_us":1187,"p99_us":1813,"max_us":11514,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+PASS rounds=1 results=/root/review-mixed-30m
+/root/robot-bench-review # 0
+/root/robot-bench-review # 0
+/root/robot-bench-review # MON30_END
+/root/robot-bench-review # 

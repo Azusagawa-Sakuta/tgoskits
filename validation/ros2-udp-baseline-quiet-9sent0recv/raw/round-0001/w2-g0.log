@@ -1,0 +1,10 @@
+WAIT control=0/1 
+RB {"event":"ready","ns":33202168084}
+RB {"event":"tick","ns":33646165763,"counts":[[0,0],[0,0]]}
+RB {"event":"tick","ns":34187103176,"counts":[[2,0],[0,0]]}
+RB {"event":"tick","ns":34853514311,"counts":[[4,0],[0,0]]}
+RB {"event":"tick","ns":35513690923,"counts":[[6,0],[0,0]]}
+RB {"event":"tick","ns":36374269314,"counts":[[8,0],[0,0]]}
+RB {"event":"tick","ns":36886492766,"counts":[[9,0],[0,0]]}
+RB {"event":"tick","ns":37152082208,"counts":[[9,0],[0,0]]}
+RB {"event":"end","ns":37302335687,"nodes":[{"name":"camera","sent":9,"first_ns":33823732778,"last_ns":36374707595,"inputs":{}},{"name":"control","sent":0,"first_ns":0,"last_ns":0,"inputs":{"decision":{"received":0,"bad":0,"reordered":0,"gaps":0,"sum_ns":0,"p95_us":0,"p99_us":0,"max_us":0,"first_ns":0,"last_ns":0}}}]}

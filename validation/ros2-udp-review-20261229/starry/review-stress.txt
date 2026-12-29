@@ -1,0 +1,41 @@
+RUN udp
+VERIFIED ipc udp rounds 1
+PASS udp
+RUN shm
+VERIFIED ipc shm rounds 1
+PASS shm
+RUN many
+VERIFIED ipc udp rounds 1
+PASS many
+RUN split
+VERIFIED concurrent udp rounds 1
+PASS split
+RUN composed
+VERIFIED concurrent udp rounds 1
+PASS composed
+RUN mixed-shm
+VERIFIED concurrent shm rounds 1
+PASS mixed-shm
+RUN restart
+VERIFIED restart udp rounds 2
+PASS restart
+RUN recovery
+VERIFIED recovery udp rounds 1
+PASS recovery
+RUN soak
+VERIFIED soak udp rounds 1
+PASS soak
+Starting stress cases. Keep a serial log and be prepared to reset the board.
+RUN mixed-udp
+VERIFIED concurrent udp rounds 1
+PASS mixed-udp
+RUN soak10
+VERIFIED soak udp rounds 1
+PASS soak10
+RUN recovery10
+VERIFIED recovery udp rounds 1
+PASS recovery10
+RUN split20
+VERIFIED concurrent udp rounds 1
+PASS split20
+Results in /root/review-stress

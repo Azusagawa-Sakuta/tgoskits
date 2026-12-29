@@ -1,0 +1,10 @@
+~ # ~ # /root/robot-bench-review # 9c022aed4479671fb3ed8afa50236be99220e0c3f03dfbf2aac6450037b935c8  bench.py
+7bdc8c2210483e8ef2f1b2af9166aa6de3e93952acad88b271dcc055b9795185  robot-worker
+/root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # OBS_CHECK_RC=0
+/root/robot-bench-review # > > > > > > > > > > resources [('before', None, None, None), ('ready', 18, 538, None), ('running', 18, 538, None), ('measured', 18, 538, None), ('after', None, None, None)]
+cleanup new/removed/skipped 0 0 None
+obs peaks {'peak_shm_mappings': 18, 'peak_mmap_regions': 538, 'peak_futex_waiters': None}
+shutdown peaks {'peak_shm_mappings': 18, 'peak_mmap_regions': 538, 'peak_futex_waiters': None}
+/root/robot-bench-review # SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+/root/robot-bench-review # OBS_CHECK_END
+/root/robot-bench-review # /root/robot-bench-review # 

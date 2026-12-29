@@ -1,0 +1,31 @@
+RUN udp
+VERIFIED ipc udp rounds 1
+PASS udp
+RUN shm
+VERIFIED ipc shm rounds 1
+PASS shm
+RUN many
+VERIFIED ipc udp rounds 1
+PASS many
+RUN split
+LINK {"source":"decision","reader":"control","bytes":128,"received":28,"gaps":0,"mean_us":2433.108,"p95_us":3347,"p99_us":48164,"max_us":48164,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":28,"gaps":0,"mean_us":626.918,"p95_us":805,"p99_us":1691,"max_us":1691,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":28,"gaps":0,"mean_us":3202.711,"p95_us":36475,"p99_us":36475,"max_us":36475,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+FAIL rounds=1 results=/root/review-smoke/split
+FAIL split log=/root/review-smoke/split.txt
+RUN composed
+VERIFIED concurrent udp rounds 1
+PASS composed
+RUN mixed-shm
+VERIFIED concurrent shm rounds 1
+PASS mixed-shm
+RUN restart
+VERIFIED restart udp rounds 2
+PASS restart
+RUN recovery
+VERIFIED recovery udp rounds 1
+PASS recovery
+RUN soak
+VERIFIED soak udp rounds 1
+PASS soak
+Results in /root/review-smoke

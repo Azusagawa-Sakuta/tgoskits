@@ -1,0 +1,104 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 1892,
+      "start_ns": 516695407535,
+      "end_ns": 519695407535,
+      "signal": 2,
+      "signal_ns": 520216976343,
+      "exit": 0,
+      "reaped_ns": 520412628416
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 1893,
+      "start_ns": 516695407535,
+      "end_ns": 519695407535,
+      "signal": 2,
+      "signal_ns": 520217588976,
+      "exit": 0,
+      "reaped_ns": 520412936428
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 516695407535,
+      "end_ns": 519695407535
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "new": [],
+      "reused": [],
+      "owned": [],
+      "removed": [],
+      "kept": {},
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {}
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 10,
+        "maps_readable_probes": 9,
+        "fds_readable_probes": 9,
+        "snapshot_ok_probes": 6,
+        "peak_shm_mappings": 0,
+        "peak_mmap_regions": 516,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 520265294251,
+        "alive": [
+          1892,
+          1893
+        ],
+        "shm_maps": 0,
+        "mmap_regions": 516,
+        "futex_waiters": null
+      },
+      {
+        "ns": 520391302573,
+        "alive": [
+          1892,
+          1893
+        ],
+        "shm_maps": null,
+        "mmap_regions": null,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": 0,
+    "peak_mmap_regions": 516,
+    "peak_futex_waiters": null
+  }
+}

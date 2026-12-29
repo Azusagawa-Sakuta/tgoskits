@@ -1,0 +1,6 @@
+FINALSTATE_REVIEW
+Linux starry 10.0.0 10.0.0 aarch64 Linux
+ 00:00:32 up 0 min,  0 users,  load average: 0.00, 0.00, 0.00
+0
+FINALSTATE_REVIEW_END
+~ # ~ # 

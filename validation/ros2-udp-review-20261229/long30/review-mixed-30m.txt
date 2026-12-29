@@ -1,0 +1,134 @@
+RESULTS /root/review-mixed-30m
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=1800.0s
+ALIVE window=0 elapsed_s=15.0
+ALIVE window=0 elapsed_s=30.4
+ALIVE window=0 elapsed_s=45.0
+ALIVE window=0 elapsed_s=60.0
+ALIVE window=0 elapsed_s=75.1
+ALIVE window=0 elapsed_s=90.0
+ALIVE window=0 elapsed_s=105.0
+ALIVE window=0 elapsed_s=120.0
+ALIVE window=0 elapsed_s=135.0
+ALIVE window=0 elapsed_s=150.2
+ALIVE window=0 elapsed_s=165.0
+ALIVE window=0 elapsed_s=180.0
+ALIVE window=0 elapsed_s=195.0
+ALIVE window=0 elapsed_s=210.0
+ALIVE window=0 elapsed_s=225.0
+ALIVE window=0 elapsed_s=240.0
+ALIVE window=0 elapsed_s=255.0
+ALIVE window=0 elapsed_s=270.1
+ALIVE window=0 elapsed_s=285.0
+ALIVE window=0 elapsed_s=300.0
+ALIVE window=0 elapsed_s=315.0
+ALIVE window=0 elapsed_s=330.0
+ALIVE window=0 elapsed_s=345.4
+ALIVE window=0 elapsed_s=360.0
+ALIVE window=0 elapsed_s=375.0
+ALIVE window=0 elapsed_s=390.1
+ALIVE window=0 elapsed_s=405.0
+ALIVE window=0 elapsed_s=420.0
+ALIVE window=0 elapsed_s=435.0
+ALIVE window=0 elapsed_s=450.0
+ALIVE window=0 elapsed_s=465.3
+ALIVE window=0 elapsed_s=480.0
+ALIVE window=0 elapsed_s=495.0
+ALIVE window=0 elapsed_s=510.0
+ALIVE window=0 elapsed_s=525.0
+ALIVE window=0 elapsed_s=540.0
+ALIVE window=0 elapsed_s=555.0
+ALIVE window=0 elapsed_s=570.0
+ALIVE window=0 elapsed_s=585.2
+ALIVE window=0 elapsed_s=600.1
+ALIVE window=0 elapsed_s=615.0
+ALIVE window=0 elapsed_s=630.0
+ALIVE window=0 elapsed_s=645.1
+ALIVE window=0 elapsed_s=660.2
+ALIVE window=0 elapsed_s=675.0
+ALIVE window=0 elapsed_s=690.0
+ALIVE window=0 elapsed_s=705.0
+ALIVE window=0 elapsed_s=720.0
+ALIVE window=0 elapsed_s=735.2
+ALIVE window=0 elapsed_s=750.0
+ALIVE window=0 elapsed_s=765.0
+ALIVE window=0 elapsed_s=780.0
+ALIVE window=0 elapsed_s=795.0
+ALIVE window=0 elapsed_s=810.0
+ALIVE window=0 elapsed_s=825.0
+ALIVE window=0 elapsed_s=840.0
+ALIVE window=0 elapsed_s=855.2
+ALIVE window=0 elapsed_s=870.0
+ALIVE window=0 elapsed_s=885.0
+ALIVE window=0 elapsed_s=900.0
+ALIVE window=0 elapsed_s=915.0
+ALIVE window=0 elapsed_s=930.4
+ALIVE window=0 elapsed_s=945.0
+ALIVE window=0 elapsed_s=960.0
+ALIVE window=0 elapsed_s=975.0
+ALIVE window=0 elapsed_s=990.0
+ALIVE window=0 elapsed_s=1005.0
+ALIVE window=0 elapsed_s=1020.0
+ALIVE window=0 elapsed_s=1035.0
+ALIVE window=0 elapsed_s=1050.1
+ALIVE window=0 elapsed_s=1065.0
+ALIVE window=0 elapsed_s=1080.0
+ALIVE window=0 elapsed_s=1095.0
+ALIVE window=0 elapsed_s=1110.0
+ALIVE window=0 elapsed_s=1125.3
+ALIVE window=0 elapsed_s=1140.0
+ALIVE window=0 elapsed_s=1155.0
+ALIVE window=0 elapsed_s=1170.0
+ALIVE window=0 elapsed_s=1185.0
+ALIVE window=0 elapsed_s=1200.3
+ALIVE window=0 elapsed_s=1215.0
+ALIVE window=0 elapsed_s=1230.0
+ALIVE window=0 elapsed_s=1245.2
+ALIVE window=0 elapsed_s=1260.0
+ALIVE window=0 elapsed_s=1275.0
+ALIVE window=0 elapsed_s=1290.0
+ALIVE window=0 elapsed_s=1305.0
+ALIVE window=0 elapsed_s=1320.4
+ALIVE window=0 elapsed_s=1335.0
+ALIVE window=0 elapsed_s=1350.0
+ALIVE window=0 elapsed_s=1365.1
+ALIVE window=0 elapsed_s=1380.0
+ALIVE window=0 elapsed_s=1395.3
+ALIVE window=0 elapsed_s=1410.0
+ALIVE window=0 elapsed_s=1425.0
+ALIVE window=0 elapsed_s=1440.0
+ALIVE window=0 elapsed_s=1455.0
+ALIVE window=0 elapsed_s=1470.0
+ALIVE window=0 elapsed_s=1485.0
+ALIVE window=0 elapsed_s=1500.0
+ALIVE window=0 elapsed_s=1515.1
+ALIVE window=0 elapsed_s=1530.0
+ALIVE window=0 elapsed_s=1545.0
+ALIVE window=0 elapsed_s=1560.0
+ALIVE window=0 elapsed_s=1575.0
+ALIVE window=0 elapsed_s=1590.3
+ALIVE window=0 elapsed_s=1605.0
+ALIVE window=0 elapsed_s=1620.0
+ALIVE window=0 elapsed_s=1635.0
+ALIVE window=0 elapsed_s=1650.0
+ALIVE window=0 elapsed_s=1665.0
+ALIVE window=0 elapsed_s=1680.0
+ALIVE window=0 elapsed_s=1695.0
+ALIVE window=0 elapsed_s=1710.1
+ALIVE window=0 elapsed_s=1725.0
+ALIVE window=0 elapsed_s=1740.0
+ALIVE window=0 elapsed_s=1755.0
+ALIVE window=0 elapsed_s=1770.0
+ALIVE window=0 elapsed_s=1785.1
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":18000,"gaps":0,"mean_us":10358.462,"p95_us":14815,"p99_us":16639,"max_us":55158,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":359992,"gaps":0,"mean_us":741.566,"p95_us":1397,"p99_us":1999,"max_us":14375,"sent":359992,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.996,"received_hz":199.996,"mib_s":0.0977}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":54074,"gaps":0,"mean_us":21903.61,"p95_us":28863,"p99_us":31455,"max_us":140719,"sent":54074,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":30.041,"received_hz":30.041,"mib_s":79.21}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":18000,"gaps":0,"mean_us":1019.024,"p95_us":1851,"p99_us":2451,"max_us":12343,"sent":18000,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":359992,"gaps":0,"mean_us":817.807,"p95_us":1573,"p99_us":2127,"max_us":17340,"sent":359992,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":199.996,"received_hz":199.996,"mib_s":0.0244}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":54073,"gaps":0,"mean_us":677.288,"p95_us":1006,"p99_us":1603,"max_us":9813,"sent":54073,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":30.041,"received_hz":30.041,"mib_s":0.0037}
+LINK {"source":"decision","reader":"control","bytes":128,"received":17999,"gaps":0,"mean_us":7034.408,"p95_us":18623,"p99_us":24255,"max_us":102080,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":17999,"gaps":0,"mean_us":779.502,"p95_us":1349,"p99_us":1921,"max_us":9400,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":17999,"gaps":0,"mean_us":743.097,"p95_us":1187,"p99_us":1813,"max_us":11514,"sent":17999,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.999,"received_hz":9.999,"mib_s":0.0012}
+PASS rounds=1 results=/root/review-mixed-30m

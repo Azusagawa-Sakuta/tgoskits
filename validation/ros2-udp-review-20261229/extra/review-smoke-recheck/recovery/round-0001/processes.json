@@ -1,0 +1,173 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 373,
+      "start_ns": 154634028225,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 168211039727,
+      "exit": 0,
+      "reaped_ns": 168487157772
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 374,
+      "start_ns": 154634028225,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 168211256101,
+      "exit": 0,
+      "reaped_ns": 168487306973
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 381,
+      "start_ns": 154634028225,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 168211439589,
+      "exit": 0,
+      "reaped_ns": 168487424056
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 389,
+      "start_ns": 154634028225,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 168211620953,
+      "exit": 0,
+      "reaped_ns": 168487527246
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 397,
+      "start_ns": 154634028225,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 157997083203,
+      "exit": -9,
+      "reaped_ns": 157999460185
+    },
+    {
+      "slot": 4,
+      "generation": 1,
+      "pid": 418,
+      "start_ns": 159760693848,
+      "end_ns": 9223372036854775807,
+      "signal": 9,
+      "signal_ns": 163158159216,
+      "exit": -9,
+      "reaped_ns": 163162940464
+    },
+    {
+      "slot": 4,
+      "generation": 2,
+      "pid": 427,
+      "start_ns": 164879829463,
+      "end_ns": 9223372036854775807,
+      "signal": 2,
+      "signal_ns": 168211803029,
+      "exit": 0,
+      "reaped_ns": 168487631605
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 154634028225,
+      "end_ns": 157634028225
+    },
+    {
+      "start_ns": 159760693848,
+      "end_ns": 162760693848
+    },
+    {
+      "start_ns": 164879829463,
+      "end_ns": 167879829463
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "new": [],
+      "reused": [],
+      "owned": [],
+      "removed": [],
+      "kept": {},
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {}
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 63,
+        "maps_readable_probes": 60,
+        "fds_readable_probes": 59,
+        "snapshot_ok_probes": 14,
+        "peak_shm_mappings": 0,
+        "peak_mmap_regions": 1292,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 168322333765,
+        "alive": [
+          373,
+          374,
+          381,
+          389,
+          427
+        ],
+        "shm_maps": 0,
+        "mmap_regions": 1292,
+        "futex_waiters": null
+      },
+      {
+        "ns": 168466019555,
+        "alive": [
+          373,
+          374,
+          381,
+          389,
+          427
+        ],
+        "shm_maps": null,
+        "mmap_regions": null,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": 0,
+    "peak_mmap_regions": 1292,
+    "peak_futex_waiters": null
+  }
+}

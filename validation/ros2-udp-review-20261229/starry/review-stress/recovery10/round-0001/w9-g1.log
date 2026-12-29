@@ -1,0 +1,16 @@
+RB {"event":"ready","ns":378359444926}
+RB {"event":"tick","ns":379090571365,"counts":[[0,0]]}
+RB {"event":"tick","ns":379358827979,"counts":[[0,10]]}
+RB {"event":"tick","ns":379608859679,"counts":[[0,13]]}
+RB {"event":"tick","ns":379908857922,"counts":[[0,16]]}
+RB {"event":"tick","ns":380208833833,"counts":[[0,19]]}
+RB {"event":"tick","ns":380458853754,"counts":[[0,21]]}
+RB {"event":"tick","ns":380708934199,"counts":[[0,24]]}
+RB {"event":"tick","ns":380958949783,"counts":[[0,26]]}
+RB {"event":"tick","ns":381258857077,"counts":[[0,29]]}
+RB {"event":"tick","ns":381508857484,"counts":[[0,32]]}
+RB {"event":"tick","ns":381808824894,"counts":[[0,35]]}
+RB {"event":"tick","ns":382058826489,"counts":[[0,37]]}
+RB {"event":"tick","ns":382308853804,"counts":[[0,40]]}
+RB {"event":"tick","ns":382558855887,"counts":[[0,42]]}
+RB {"event":"tick","ns":382808920416,"counts":[[0,45]]}

@@ -1,0 +1,21 @@
+S30_BEGIN
+3.1M	/root/review-mixed-30m
+/root/review-mixed-30m:
+total 24K    
+-rw-r--r--    1 root     root        2.4K Jan  1 00:37 manifest.json
+drwxr-xr-x    2 root     root        4.0K Jan  1 00:00 ros
+drwxr-xr-x    2 root     root        4.0K Jan  1 00:00 round-0001
+-rw-r--r--    1 root     root        4.6K Jan  1 00:37 summary.json
+-rw-r--r--    1 root     root         905 Jan  1 00:37 transport.xml
+
+/root/review-mixed-30m/round-0001:
+total 3M     
+-rw-r--r--    1 root     root        3.1K Jan  1 00:37 processes.json
+-rw-r--r--    1 root     root      873.5K Jan  1 00:37 resources.jsonl
+-rw-r--r--    1 root     root      443.5K Jan  1 00:37 w0-g0.log
+-rw-r--r--    1 root     root      457.2K Jan  1 00:37 w1-g0.log
+-rw-r--r--    1 root     root      426.5K Jan  1 00:37 w2-g0.log
+-rw-r--r--    1 root     root      455.0K Jan  1 00:37 w3-g0.log
+-rw-r--r--    1 root     root      461.8K Jan  1 00:37 w4-g0.log
+S30_END
+/root/robot-bench-review # /root/robot-bench-review # 

@@ -1,0 +1,113 @@
+CLEANUP_REVIEW
+/root/robot-bench-review # > > > > > > > > > > > > > > > > > > > > > > > > composed cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 5, 'maps_readable_probes': 5, 'fds_readable_probes': 5, 'peak_shm_mappings': 0, 'peak_mmap_regions': 270, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 270, 'peak_futex_waiters': None}
+many cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 16, 'maps_readable_probes': 16, 'fds_readable_probes': 16, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1027, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1015, 'peak_futex_waiters': None}
+mixed-shm cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 24, 'maps_readable_probes': 24, 'fds_readable_probes': 24, 'peak_shm_mappings': 90, 'peak_mmap_regions': 1427, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 55, 'peak_mmap_regions': 1383, 'peak_futex_waiters': None}
+mixed-udp cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 22, 'maps_readable_probes': 21, 'fds_readable_probes': 21, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1302, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1296, 'peak_futex_waiters': None}
+recovery cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 62, 'maps_readable_probes': 59, 'fds_readable_probes': 59, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1292, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1286, 'peak_futex_waiters': None}
+recovery10 cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 128, 'maps_readable_probes': 124, 'fds_readable_probes': 123, 'peak_shm_mappings': 0, 'peak_mmap_regions': 2569, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 2569, 'peak_futex_waiters': None}
+restart cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 25, 'maps_readable_probes': 22, 'fds_readable_probes': 22, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1292, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1292, 'peak_futex_waiters': None}
+restart cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 25, 'maps_readable_probes': 21, 'fds_readable_probes': 21, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1293, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1289, 'peak_futex_waiters': None}
+shm cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 12, 'maps_readable_probes': 12, 'fds_readable_probes': 12, 'peak_shm_mappings': 18, 'peak_mmap_regions': 544, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 18, 'peak_mmap_regions': 544, 'peak_futex_waiters': None}
+soak cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 30, 'maps_readable_probes': 30, 'fds_readable_probes': 30, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1292, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1280, 'peak_futex_waiters': None}
+soak10 cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 69, 'maps_readable_probes': 63, 'fds_readable_probes': 63, 'peak_shm_mappings': 0, 'peak_mmap_regions': 2569, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 2563, 'peak_futex_waiters': None}
+split cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 23, 'maps_readable_probes': 21, 'fds_readable_probes': 20, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1292, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 1286, 'peak_futex_waiters': None}
+split20 cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 97, 'maps_readable_probes': 82, 'fds_readable_probes': 81, 'peak_shm_mappings': 0, 'peak_mmap_regions': 5144, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': None, 'peak_mmap_regions': None, 'peak_futex_waiters': None}
+udp cleanup: pre True 0 post True 0 new 0 removed 0 skipped None kept {} obs {'probes': 10, 'maps_readable_probes': 9, 'fds_readable_probes': 9, 'peak_shm_mappings': 0, 'peak_mmap_regions': 516, 'peak_futex_waiters': 0} shutdown_peak {'peak_shm_mappings': 0, 'peak_mmap_regions': 515, 'peak_futex_waiters': None}
+resources composed 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources many 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources mixed-shm 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources mixed-udp 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources recovery 13 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources recovery10 13 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources restart 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources restart 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources shm 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources soak 7 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources soak10 7 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources split 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources split20 6 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+resources udp 5 last {'shm_maps': 0, 'mmap_regions': 0, 'futex_waiters': 0, 'phase': 'after'}
+end composed warmup False warm_sent 0 warm_received {}
+end many warmup False warm_sent 0 warm_received {}
+end many warmup False warm_sent 0 warm_received {'source': 0}
+end many warmup False warm_sent 0 warm_received {'source': 0}
+end many warmup False warm_sent 0 warm_received {'source': 0}
+end mixed-shm warmup False warm_sent 0 warm_received {}
+end mixed-shm warmup False warm_sent 0 warm_received {}
+end mixed-shm warmup False warm_sent 0 warm_received {}
+end mixed-shm warmup False warm_sent 0 warm_received {'lidar': 0}
+end mixed-shm warmup False warm_sent 0 warm_received {'imu': 0}
+end mixed-udp warmup False warm_sent 0 warm_received {}
+end mixed-udp warmup False warm_sent 0 warm_received {}
+end mixed-udp warmup False warm_sent 0 warm_received {}
+end mixed-udp warmup False warm_sent 0 warm_received {'lidar': 0}
+end mixed-udp warmup False warm_sent 0 warm_received {'imu': 0}
+end recovery warmup False warm_sent 0 warm_received {}
+end recovery warmup False warm_sent 0 warm_received {}
+end recovery warmup False warm_sent 0 warm_received {}
+end recovery warmup False warm_sent 0 warm_received {'lidar': 0}
+end recovery10 warmup False warm_sent 0 warm_received {}
+end recovery10 warmup False warm_sent 0 warm_received {}
+end recovery10 warmup False warm_sent 0 warm_received {}
+end recovery10 warmup False warm_sent 0 warm_received {'lidar': 0}
+end recovery10 warmup False warm_sent 0 warm_received {'imu': 0}
+end recovery10 warmup False warm_sent 0 warm_received {'camera': 0}
+end recovery10 warmup False warm_sent 0 warm_received {'cloud': 0, 'estimate': 0, 'vision': 0}
+end recovery10 warmup False warm_sent 0 warm_received {'decision': 0}
+end recovery10 warmup False warm_sent 0 warm_received {'control': 0}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {'lidar': 0}
+end restart warmup False warm_sent 0 warm_received {'imu': 0}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {}
+end restart warmup False warm_sent 0 warm_received {'lidar': 0}
+end restart warmup False warm_sent 0 warm_received {'imu': 0}
+end shm warmup False warm_sent 0 warm_received {}
+end shm warmup False warm_sent 0 warm_received {'source': 0}
+end soak warmup False warm_sent 0 warm_received {}
+end soak warmup False warm_sent 0 warm_received {}
+end soak warmup False warm_sent 0 warm_received {}
+end soak warmup False warm_sent 0 warm_received {'lidar': 0}
+end soak warmup False warm_sent 0 warm_received {'imu': 0}
+end soak10 warmup False warm_sent 0 warm_received {}
+end soak10 warmup False warm_sent 0 warm_received {}
+end soak10 warmup False warm_sent 0 warm_received {}
+end soak10 warmup False warm_sent 0 warm_received {'lidar': 0}
+end soak10 warmup False warm_sent 0 warm_received {'imu': 0}
+end soak10 warmup False warm_sent 0 warm_received {'camera': 0}
+end soak10 warmup False warm_sent 0 warm_received {'cloud': 0, 'estimate': 0, 'vision': 0}
+end soak10 warmup False warm_sent 0 warm_received {'decision': 0}
+end soak10 warmup False warm_sent 0 warm_received {'control': 0}
+end soak10 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split warmup False warm_sent 0 warm_received {}
+end split warmup False warm_sent 0 warm_received {}
+end split warmup False warm_sent 0 warm_received {}
+end split warmup False warm_sent 0 warm_received {'lidar': 0}
+end split warmup False warm_sent 0 warm_received {'imu': 0}
+end split20 warmup False warm_sent 0 warm_received {}
+end split20 warmup False warm_sent 0 warm_received {}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end split20 warmup False warm_sent 0 warm_received {}
+end split20 warmup False warm_sent 0 warm_received {'lidar': 0}
+end split20 warmup False warm_sent 0 warm_received {'imu': 0}
+end split20 warmup False warm_sent 0 warm_received {'camera': 0}
+end split20 warmup False warm_sent 0 warm_received {'cloud': 0, 'estimate': 0, 'vision': 0}
+end split20 warmup False warm_sent 0 warm_received {'decision': 0}
+end split20 warmup False warm_sent 0 warm_received {'control': 0}
+end split20 warmup False warm_sent 0 warm_received {'chassis': 0}
+end udp warmup False warm_sent 0 warm_received {}
+end udp warmup False warm_sent 0 warm_received {'source': 0}
+/root/robot-bench-review # CLEANUP_REVIEW_END
+/root/robot-bench-review # /root/robot-bench-review # 

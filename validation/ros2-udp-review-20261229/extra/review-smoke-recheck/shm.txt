@@ -1,0 +1,7 @@
+RESULTS /root/review-smoke-recheck/shm
+CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=2 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"source","reader":"reader_0","bytes":1048576,"received":30,"gaps":0,"mean_us":10449.304,"p95_us":36479,"p99_us":58380,"max_us":58380,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10.0,"sent_hz":10.0,"received_hz":10.0,"mib_s":10.0}
+PASS rounds=1 results=/root/review-smoke-recheck/shm

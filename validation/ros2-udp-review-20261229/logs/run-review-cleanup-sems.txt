@@ -1,0 +1,12 @@
+SEMS_REVIEW_BEGIN
+/root/robot-bench-review # /root/robot-bench-review  14
+/root/robot-bench-review # /root/robot-bench-review/robot-bench --mode concurrent --workload mixed --processes 5 --depth 32 --transport udp --qos reliable --duration 3 --ready-timeout 23 --max-loss-pct 0.000000 --output <output>/mixed-udp
+/root/robot-bench-review/robot-bench --mode concurrent --workload mixed --processes 5 --depth 32 --transport shm --qos reliable --duration 3 --ready-timeout 23 --max-loss-pct 0.000000 --output <output>/mixed-shm
+/root/robot-bench-review # SHM_BEFORE_MANUAL
+/root/robot-bench-review # [0;0msem.fastrtps_port27900_mutex[m  [0;0msem.fastrtps_port27912_mutex[m
+[0;0msem.fastrtps_port27910_mutex[m  [0;0msem.fastrtps_port27913_mutex[m
+[0;0msem.fastrtps_port27911_mutex[m
+/root/robot-bench-review # /root/robot-bench-review # SHM_AFTER_MANUAL
+/root/robot-bench-review # 0
+/root/robot-bench-review # SEMS_REVIEW_END
+/root/robot-bench-review # /root/robot-bench-review # 

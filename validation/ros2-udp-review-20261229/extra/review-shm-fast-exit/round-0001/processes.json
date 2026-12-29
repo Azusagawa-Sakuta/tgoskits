@@ -1,0 +1,443 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 13,
+      "start_ns": 42661173439,
+      "end_ns": 45661173439,
+      "signal": 2,
+      "signal_ns": 46198167985,
+      "exit": 0,
+      "reaped_ns": 46262028627
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 14,
+      "start_ns": 42661173439,
+      "end_ns": 45661173439,
+      "signal": 2,
+      "signal_ns": 46200468221,
+      "exit": 0,
+      "reaped_ns": 46262170293
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 42661173439,
+      "end_ns": 45661173439
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [
+      "fastrtps_35acc68bb7c6ef43",
+      "fastrtps_35acc68bb7c6ef43_el",
+      "fastrtps_78992e4f67c37ce9",
+      "fastrtps_78992e4f67c37ce9_el",
+      "fastrtps_port27900",
+      "fastrtps_port27900_sl",
+      "fastrtps_port27910",
+      "fastrtps_port27910_el",
+      "fastrtps_port27911",
+      "fastrtps_port27911_el",
+      "fastrtps_port27912",
+      "fastrtps_port27912_el",
+      "fastrtps_port27913",
+      "fastrtps_port27913_el"
+    ],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 19,
+        "names": [
+          "fastrtps_35acc68bb7c6ef43",
+          "fastrtps_35acc68bb7c6ef43_el",
+          "fastrtps_78992e4f67c37ce9",
+          "fastrtps_78992e4f67c37ce9_el",
+          "fastrtps_port27900",
+          "fastrtps_port27900_sl",
+          "fastrtps_port27910",
+          "fastrtps_port27910_el",
+          "fastrtps_port27911",
+          "fastrtps_port27911_el",
+          "fastrtps_port27912",
+          "fastrtps_port27912_el",
+          "fastrtps_port27913",
+          "fastrtps_port27913_el",
+          "sem.fastrtps_port27900_mutex",
+          "sem.fastrtps_port27910_mutex",
+          "sem.fastrtps_port27911_mutex",
+          "sem.fastrtps_port27912_mutex",
+          "sem.fastrtps_port27913_mutex"
+        ],
+        "objects": {
+          "fastrtps_35acc68bb7c6ef43": {
+            "dev": 5,
+            "ino": 5,
+            "mtime_ns": 0
+          },
+          "fastrtps_35acc68bb7c6ef43_el": {
+            "dev": 5,
+            "ino": 3,
+            "mtime_ns": 0
+          },
+          "fastrtps_78992e4f67c37ce9": {
+            "dev": 5,
+            "ino": 4,
+            "mtime_ns": 0
+          },
+          "fastrtps_78992e4f67c37ce9_el": {
+            "dev": 5,
+            "ino": 2,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27900": {
+            "dev": 5,
+            "ino": 6,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27900_sl": {
+            "dev": 5,
+            "ino": 8,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27910": {
+            "dev": 5,
+            "ino": 9,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27910_el": {
+            "dev": 5,
+            "ino": 11,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27911": {
+            "dev": 5,
+            "ino": 13,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27911_el": {
+            "dev": 5,
+            "ino": 14,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27912": {
+            "dev": 5,
+            "ino": 16,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27912_el": {
+            "dev": 5,
+            "ino": 17,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27913": {
+            "dev": 5,
+            "ino": 19,
+            "mtime_ns": 0
+          },
+          "fastrtps_port27913_el": {
+            "dev": 5,
+            "ino": 20,
+            "mtime_ns": 0
+          },
+          "sem.fastrtps_port27900_mutex": {
+            "dev": 5,
+            "ino": 7,
+            "mtime_ns": 41551637503
+          },
+          "sem.fastrtps_port27910_mutex": {
+            "dev": 5,
+            "ino": 10,
+            "mtime_ns": 41640062227
+          },
+          "sem.fastrtps_port27911_mutex": {
+            "dev": 5,
+            "ino": 12,
+            "mtime_ns": 41651730996
+          },
+          "sem.fastrtps_port27912_mutex": {
+            "dev": 5,
+            "ino": 15,
+            "mtime_ns": 41663584313
+          },
+          "sem.fastrtps_port27913_mutex": {
+            "dev": 5,
+            "ino": 18,
+            "mtime_ns": 41676101248
+          }
+        }
+      },
+      "new": [
+        "fastrtps_35acc68bb7c6ef43",
+        "fastrtps_35acc68bb7c6ef43_el",
+        "fastrtps_78992e4f67c37ce9",
+        "fastrtps_78992e4f67c37ce9_el",
+        "fastrtps_port27900",
+        "fastrtps_port27900_sl",
+        "fastrtps_port27910",
+        "fastrtps_port27910_el",
+        "fastrtps_port27911",
+        "fastrtps_port27911_el",
+        "fastrtps_port27912",
+        "fastrtps_port27912_el",
+        "fastrtps_port27913",
+        "fastrtps_port27913_el",
+        "sem.fastrtps_port27900_mutex",
+        "sem.fastrtps_port27910_mutex",
+        "sem.fastrtps_port27911_mutex",
+        "sem.fastrtps_port27912_mutex",
+        "sem.fastrtps_port27913_mutex"
+      ],
+      "reused": [],
+      "owned": [
+        "fastrtps_35acc68bb7c6ef43",
+        "fastrtps_35acc68bb7c6ef43_el",
+        "fastrtps_78992e4f67c37ce9",
+        "fastrtps_78992e4f67c37ce9_el",
+        "fastrtps_port27900",
+        "fastrtps_port27900_sl",
+        "fastrtps_port27910",
+        "fastrtps_port27910_el",
+        "fastrtps_port27911",
+        "fastrtps_port27911_el",
+        "fastrtps_port27912",
+        "fastrtps_port27912_el",
+        "fastrtps_port27913",
+        "fastrtps_port27913_el"
+      ],
+      "removed": [
+        "fastrtps_35acc68bb7c6ef43",
+        "fastrtps_35acc68bb7c6ef43_el",
+        "fastrtps_78992e4f67c37ce9",
+        "fastrtps_78992e4f67c37ce9_el",
+        "fastrtps_port27900",
+        "fastrtps_port27900_sl",
+        "fastrtps_port27910",
+        "fastrtps_port27910_el",
+        "fastrtps_port27911",
+        "fastrtps_port27911_el",
+        "fastrtps_port27912",
+        "fastrtps_port27912_el",
+        "fastrtps_port27913",
+        "fastrtps_port27913_el"
+      ],
+      "kept": {
+        "sem.fastrtps_port27900_mutex": "not-observed",
+        "sem.fastrtps_port27910_mutex": "not-observed",
+        "sem.fastrtps_port27911_mutex": "not-observed",
+        "sem.fastrtps_port27912_mutex": "not-observed",
+        "sem.fastrtps_port27913_mutex": "not-observed"
+      },
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {
+          "fastrtps_35acc68bb7c6ef43": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          "fastrtps_35acc68bb7c6ef43_el": {
+            "pids": [
+              13
+            ],
+            "identities": [
+              [
+                5,
+                3
+              ]
+            ]
+          },
+          "fastrtps_78992e4f67c37ce9": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          "fastrtps_78992e4f67c37ce9_el": {
+            "pids": [
+              14
+            ],
+            "identities": [
+              [
+                5,
+                2
+              ]
+            ]
+          },
+          "fastrtps_port27900": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          "fastrtps_port27900_sl": {
+            "pids": [
+              13
+            ],
+            "identities": [
+              [
+                5,
+                8
+              ]
+            ]
+          },
+          "fastrtps_port27910": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                9
+              ]
+            ]
+          },
+          "fastrtps_port27910_el": {
+            "pids": [
+              14
+            ],
+            "identities": [
+              [
+                5,
+                11
+              ]
+            ]
+          },
+          "fastrtps_port27911": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                13
+              ]
+            ]
+          },
+          "fastrtps_port27911_el": {
+            "pids": [
+              14
+            ],
+            "identities": [
+              [
+                5,
+                14
+              ]
+            ]
+          },
+          "fastrtps_port27912": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                16
+              ]
+            ]
+          },
+          "fastrtps_port27912_el": {
+            "pids": [
+              13
+            ],
+            "identities": [
+              [
+                5,
+                17
+              ]
+            ]
+          },
+          "fastrtps_port27913": {
+            "pids": [
+              13,
+              14
+            ],
+            "identities": [
+              [
+                5,
+                19
+              ]
+            ]
+          },
+          "fastrtps_port27913_el": {
+            "pids": [
+              13
+            ],
+            "identities": [
+              [
+                5,
+                20
+              ]
+            ]
+          }
+        }
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 8,
+        "maps_readable_probes": 8,
+        "fds_readable_probes": 7,
+        "snapshot_ok_probes": 5,
+        "peak_shm_mappings": 18,
+        "peak_mmap_regions": 538,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 46241209526,
+        "alive": [
+          13,
+          14
+        ],
+        "shm_maps": 18,
+        "mmap_regions": 538,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": 18,
+    "peak_mmap_regions": 538,
+    "peak_futex_waiters": null
+  }
+}

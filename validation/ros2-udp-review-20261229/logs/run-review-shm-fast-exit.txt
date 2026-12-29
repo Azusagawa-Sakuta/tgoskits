@@ -1,0 +1,18 @@
+~ # ~ # /root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # SHM_FAST_EXIT_RC=0
+/root/robot-bench-review # CONFIG mode=ipc transport=shm qos=reliable processes=2 nodes=2 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=1
+CLEANED_SHM fastrtps_35acc68bb7c6ef43 fastrtps_35acc68bb7c6ef43_el fastrtps_78992e4f67c37ce9 fastrtps_78992e4f67c37ce9_el fastrtps_port27900 fastrtps_port27900_sl fastrtps_port27910 fastrtps_port27910_el fastrtps_port27911 fastrtps_port27911_el fastrtps_port27912 fastrtps_port27912_el fastrtps_port27913 fastrtps_port27913_el
+SHM_STATE pre=ok post=ok new=19 removed=14 skipped=-
+SHM_UNRESOLVED sem.fastrtps_port27900_mutex:not-observed sem.fastrtps_port27910_mutex:not-observed sem.fastrtps_port27911_mutex:not-observed sem.fastrtps_port27912_mutex:not-observed sem.fastrtps_port27913_mutex:not-observed
+PASS rounds=1 results=/root/review-shm-fast-exit
+/root/robot-bench-review # SHM_AFTER_LS
+/root/robot-bench-review # 5
+/root/robot-bench-review # > > > > > > > > > > > > > cleanup pre/post True 0 / True 19
+new ['fastrtps_35acc68bb7c6ef43', 'fastrtps_35acc68bb7c6ef43_el', 'fastrtps_78992e4f67c37ce9', 'fastrtps_78992e4f67c37ce9_el', 'fastrtps_port27900', 'fastrtps_port27900_sl', 'fastrtps_port27910', 'fastrtps_port27910_el', 'fastrtps_port27911', 'fastrtps_port27911_el', 'fastrtps_port27912', 'fastrtps_port27912_el', 'fastrtps_port27913', 'fastrtps_port27913_el', 'sem.fastrtps_port27900_mutex', 'sem.fastrtps_port27910_mutex', 'sem.fastrtps_port27911_mutex', 'sem.fastrtps_port27912_mutex', 'sem.fastrtps_port27913_mutex']
+removed ['fastrtps_35acc68bb7c6ef43', 'fastrtps_35acc68bb7c6ef43_el', 'fastrtps_78992e4f67c37ce9', 'fastrtps_78992e4f67c37ce9_el', 'fastrtps_port27900', 'fastrtps_port27900_sl', 'fastrtps_port27910', 'fastrtps_port27910_el', 'fastrtps_port27911', 'fastrtps_port27911_el', 'fastrtps_port27912', 'fastrtps_port27912_el', 'fastrtps_port27913', 'fastrtps_port27913_el']
+skipped None
+kept {'sem.fastrtps_port27900_mutex': 'not-observed', 'sem.fastrtps_port27910_mutex': 'not-observed', 'sem.fastrtps_port27911_mutex': 'not-observed', 'sem.fastrtps_port27912_mutex': 'not-observed', 'sem.fastrtps_port27913_mutex': 'not-observed'}
+live_scan {'ok': True, 'unreadable': [], 'error': None, 'processes': 0, 'references': 0}
+observation {'probes': 8, 'maps_readable_probes': 8, 'fds_readable_probes': 7, 'snapshot_ok_probes': 5, 'peak_shm_mappings': 18, 'peak_mmap_regions': 538, 'peak_futex_waiters': 0}
+shutdown 18
+/root/robot-bench-review # SHM_FAST_EXIT_REVIEW_END
+/root/robot-bench-review # /root/robot-bench-review # 

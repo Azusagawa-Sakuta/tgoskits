@@ -1,0 +1,9 @@
+FINAL3_BEGIN
+Linux starry 10.0.0 10.0.0 aarch64 Linux
+ 00:41:37 up 41 min,  0 users,  load average: 0.00, 0.00, 0.00
+0
+0
+-rw-r--r--    1 root     root             2 Jan  1 00:37 [0;0m/root/review-mixed-30m.rc[m
+-rw-r--r--    1 root     root          4663 Jan  1 00:37 [0;0m/root/review-mixed-30m/summary.json[m
+FINAL3_END
+/root # /root # 

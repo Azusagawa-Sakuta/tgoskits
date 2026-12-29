@@ -1,0 +1,16 @@
+FILES_BEGIN
+total 24
+-rwxr-xr-x    1 root     root           658 Dec  7  2026 [1;32mimage-run[m
+drwxr-xr-x    3 root     root          4096 Dec  7  2026 [1;34mlib[m
+-rwxr-xr-x    1 root     root          1254 Dec  7  2026 [1;32mrun[m
+drwxr-xr-x    4 root     root          4096 Dec  7  2026 [1;34mshare[m
+-rw-r--r--    1 root     root           521 Dec  7  2026 [0;0mshm-image.xml[m
+-rw-r--r--    1 root     root           873 Dec  7  2026 [0;0mudp-loopback.xml[m
+Filesystem                Size      Used Available Use% Mounted on
+PARTUUID=efcbf9e7-03      3.7G    565.7M      3.1G  15% /
+PARTUUID=efcbf9e7-03      3.7G    565.7M      3.1G  15% /
+tmpfs                     4.0G         0      4.0G   0% /tmp
+SHM
+0
+FILES_END
+~ # ~ # 

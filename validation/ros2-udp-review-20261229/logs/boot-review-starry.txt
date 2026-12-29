@@ -1,0 +1,281 @@
+/root # DDR 9071d8ccd4 wesley.yao 25/11/13-19:06.13,fwver: v1.10
+In
+ch0 ttot6
+ch1 ttot6
+ch0 ttot7
+LPDDR5, 2736MHz
+channel[0] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+ch1 ttot7
+channel[1] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+Manufacturer ID:0x13
+CH0 RX Vref:29.1%, RX DQS Vref:32.1%, TX Vref:21.0%,20.0%
+DQ roc:
+p2 n2, p4 n0, p6 n0, p6 n0, p5 n0, p3 n1, p4 n0, p0 n2, p0 n5, 
+p2 n0, p6 n0, p1 n0, p3 n7, p2 n0, p5 n0, p0 n0, p6 n0, p7 n3, 
+
+DQ rds:l0 l0 h1 l0 l0 l0 l0 l0 , l1 l0 h1 l0 l0 l0 l0 l0 
+DQS roc: p1, n1, p2, n0
+
+CH1 RX Vref:26.6%, RX DQS Vref:30.4%, TX Vref:20.0%,20.0%
+DQ roc:
+p0 n1, p2 n0, p3 n0, p1 n3, p1 n1, p0 n0, p2 n1, p4 n5, p0 n2, 
+p0 n0, p5 n0, p7 n0, p3 n0, p0 n1, p5 n0, p3 n0, p0 n0, p2 n0, 
+
+DQ rds:l0 l0 h1 l0 l0 l0 l0 l0 , l0 l0 l0 l0 l0 l0 l0 l0 
+DQS roc: p2, n0, p0, n0
+
+stride=0x3, ddr_config=0x6
+hash bank_mask0-3 0x0 0x2100 0x44200 0x88400, rank_mask0 0x800
+change to F1: 534MHz
+ch0 ttot6
+ch1 ttot6
+change to F2: 1320MHz
+ch0 ttot8
+ch1 ttot8
+change to F3: 1968MHz
+ch0 ttot6
+ch1 ttot6
+change to F0: 2736MHz
+ch0 ttot7
+ch1 ttot7
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-1-g903b936 #runner (Apr 08 2026 - 06:17:47)
+sfc cmd=03H(6BH-x4)
+0 70 dll training failed in 80000000MHz, reduce the speed
+unknown raw ID 41 18 20
+Trying to boot from MMC2
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+No misc partition
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x40040000 ... sha256(58b7d15cb4...) + OK
+## Checking uboot 0x40200000 ... sha256(48050e0c72...) + OK
+## Checking fdt 0x40352af0 ... sha256(f918fbdfbc...) + OK
+## Checking atf-2 0x400f0000 ... sha256(8afb712810...) + OK
+## Checking atf-3 0x3fe70000 ... sha256(ed75c7ce68...) + OK
+Jumping to U-Boot(0x40200000) via ARM Trusted Firmware(0x40040000)
+Total: 234.427/535.706 ms
+
+INFO:    Preloader serial: 0
+NOTICE:  BL31: v2.3():v2.3-909-gf3570ca5d:derrick.huang, fwver: v1.19
+NOTICE:  BL31: Built : 17:10:15, Mar 21 2025
+INFO:    SOC (0x35760101)
+INFO:    spec: 0x1
+INFO:    soc warm boot, reset status: 0x1
+INFO:    ARM GICv2 driver initialized
+INFO:    bypass memory repair
+INFO:    dfs DDR fsp_params[0].freq_mhz= 2736MHz
+INFO:    dfs DDR fsp_params[1].freq_mhz= 534MHz
+INFO:    dfs DDR fsp_params[2].freq_mhz= 1320MHz
+INFO:    dfs DDR fsp_params[3].freq_mhz= 1968MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 1
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0x40200000
+INFO:    SPSR = 0x3c9
+
+
+U-Boot rk2410-2017.09-62-6c807ac-gcf9fd2a #runner (Jan 13 2026 - 06:02:51 +0000)
+
+Model: ROCK 4D
+MPIDR: 0x0
+PreSerial: 0, raw, 0x2ad40000
+DRAM:  6 GiB
+Sysmem: init
+Relocation Offset: bda0c000
+Relocation fdt: fb9f97c0 - fb9fecd0
+CR: M/C/I
+Using default environment
+
+DM: v2
+RESC: No bootdev
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+Checking variant: radxa,cm4-io, hw_id 0x19e not in range [0x0, 0x28], bom_id 0x7f8 not in range [0x7d0, 0x820]
+Checking variant: radxa,cm4-rpi-cm4-io, hw_id 0x19e not in range [0x0, 0x28], bom_id 0x7f8 not in range [0xfcd, 0xfff]
+Checking variant: radxa,rock-4d, hw_id 0x19e not in range [0x17c, 0x1cc], bom_id 0x7f8 not in range [0x0, 0x28]
+Found matching variant radxa,rock-4d-spi for hw_id 0x19e and bom_id 0x7f8 setting fdtfile to rockchip/rk3576-rock-4d-spi.dtb
+Model: ROCK 4D
+[Vendor ERROR]:Invalid boot device type(0)
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+[Vendor ERROR]:Invalid boot device type(0)
+rockchip_set_ethaddr: vendor_storage_write failed -19
+[Vendor ERROR]:Invalid boot device type(0)
+mmc@2a310000: 1, mmc@2a330000: 0
+GPT: last_usable_lba incorrect: F21D10 > 780000
+GUID Partition Table Header signature is wrong: 0xB074BC60B074BC5F != 0x5452415020494645
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+No bootdev
+dev_desc is NULL!
+boot mode: normal
+No bootdev
+CLK: (sync kernel. arm: enter 1008000 KHz, init 1008000 KHz, kernel 0N/A)
+  bpll 816000 KHz
+  lpll 816000 KHz
+  vpll 594000 KHz
+  aupll 786432 KHz
+  cpll 1000000 KHz
+  gpll 1188000 KHz
+  ppll 1300000 KHz
+  aclk_bus_root 396000 KHz
+  pclk_bus_root 100000 KHz
+  hclk_bus_root 198000 KHz
+  aclk_top 786432 KHz
+  aclk_top_mid 396000 KHz
+  pclk_top 100000 KHz
+  hclk_top 200000 KHz
+MMC1: Legacy, 52Mhz
+PartType: DOS
+No bootdev
+dev_desc is NULL!
+No bootdev
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+starting USB...
+No working controllers found
+USB is stopped. Please issue 'usb start' first.
+switch to partitions #0, OK
+mmc1 is current device
+Could not find misc partition
+ANDROID: reboot reason: "(none)"
+Not AVB images, AVB skip
+android_image_load_by_partname: Can't find part: boot
+Android image load failed
+Android boot failed, error -1.
+Scanning mmc 1:1...
+Found U-Boot script /boot.scr
+reading /boot.scr
+628 bytes read in 2 ms (306.6 KiB/s)
+## Executing script at 40500000
+ChenlongOS ROCK 4D rk3576/npu-fixed (62ecd85168)
+switch to partitions #0, OK
+mmc1 is current device
+reading starryos.bin
+12763136 bytes read in 1034 ms (11.8 MiB/s)
+reading rock-4d.dtb
+267073 bytes read in 24 ms (10.6 MiB/s)
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x61000000
+   Booting using the fdt blob at 0x61000000
+   reserving fdt memory region: addr=61000000 size=46000
+   Using Device Tree in place at 0000000061000000, end 0000000061048fff
+scanning bus for devices...
+ufshcd_link_startup: Device not present
+link startup failed -6
+ufshcd_pltfrm_init() failed -6
+FDT: UFS was not detected, disabling UFS.
+## reserved-memory:
+  ramoops@40110000: addr=40110000 size=e0000
+Adding bank: 0x40200000 - 0x100000000 (size: 0xbfe00000)
+Adding bank: 0x100000000 - 0x1c0000000 (size: 0xc0000000)
+Total: 1460.670/2010.16 ms
+
+Starting kernel ...
+
+Boot entropy source: FDT /chosen/rng-seed
+console=ttyS0,1500000n8 earlycon=uart8250,mmio32,0x2ad40000 root=PARTUUID=efcbf9e7-03 rootfstype=ext4 rootwait rw init=/bin/sh chenlong.kernel=rk3576-npu-fixed-62ecd85168 androidboot.fwver=ddr-v1.10-9071d8ccd4,bl31-v1.19,uboot-17.09-62-6-01/13/2026
+VM Load @PA:0x60200000
+VM Load Offset: 0xe0200000
+Memory Map:
+  Rsv    0x00000040110000 - 0x000000401f0000 (896 KiB)
+  Free   0x00000040200000 - 0x00000060200000 (512 MiB)
+  KImg   0x00000060200000 - 0x00000060e7a000 (12.48 MiB)
+  Free   0x00000060e7a000 - 0x00000061000000 (1.52 MiB)
+  Rsv    0x00000061000000 - 0x00000061042000 (264 KiB)
+  Free   0x00000061042000 - 0x000001c0000000 (5.48 GiB)
+Initialize RAM allocator: 0x40200000..0x60200000
+Reserving CPU-local areas
+CPU-local area stride: 0x4c000 bytes
+Total CPU-local allocation: 0x260000 bytes (8 CPUs)
+Flushed RAM used range to memory map: 0x40200000..0x40242000, current: 0x40242000
+Flushed RAM used range to memory map: 0x40242000..0x404a2000, current: 0x404a2000
+CPU-local areas allocated at 0x40242000 - 0x404a2000
+EL: 1
+Mapping early memory regions...
+Ram                 : [0xffff000040200000, 0xffff000100000000) -> [0x0000000040200000, 0x0000000100000000) (3 GiB)
+Ram                 : [0xffff000100000000, 0xffff0001c0000000) -> [0x0000000100000000, 0x00000001c0000000) (3 GiB)
+KImage              : [0xffffffff80000000, 0xffffffff80e00000) -> [0x0000000060200000, 0x0000000061000000) (14 MiB)
+PerCpu              : [0xffffff0040242000, 0xffffff00404a2000) -> [0x0000000040242000, 0x00000000404a2000) (2.38 MiB)
+Debug serial        : [0xffff00002ad40000, 0xffff00002ad41000) -> [0x000000002ad40000, 0x000000002ad41000) (4 KiB)
+Boot page table at physical address: PA:0x404a2000
+Setting up table registers...
+MMU Entry point at physical address: 0x6084d488
+Trap vector at 0xffffffff807ec800
+Memory Map:
+  MMIO   0x0000002ad40000 - 0x0000002ad41000 (4 KiB)
+  Rsv    0x00000040110000 - 0x000000401f0000 (896 KiB)
+  Rsv    0x00000040200000 - 0x00000040242000 (264 KiB)
+  PerCPU 0x00000040242000 - 0x000000404a2000 (2.38 MiB)
+  Boot   0x000000404a2000 - 0x000000404ad000 (44 KiB)
+  Free   0x000000404ad000 - 0x00000060200000 (509.32 MiB)
+  KImg   0x00000060200000 - 0x00000060e7a000 (12.48 MiB)
+  Free   0x00000060e7a000 - 0x00000061000000 (1.52 MiB)
+  Rsv    0x00000061000000 - 0x00000061042000 (264 KiB)
+  Free   0x00000061042000 - 0x000001c0000000 (5.48 GiB)
+Jumping to main entry point at 0xffffffff8061fc1c with SP 0xffffff004028e000
+
+       d8888                            .d88888b.   .d8888b.
+      d88888                           d88P" "Y88b d88P  Y88b
+     d88P888                           888     888 Y88b.
+    d88P 888 888d888  .d8888b  .d88b.  888     888  "Y888b.
+   d88P  888 888P"   d88P"    d8P  Y8b 888     888     "Y88b.
+  d88P   888 888     888      88888888 888     888       "888
+ d8888888888 888     Y88b.    Y8b.     Y88b. .d88P Y88b  d88P
+d88P     888 888      "Y8888P  "Y8888   "Y88888P"   "Y8888P"
+
+arch = aarch64
+platform = ROCK 4D
+target = aarch64-unknown-none-softfloat
+build_mode = 
+log_level = warn
+backtrace = true
+smp = 8
+
+[37m[  5.341093 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.342252 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.527408 0:4294967296 [37mrdrive::probe::fdt:1491] [33m[mmc@2a330000] assigned-clocks apply failed (best-effort, continuing to probe): other error: [mmc@2a330000] failed to set rate clock 0x102: InvalidArg { name: "clock_id" }[m[m
+[37m[  5.530930 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.532005 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.534660 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.535735 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.538330 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.539404 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.542012 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.543102 0:4294967296 [37max_driver::soc::rockchip::pinctrl::rdif_glue:108] [33mUnknown pinconf property: input-schmitt-enable[m[m
+[37m[  5.555996 0:4294967296 [37mrdrive:242] [33mProbe failed for [fdt]: other error: [mmc@2a330000] failed to enable clock core(0xff): InvalidArg { name: "clock_id" }[m[m
+Boot at 1970-01-01 00:00:05.559873274 UTC
+
+[37m[  7.655958 0:4294967296 [37max_net:1250] [33mDHCP bootstrap timed out[m[m
+[37m[  7.656027 0:4294967296 [37max_net:735] [33m  No vsock device found![m[m
+Initialized 13 tracepoints
+kmod subsystem initialized
+[37m[  8.904833 0:4294967296 [37mstarry_kernel::pseudofs::proc:136] [33mTarget AXBT/AXKS map is not installed; /proc/kallsyms is empty[m[m
+/bin/sh: can't access tty; job control turned off
+~ # [6n

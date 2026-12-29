@@ -1,0 +1,8 @@
+/root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # LONG30_PID=54
+/root/robot-bench-review # RESULTS /root/review-mixed-30m
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=1800.0s
+/root/robot-bench-review # Thu Jan  1 00:07:34 UTC 1970
+/root/robot-bench-review # LONG30_STARTED
+/root/robot-bench-review # /root/robot-bench-review # 

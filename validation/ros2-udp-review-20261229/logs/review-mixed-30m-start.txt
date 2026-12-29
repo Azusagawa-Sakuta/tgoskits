@@ -1,0 +1,5 @@
+start_local=2026-12-29 23:48:27
+cmd=./robot-bench --mode concurrent --workload mixed --processes 5 --transport udp --duration 1800 --ready-timeout 23 --interval 2 --spool-dir /tmp --output /root/review-mixed-30m
+kernel=8afc22c141d3d47845b619ad5205b011ddc35e97d5dfeda7012a8da5afa610c8
+worker=7bdc8c2210483e8ef2f1b2af9166aa6de3e93952acad88b271dcc055b9795185
+bench=9c022aed4479671fb3ed8afa50236be99220e0c3f03dfbf2aac6450037b935c8

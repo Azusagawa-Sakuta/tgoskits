@@ -1,0 +1,4 @@
+# > > > > > > > > > > > > > > cold reader_0 warm_received= {'source': 0} inputs= {'source': 29}
+warm reader_0 warm_received= {'source': 0} inputs= {'source': 30}
+LINUX_WARM_DETAIL_END
+# # 

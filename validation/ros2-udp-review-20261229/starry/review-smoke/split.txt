@@ -1,0 +1,16 @@
+RESULTS /root/review-smoke/split
+CONFIG mode=concurrent transport=udp qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+round 1: imu->estimate lost 1/144
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":29,"gaps":0,"mean_us":729.121,"p95_us":918,"p99_us":2376,"max_us":2376,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0378}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":143,"gaps":1,"mean_us":5286.942,"p95_us":15231,"p99_us":133375,"max_us":152897,"sent":144,"lost":1,"loss_pct":0.694444,"target_hz":50,"sent_hz":48.0,"received_hz":47.667,"mib_s":0.0233}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":29,"gaps":0,"mean_us":6698.693,"p95_us":4127,"p99_us":169642,"max_us":169642,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0755}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":29,"gaps":0,"mean_us":658.003,"p95_us":998,"p99_us":1655,"max_us":1655,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":143,"gaps":0,"mean_us":568.534,"p95_us":721,"p99_us":836,"max_us":887,"sent":143,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":47.667,"received_hz":47.667,"mib_s":0.0058}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":29,"gaps":0,"mean_us":610.236,"p95_us":834,"p99_us":992,"max_us":992,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":28,"gaps":0,"mean_us":2433.108,"p95_us":3347,"p99_us":48164,"max_us":48164,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":28,"gaps":0,"mean_us":626.918,"p95_us":805,"p99_us":1691,"max_us":1691,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":28,"gaps":0,"mean_us":3202.711,"p95_us":36475,"p99_us":36475,"max_us":36475,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+FAIL rounds=1 results=/root/review-smoke/split

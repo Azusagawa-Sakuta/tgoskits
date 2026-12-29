@@ -1,0 +1,15 @@
+RESULTS /root/review-stress/mixed-shm
+CONFIG mode=concurrent transport=shm qos=reliable processes=5 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=5 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":921600,"received":30,"gaps":0,"mean_us":7581.293,"p95_us":43135,"p99_us":70597,"max_us":70597,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":8.7891}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":597,"gaps":0,"mean_us":694.196,"p95_us":807,"p99_us":7895,"max_us":14711,"sent":597,"lost":0,"loss_pct":0.0,"target_hz":200,"sent_hz":199.0,"received_hz":199.0,"mib_s":0.0972}
+LINK {"source":"camera","reader":"vision","bytes":2764800,"received":89,"gaps":0,"mean_us":36845.081,"p95_us":188927,"p99_us":234822,"max_us":234822,"sent":89,"lost":0,"loss_pct":0.0,"target_hz":30.05,"sent_hz":29.667,"received_hz":29.667,"mib_s":78.2227}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":29,"gaps":0,"mean_us":1026.348,"p95_us":6719,"p99_us":8676,"max_us":8676,"sent":29,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.667,"received_hz":9.667,"mib_s":0.0012}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":596,"gaps":0,"mean_us":706.936,"p95_us":762,"p99_us":8135,"max_us":23425,"sent":596,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":198.667,"received_hz":198.667,"mib_s":0.0243}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":89,"gaps":0,"mean_us":872.725,"p95_us":2915,"p99_us":8318,"max_us":8318,"sent":89,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":29.667,"received_hz":29.667,"mib_s":0.0036}
+LINK {"source":"decision","reader":"control","bytes":128,"received":28,"gaps":0,"mean_us":3828.798,"p95_us":25407,"p99_us":48350,"max_us":48350,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":28,"gaps":0,"mean_us":791.575,"p95_us":1135,"p99_us":7351,"max_us":7351,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":28,"gaps":0,"mean_us":790.769,"p95_us":792,"p99_us":8418,"max_us":8418,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+PASS rounds=1 results=/root/review-stress/mixed-shm

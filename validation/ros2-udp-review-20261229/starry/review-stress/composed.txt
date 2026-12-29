@@ -1,0 +1,15 @@
+RESULTS /root/review-stress/composed
+CONFIG mode=concurrent transport=udp qos=reliable processes=1 nodes=10 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=1 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"lidar","reader":"cloud","bytes":4096,"received":28,"gaps":0,"mean_us":347.563,"p95_us":665,"p99_us":770,"max_us":770,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0365}
+LINK {"source":"imu","reader":"estimate","bytes":512,"received":150,"gaps":0,"mean_us":318.161,"p95_us":452,"p99_us":504,"max_us":1515,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":50,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0244}
+LINK {"source":"camera","reader":"vision","bytes":8192,"received":30,"gaps":0,"mean_us":339.968,"p95_us":639,"p99_us":716,"max_us":716,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":10,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0781}
+LINK {"source":"cloud","reader":"decision","bytes":128,"received":28,"gaps":0,"mean_us":267.167,"p95_us":398,"p99_us":441,"max_us":441,"sent":28,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.333,"received_hz":9.333,"mib_s":0.0011}
+LINK {"source":"estimate","reader":"decision","bytes":128,"received":150,"gaps":0,"mean_us":258.343,"p95_us":346,"p99_us":413,"max_us":1001,"sent":150,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":50.0,"received_hz":50.0,"mib_s":0.0061}
+LINK {"source":"vision","reader":"decision","bytes":128,"received":30,"gaps":0,"mean_us":261.123,"p95_us":413,"p99_us":577,"max_us":577,"sent":30,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":10.0,"received_hz":10.0,"mib_s":0.0012}
+LINK {"source":"decision","reader":"control","bytes":128,"received":27,"gaps":0,"mean_us":240.188,"p95_us":295,"p99_us":474,"max_us":474,"sent":27,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.0,"received_hz":9.0,"mib_s":0.0011}
+LINK {"source":"control","reader":"chassis","bytes":128,"received":27,"gaps":0,"mean_us":243.859,"p95_us":304,"p99_us":322,"max_us":322,"sent":27,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.0,"received_hz":9.0,"mib_s":0.0011}
+LINK {"source":"chassis","reader":"feedback","bytes":128,"received":27,"gaps":0,"mean_us":236.634,"p95_us":271,"p99_us":279,"max_us":279,"sent":27,"lost":0,"loss_pct":0.0,"target_hz":null,"sent_hz":9.0,"received_hz":9.0,"mib_s":0.0011}
+PASS rounds=1 results=/root/review-stress/composed

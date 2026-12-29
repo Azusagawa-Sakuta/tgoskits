@@ -1,0 +1,307 @@
+{
+  "workers": [
+    {
+      "slot": 0,
+      "generation": 0,
+      "pid": 1428,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424759891710,
+      "exit": 0,
+      "reaped_ns": 424849560180
+    },
+    {
+      "slot": 1,
+      "generation": 0,
+      "pid": 1437,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424760413817,
+      "exit": 0,
+      "reaped_ns": 424849726600
+    },
+    {
+      "slot": 2,
+      "generation": 0,
+      "pid": 1446,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424760670226,
+      "exit": 0,
+      "reaped_ns": 424849944109
+    },
+    {
+      "slot": 3,
+      "generation": 0,
+      "pid": 1455,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424760913640,
+      "exit": 0,
+      "reaped_ns": 424850175011
+    },
+    {
+      "slot": 4,
+      "generation": 0,
+      "pid": 1464,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424761153468,
+      "exit": 0,
+      "reaped_ns": 424850398079
+    },
+    {
+      "slot": 5,
+      "generation": 0,
+      "pid": 1473,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424761391628,
+      "exit": 0,
+      "reaped_ns": 424850614609
+    },
+    {
+      "slot": 6,
+      "generation": 0,
+      "pid": 1482,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424761628583,
+      "exit": 0,
+      "reaped_ns": 424850830656
+    },
+    {
+      "slot": 7,
+      "generation": 0,
+      "pid": 1491,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424761884240,
+      "exit": 0,
+      "reaped_ns": 424851045748
+    },
+    {
+      "slot": 8,
+      "generation": 0,
+      "pid": 1500,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424762138139,
+      "exit": 0,
+      "reaped_ns": 424851257044
+    },
+    {
+      "slot": 9,
+      "generation": 0,
+      "pid": 1509,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424762374439,
+      "exit": 0,
+      "reaped_ns": 424851469032
+    },
+    {
+      "slot": 10,
+      "generation": 0,
+      "pid": 1518,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424762630315,
+      "exit": 0,
+      "reaped_ns": 424851681145
+    },
+    {
+      "slot": 11,
+      "generation": 0,
+      "pid": 1527,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424762875402,
+      "exit": 0,
+      "reaped_ns": 424851892550
+    },
+    {
+      "slot": 12,
+      "generation": 0,
+      "pid": 1536,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424763140947,
+      "exit": 0,
+      "reaped_ns": 424852103969
+    },
+    {
+      "slot": 13,
+      "generation": 0,
+      "pid": 1545,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424763414142,
+      "exit": 0,
+      "reaped_ns": 424852313612
+    },
+    {
+      "slot": 14,
+      "generation": 0,
+      "pid": 1553,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424763705471,
+      "exit": 0,
+      "reaped_ns": 424852522690
+    },
+    {
+      "slot": 15,
+      "generation": 0,
+      "pid": 1562,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424764035671,
+      "exit": 0,
+      "reaped_ns": 424852721488
+    },
+    {
+      "slot": 16,
+      "generation": 0,
+      "pid": 1569,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424764857041,
+      "exit": 0,
+      "reaped_ns": 424852929862
+    },
+    {
+      "slot": 17,
+      "generation": 0,
+      "pid": 1578,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424765248812,
+      "exit": 0,
+      "reaped_ns": 424853131541
+    },
+    {
+      "slot": 18,
+      "generation": 0,
+      "pid": 1587,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424765595002,
+      "exit": 0,
+      "reaped_ns": 424853247161
+    },
+    {
+      "slot": 19,
+      "generation": 0,
+      "pid": 1596,
+      "start_ns": 419841669829,
+      "end_ns": 422841669829,
+      "signal": 2,
+      "signal_ns": 424766319657,
+      "exit": 0,
+      "reaped_ns": 424853404465
+    }
+  ],
+  "windows": [
+    {
+      "start_ns": 419841669829,
+      "end_ns": 422841669829
+    }
+  ],
+  "cleanup": {
+    "shm_removed": [],
+    "shm": {
+      "pre": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "post": {
+        "ok": true,
+        "error": null,
+        "count": 0,
+        "names": [],
+        "objects": {}
+      },
+      "new": [],
+      "reused": [],
+      "owned": [],
+      "removed": [],
+      "kept": {},
+      "skipped": null,
+      "live_users": {},
+      "observed": {
+        "objects": {}
+      },
+      "live_scan": {
+        "ok": true,
+        "unreadable": [],
+        "error": null,
+        "processes": 0,
+        "references": 0
+      },
+      "observation": {
+        "probes": 97,
+        "maps_readable_probes": 82,
+        "fds_readable_probes": 81,
+        "snapshot_ok_probes": 6,
+        "peak_shm_mappings": 0,
+        "peak_mmap_regions": 5144,
+        "peak_futex_waiters": 0
+      }
+    }
+  },
+  "shutdown": {
+    "observations": [
+      {
+        "ns": 424827557333,
+        "alive": [
+          1437,
+          1455,
+          1464,
+          1473,
+          1482,
+          1491,
+          1500,
+          1509,
+          1518,
+          1527,
+          1545,
+          1553,
+          1562,
+          1569,
+          1578,
+          1587,
+          1596
+        ],
+        "shm_maps": null,
+        "mmap_regions": null,
+        "futex_waiters": null
+      }
+    ],
+    "peak_shm_mappings": null,
+    "peak_mmap_regions": null,
+    "peak_futex_waiters": null
+  }
+}

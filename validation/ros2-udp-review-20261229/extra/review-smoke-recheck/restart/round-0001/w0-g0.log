@@ -1,0 +1,17 @@
+WAIT lidar=0/1 vision=0/1 camera->vision 
+RB {"event":"ready","ns":141175373474}
+RB {"event":"tick","ns":141701280711,"counts":[[0,0],[0,0]]}
+RB {"event":"tick","ns":141975191154,"counts":[[1,0],[1,1]]}
+RB {"event":"tick","ns":142275160050,"counts":[[4,0],[4,4]]}
+RB {"event":"tick","ns":142525166243,"counts":[[7,0],[7,7]]}
+RB {"event":"tick","ns":142775197704,"counts":[[9,0],[9,9]]}
+RB {"event":"tick","ns":143075178813,"counts":[[12,0],[12,12]]}
+RB {"event":"tick","ns":143375178928,"counts":[[15,0],[15,15]]}
+RB {"event":"tick","ns":143625201476,"counts":[[18,0],[18,18]]}
+RB {"event":"tick","ns":143925138921,"counts":[[21,0],[21,21]]}
+RB {"event":"tick","ns":144175166307,"counts":[[23,0],[23,23]]}
+RB {"event":"tick","ns":144475183071,"counts":[[26,0],[26,26]]}
+RB {"event":"tick","ns":144775162276,"counts":[[29,0],[29,29]]}
+RB {"event":"tick","ns":145025179800,"counts":[[30,0],[30,30]]}
+RB {"event":"tick","ns":145325174019,"counts":[[30,0],[30,30]]}
+RB {"event":"end","ns":145375508741,"warmup":false,"nodes":[{"name":"lidar","sent":30,"warm_sent":0,"warm_ns":0,"first_ns":141912379068,"last_ns":144812373606,"inputs":{},"warm_received":{}},{"name":"vision","sent":30,"warm_sent":0,"warm_ns":0,"first_ns":141917256615,"last_ns":144815437386,"inputs":{"camera":{"received":30,"bad":0,"reordered":0,"gaps":0,"sum_ns":23858178,"p95_us":1527,"p99_us":2230,"max_us":2230,"first_ns":141917248135,"last_ns":144815430268}},"warm_received":{"camera":0}}]}

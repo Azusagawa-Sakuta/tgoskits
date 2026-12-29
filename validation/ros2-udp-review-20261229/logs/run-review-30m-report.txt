@@ -1,0 +1,20 @@
+/root/robot-bench-review # /root/robot-bench-review # /root/robot-bench-review # VERIFY_RC=0
+/root/robot-bench-review # VERIFIED concurrent udp rounds 1
+/root/robot-bench-review # > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > manifest template= 2 worker= 7bdc8c2210483e8ef2f1b2af9166aa6de3e93952acad88b271dcc055b9795185 duration= 1800.0 depth= 32 processes= 5
+status= PASS camera sent= 54074 recv= 54074 lost= 0 loss_pct= 0.0 sent_hz= 30.041 received_hz= 30.041 mean_us= 21903.61 p95_us= 28863 p99_us= 31455 max_us= 140719
+links= [('lidar', 'cloud', 18000, 18000, 0), ('imu', 'estimate', 359992, 359992, 0), ('camera', 'vision', 54074, 54074, 0), ('cloud', 'decision', 18000, 18000, 0), ('estimate', 'decision', 359992, 359992, 0), ('vision', 'decision', 54073, 54073, 0), ('decision', 'control', 17999, 17999, 0), ('control', 'chassis', 17999, 17999, 0), ('chassis', 'feedback', 17999, 17999, 0)]
+windows= [{'start_ns': 453583515116, 'end_ns': 2253583515116}]
+camera first_tx_start= 28378095 last_tx_end= -4948055
+camera first_rx_start= 167265588 last_rx_end= 14537480 cam_received= 54074
+resources= {'peak_rss_kib': 179452, 'peak_fds': 60, 'peak_sockets': 25, 'peak_new_shm_entries': 0, 'peak_threads': 45, 'cpu_percent': 110.46, 'mem_available_delta_kib': -3066, 'shm_delta': 0, 'lo_rx_bytes': 171166613216, 'lo_tx_bytes': 171166613216}
+cleanup pre/post/new/removed/skipped= 0 0 0 0 None
+obs= {'probes': 4449, 'maps_readable_probes': 4448, 'fds_readable_probes': 4448, 'snapshot_ok_probes': 893, 'peak_shm_mappings': 0, 'peak_mmap_regions': 1302, 'peak_futex_waiters': None}
+shutdown= {'peak_shm_mappings': 0, 'peak_mmap_regions': 1295, 'peak_futex_waiters': None}
+resources rows= 890 first/last phases= before after rss max= 179452 samples= 890
+last sample {'phase': 'running', 'rss_kib': 179452, 'threads': 45, 'fds': 60, 'sockets': 25, 'shm_count': 0, 'mmap_regions': 1302, 'shm_maps': 0, 'futex_waiters': None, 'mem_available_kib': 5798535}
+last sample {'phase': 'running', 'rss_kib': 179452, 'threads': 45, 'fds': 60, 'sockets': 25, 'shm_count': 0, 'mmap_regions': 1302, 'shm_maps': 0, 'futex_waiters': None, 'mem_available_kib': 5798534}
+last sample {'phase': 'running', 'rss_kib': 179452, 'threads': 45, 'fds': 60, 'sockets': 25, 'shm_count': 0, 'mmap_regions': 1302, 'shm_maps': 0, 'futex_waiters': None, 'mem_available_kib': 5798532}
+last sample {'phase': 'measured', 'rss_kib': 179452, 'threads': 45, 'fds': 60, 'sockets': 25, 'shm_count': 0, 'mmap_regions': 1302, 'shm_maps': 0, 'futex_waiters': None, 'mem_available_kib': 5798594}
+last sample {'phase': 'after', 'rss_kib': 0, 'threads': 0, 'fds': 0, 'sockets': 0, 'shm_count': 0, 'mmap_regions': None, 'shm_maps': None, 'futex_waiters': None, 'mem_available_kib': 6186636}
+/root/robot-bench-review # REVIEW_30M_REPORT_END
+/root/robot-bench-review # /root/robot-bench-review # 

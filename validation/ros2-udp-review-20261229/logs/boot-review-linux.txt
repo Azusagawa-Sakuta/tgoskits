@@ -1,0 +1,765 @@
+
+--- send reboot -f ---
+/root # DDR 9071d8ccd4 wesley.yao 25/11/13-19:06.13,fwver: v1.10
+In
+ch0 ttot6
+ch1 ttot6
+ch0 ttot7
+LPDDR5, 2736MHz
+channel[0] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+ch1 ttot7
+channel[1] BW=16 Col=10 Bk=16 CS0 Row=16 CS1 Row=16 CS=2 Die BW=16 Size=3072MB
+Manufacturer ID:CH0 RX Vref:29.9%, RX DQS Vref:32.1%, TX Vref:21.0%,20.0%
+DQ roc:
+p1 n0, p5 n0, p5 n0, p5 n0, p2 n0, p2 n0, p3 n0, p0 n1, p0 n5, 
+p4 n0, p6 n0, p1 n0, p0 n0, p3 n0, p5 n0, p1 n0, p6 n0, p4 n0, 
+
+DQ rds:l0 l0 h1 h1 h1 l0 l0 l0 , l1 l0 h1 l0 l0 l0 h1 l0 
+DQS roc: p1, n0, p2, n0
+
+CH1 RX Vref:26.1%, RX DQS Vref:30.0%, TX Vref:21.0%,19.0%
+DQ roc:
+p2 n7, p4 n0, p2 n0, p2 n5, p1 n0, p1 n0, p0 n0, p0 n0, p0 n2, 
+p0 n0, p5 n0, p7 n0, p3 n0, p0 n1, p5 n0, p5 n1, p0 n0, p3 n0, 
+
+DQ rds:l0 l0 h1 l0 l0 l0 l0 l0 , l0 l0 l0 l0 l0 l0 l0 l0 
+DQS roc: p1, n0, p0, n0
+
+stride=0x3, ddr_config=0x6
+hash bank_mask0-3 0x0 0x2100 0x44200 0x88400, rank_mask0 0x800
+change to F1: 534MHz
+ch0 ttot6
+ch1 ttot6
+change to F2: 1320MHz
+ch0 ttot8
+ch1 ttot8
+change to F3: 1968MHz
+ch0 ttot6
+ch1 ttot6
+change to F0: 2736MHz
+ch0 ttot7
+ch1 ttot7
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-1-g903b936 #runner (Apr 08 2026 - 06:17:47)
+SPL Hotkey: ctrl+c
+sfc cmd=03H(6BH-x4)
+0 70 dll training failed in 80000000MHz, reduce the speed
+unknown raw ID 41 18 20
+Trying to boot from MMC2
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERRORnvalid Backup GPT ***
+No misc partition
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+GPT: last_usable_lba incorrect: X > f21d10
+part_get_info_efi: *** ERROR: Invalid GPT ***
+GUID Partition Table Header signature is wrong: 0xX != 0xX
+part_get_info_efi: *** ERROR: Invalid Backup GPT ***
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x40040000 ... sha256(58b7d15cb4...) + OK
+## Checking uboot 0x40200000 ... sha256(48050e0c72...) + OK
+## Checking fdt 0x40352af0 ... sha256(f918fbdfbc...) + OK
+## Checking atf-2 0x400f0000 ... sha256(8afb712810...) + OK
+## Checking atf-3 0x3fe70000 ... sha256(ed75c7ce68...) + OK
+Jumping to U-Boot(0x40200000) via ARM Trusted Firmware(0x40040000)
+Total: 234.587/536.282 ms
+
+INFO:    Preloader serial: 0
+NOTICE:  BL31: v2.3():v2.3-909-gf3570ca5d:derrick.huang, fwver: v1.19
+NOTICE:  BL31: Built : 17:10:15, Mar 21 2025
+INFO:    SOC (0x35760101)
+INFO:    spec: 0x1
+INFO:    soc cold boot
+INFO:    ARM GICv2 driver initialized
+INFO:    bypass memory repair
+INFO:    dfs DDR fsp_params[0].freq_mhz= 2736MHz
+INFO:    dfs DDR fsp_params[1].freq_mhz= 534MHz
+INFO:    dfs DDR fsp_params[2].freq_mhz= 1320MHz
+INFO:    dfs DDR fsp_params[3].freq_mhz= 1968MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 1
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0x40200000
+INFO:    SPSR = 0x3c9
+
+
+U-Boot rk2410-2017.09-62-6c807ac-gcf9fd2a #runner (Jan 13 2026 - 06:02:51 +0000)
+
+Model: ROCK 4D
+MPIDR: 0x0
+PreSerial: 0, raw, 0x2ad40000
+DRAM:  6 GiB
+Sysmem: init
+Relocation Offset: bda0c000
+Relocation fdt: fb9f97c0 - fb9fecd0
+CR: M/C/I
+Using default environment
+
+Hotkey: ctrl+c
+DM: v2
+RESC: No bootdev
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+Checking variant: radxa,cm4-io, hw_id 0x19c not in range [0x0, 0x28], bom_id 0x7f7 not in range [0x7d0, 0x820]
+Checking variant: radxa,cm4-rpi-cm4-io, hw_id 0x19c not in range [0x0, 0x28], bom_id 0x7f7 not in range [0xfcd, 0xfff]
+Checking variant: radxa,rock-4d, hw_id 0x19c not in range [0x17c, 0x1cc], bom_id 0x7f7 not in range [0x0, 0x28]
+Found matching variant radxa,rock-4d-spi for hw_id 0x19c and bom_id 0x7f7 setting fdtfile to rockchip/rk3576-rock-4d-spi.dtb
+Model: ROCK 4D
+[Vendor ERROR]:Invalid boot device type(0)
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+[Vendor ERROR]:Invalid boot device type(0)
+rockchip_set_ethaddr: vendor_storage_write failed -19
+[Vendor ERROR]:Invalid boot device type(0)
+mmc@2a310000: 1, mmc@2a330000: 0
+GPT: last_usable_lba incorrect: F21D10 > 780000
+GUID Partition Table Header signature is wrong: 0xB074BC60B074BC5F != 0x5452415020494645
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+No bootdev
+dev_desc is NULL!
+boot mode: None
+No bootdev
+CLK: (sync kernel. arm: enter 1008000 KHz, init 1008000 KHz, kernel 0N/A)
+  bpll 816000 KHz
+  lpll 816000 KHz
+  vpll 594000 KHz
+  aupll 786432 KHz
+  cpll 1000000 KHz
+  gpll 1188000 KHz
+  ppll 1300000 KHz
+  aclk_bus_root 396000 KHz
+  pclk_bus_root 100000 KHz
+  hclk_bus_root 198000 KHz
+  aclk_top 786432 KHz
+  aclk_top_mid 396000 KHz
+  pclk_top 100000 KHz
+  hclk_top 200000 KHz
+MMC1: Legacy, 52Mhz
+PartType: DOS
+No bootdev
+dev_desc is NULL!
+No bootdev
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> 
+--- U-Boot prompt visible ---
+
+--- U-Boot prompt detected; loading Linux ---
+boot_android mmc 1
+Could not find misc partition
+ANDROID: reboot reason: "(none)"
+Not AVB images, AVB skip
+android_image_load_by_partname: Can't find part: boot
+Android image load failed
+Android boot failed, error -1.
+=> ext4load mmc 1:3 0x60200000 /boot/linux-6.1.84
+35056128 bytes read in 2824 ms (11.8 MiB/s)
+=> ext4load mmc 1:3 0x70000000 /boot/linux-rock-4d-spi.dtb
+267341 bytes read in 44 ms (5.8 MiB/s)
+=> setenv bootargs console=ttyS0,1500000n8 earlycon=uart8250,mmio32,0x2ad40000 root=PARTUUID=efcbf9e7-03 rootfstype=ext4 rootwait rw init=/boot/linux-sh panic=5
+=> booti 0x60200000 - 0x70000000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x70000000
+   Booting using the fdt blob at 0x70000000
+   Using Device Tree in place at 0000000070000000, end 000000007004444c
+scanning bus for devices...
+ufshcd_link_startup: Device not present
+link startup failed -6
+ufshcd_pltfrm_init() failed -6
+FDT: UFS was not detected, disabling UFS.
+## reserved-memory:
+  ramoops@40110000: addr=40110000 size=e0000
+Adding bank: 0x40200000 - 0x100000000 (size: 0xbfe00000)
+Adding bank: 0x100000000 - 0x1c0000000 (size: 0xc0000000)
+Total: 7039.189/7588.951 ms
+
+Starting kernel ...
+
+[    7.593583] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
+[    7.593617] Linux version 6.1.84-13-rk2410-nocsf (vscode@fd5b05bba12f) (aarch64-linux-gnu-gcc (Debian 12.2.0-14) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #13 SMP Mon Dec  8 13:41:43 UTC 2025
+[    7.594595] random: crng init done
+[    7.602285] Machine model: Radxa ROCK 4D SPI
+[    7.609371] efi: UEFI not found.
+[    7.613127] OF: fdt: Reserved memory: failed to reserve memory for node 'drm-logo@0': base 0x0000000000000000, size 0 MiB
+[    7.613151] OF: fdt: Reserved memory: failed to reserve memory for node 'drm-cubic-lut@0': base 0x0000000000000000, size 0 MiB
+[    7.766573] Zone ranges:
+[    7.766584]   DMA      [mem 0x0000000040200000-0x00000000ffffffff]
+[    7.766597]   DMA32    empty
+[    7.766602]   Normal   [mem 0x0000000100000000-0x00000001bfffffff]
+[    7.766608] Movable zone start for each node
+[    7.766610] Early memory node ranges
+[    7.766612]   node   0: [mem 0x0000000040200000-0x00000001bfffffff]
+[    7.766622] Initmem setup node 0 [mem 0x0000000040200000-0x00000001bfffffff]
+[    7.793337] On node 0, zone DMA: 512 pages in unavailable ranges
+[    7.820184] cma: Reserved 16 MiB at 0x00000000ff000000
+[    7.820351] psci: probing for conduit method from DT.
+[    7.820362] psci: PSCIv1.1 detected in firmware.
+[    7.820367] psci: Using standard PSCI v0.2 function IDs
+[    7.820372] psci: MIGRATE_INFO_TYPE not supported.
+[    7.820384] psci: SMC Calling Convention v1.2
+[    7.820805] percpu: Embedded 30 pages/cpu s84664 r8192 d30024 u122880
+[    7.820969] Detected VIPT I-cache on CPU0
+[    7.821028] CPU features: detected: ARM erratum 845719
+[    7.821035] alternatives: applying boot alternatives
+[    7.821171] Built 1 zonelists, mobility grouping on.  Total pages: 1547784
+[    7.821184] Kernel command line: console=ttyS0,1500000n8 earlycon=uart8250,mmio32,0x2ad40000 root=PARTUUID=efcbf9e7-03 rootfstype=ext4 rootwait rw init=/boot/linux-sh panic=5 androidboot.fwver=ddr-v1.10-9071d8ccd4,bl31-v1.19,uboot-17.09-62-6-01/13/2026
+[    7.821530] Unknown kernel command line parameters "earlycon=uart8250,mmio32,0x2ad40000", will be passed to user space.
+[    7.822519] Dentry cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+[    7.823009] Inode-cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    7.823019] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    7.823506] stackdepot hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    7.823514] software IO TLB: area num 8.
+[    7.839273] software IO TLB: mapped [mem 0x00000000fb000000-0x00000000ff000000] (64MB)
+[    7.935508] Memory: 6042052K/6289408K available (16768K kernel code, 3770K rwdata, 6416K rodata, 7168K init, 781K bss, 230972K reserved, 16384K cma-reserved)
+[    7.935684] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    7.935739] ftrace: allocating 64913 entries in 254 pages
+[    8.056092] ftrace: allocated 254 pages with 7 groups
+[    8.056234] trace event string verifier disabled
+[    8.056510] rcu: Hierarchical RCU implementation.
+[    8.056513] rcu: 	RCU event tracing is enabled.
+[    8.056518] 	Rude variant of Tasks RCU enabled.
+[    8.056520] 	Tracing variant of Tasks RCU enabled.
+[    8.056523] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    8.066882] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    8.070818] Root IRQ handler: gic_handle_irq
+[    8.070839] GIC: Using split EOI/Deactivate mode
+[    8.072575] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    8.098228] arch_timer: cp15 timer(s) running at 1000.00MHz (phys).
+[    8.098253] clocksource: arch_sys_counter: mask: 0x1fffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    8.098266] sched_clock: 61 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    8.100672] Console: colour dummy device 80x25
+[    8.100716] Calibrating delay loop (skipped), value calculated using timer frequency.. 2000.00 BogoMIPS (lpj=4000000)
+[    8.100727] pid_max: default: 32768 minimum: 301
+[    8.100795] LSM: Security Framework initializing
+[    8.100937] Mount-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    8.100965] Mountpoint-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    8.102286] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    8.102847] cblist_init_generic: Setting adjustable number of callback queues.
+[    8.102852] cblist_init_generic: Setting shift to 3 and lim to 1.
+[    8.102930] cblist_init_generic: Setting adjustable number of callback queues.
+[    8.102934] cblist_init_generic: Setting shift to 3 and lim to 1.
+[    8.103095] rcu: Hierarchical SRCU implementation.
+[    8.103099] rcu: 	Max phase no-delay instances is 1000.
+[    8.106494] EFI services will not be available.
+[    8.106998] smp: Bringing up secondary CPUs ...
+[    8.107504] Detected VIPT I-cache on CPU1
+[    8.107592] cacheinfo: Unable to detect cache hierarchy for CPU 1
+[    8.107634] CPU1: Booted secondary processor 0x0000000001 [0x410fd034]
+[    8.108184] Detected VIPT I-cache on CPU2
+[    8.108254] cacheinfo: Unable to detect cache hierarchy for CPU 2
+[    8.108276] CPU2: Booted secondary processor 0x0000000002 [0x410fd034]
+[    8.108762] Detected VIPT I-cache on CPU3
+[    8.108824] cacheinfo: Unable to detect cache hierarchy for CPU 3
+[    8.108843] CPU3: Booted secondary processor 0x0000000003 [0x410fd034]
+[    8.109317] CPU features: detected: Spectre-BHB
+[    8.109325] CPU features: detected: ARM erratum 1742098
+[    8.109328] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    8.109331] Detected PIPT I-cache on CPU4
+[    8.109402] cacheinfo: Unable to detect cache hierarchy for CPU 4
+[    8.109426] CPU4: Booted secondary processor 0x0000000100 [0x411fd080]
+[    8.109938] Detected PIPT I-cache on CPU5
+[    8.109995] cacheinfo: Unable to detect cache hierarchy for CPU 5
+[    8.110011] CPU5: Booted secondary processor 0x0000000101 [0x411fd080]
+[    8.110491] Detected PIPT I-cache on CPU6
+[    8.110548] cacheinfo: Unable to detect cache hierarchy for CPU 6
+[    8.110564] CPU6: Booted secondary processor 0x0000000102 [0x411fd080]
+[    8.111044] Detected PIPT I-cache on CPU7
+[    8.111106] cacheinfo: Unable to detect cache hierarchy for CPU 7
+[    8.111121] CPU7: Booted secondary processor 0x0000000103 [0x411fd080]
+[    8.111192] smp: Brought up 1 node, 8 CPUs
+[    8.111201] SMP: Total of 8 processors activated.
+[    8.111206] CPU features: detected: 32-bit EL0 Support
+[    8.111208] CPU features: detected: 32-bit EL1 Support
+[    8.111213] CPU features: detected: CRC32 instructions
+[    8.111288] CPU: All CPU(s) started at EL2
+[    8.111299] alternatives: applying system-wide alternatives
+[    8.114005] devtmpfs: initialized
+[    8.140106] Registered cp15_barrier emulation handler
+[    8.140119] Registered setend emulation handler
+[    8.140248] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    8.140261] futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    8.140599] pinctrl core: initialized pinctrl subsystem
+[    8.141034] DMI not present or invalid.
+[    8.141344] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    8.142374] DMA: preallocated 1024 KiB GFP_KERNEL pool for atomic allocations
+[    8.142659] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    8.143001] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    8.143034] audit: initializing netlink subsys (disabled)
+[    8.143147] audit: type=2000 audit(0.044:1): state=initialized audit_enabled=0 res=1
+[    8.146046] Registered FIQ tty driver
+[    8.146316] thermal_sys: Registered thermal governor 'fair_share'
+[    8.146321] thermal_sys: Registered thermal governor 'step_wise'
+[    8.146324] thermal_sys: Registered thermal governor 'user_space'
+[    8.146327] thermal_sys: Registered thermal governor 'power_allocator'
+[    8.146370] cpuidle: using governor menu
+[    8.146705] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    8.146863] ASID allocator initialised with 65536 entries
+[    8.149527] ramoops: dmesg-0	0x18000@0x0000000040110000
+[    8.149535] ramoops: dmesg-1	0x18000@0x0000000040128000
+[    8.149556] ramoops: console	0x80000@0x0000000040140000
+[    8.149569] ramoops: pmsg	0x30000@0x00000000401c0000
+[    8.149883] printk: console [ramoops-1] enabled
+[    8.149890] pstore: Registered ramoops as persistent store backend
+[    8.149896] ramoops: using 0xe0000@0x40110000, ecc: 0
+[    8.166449] platform 27d00000.vop: Fixed dependency cycle(s) with /hdmi@27da0000
+[    8.166514] platform 27da0000.hdmi: Fixed dependency cycle(s) with /vop@27d00000
+[    8.197346] rockchip-gpio 27320000.gpio: probed /pinctrl/gpio@27320000
+[    8.197743] rockchip-gpio 2ae10000.gpio: probed /pinctrl/gpio@2ae10000
+[    8.198220] rockchip-gpio 2ae20000.gpio: probed /pinctrl/gpio@2ae20000
+[    8.198603] rockchip-gpio 2ae30000.gpio: probed /pinctrl/gpio@2ae30000
+[    8.198954] rockchip-gpio 2ae40000.gpio: probed /pinctrl/gpio@2ae40000
+[    8.199123] rockchip-pinctrl pinctrl: probed pinctrl
+[    8.211242] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    8.211256] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    8.211264] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    8.211270] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    8.211277] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    8.211283] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    8.211289] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    8.211295] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    8.213049] fiq_debugger fiq_debugger.0: error -ENXIO: IRQ fiq not found
+[    8.213070] fiq_debugger fiq_debugger.0: error -ENXIO: IRQ wakeup not found
+[    8.213081] fiq_debugger_probe: could not install nmi irq handler
+[    8.213421] printk: console [ttyFIQ0] enabled
+[    8.213585] Registered fiq debugger ttyFIQ0
+[    8.230953] iommu: Default domain type: Translated 
+[    8.230967] iommu: DMA domain TLB invalidation policy: strict mode 
+[    8.231228] SCSI subsystem initialized
+[    8.231369] usbcore: registered new interface driver usbfs
+[    8.231400] usbcore: registered new interface driver hub
+[    8.231433] usbcore: registered new device driver usb
+[    8.231545] mc: Linux media interface: v0.10
+[    8.231577] videodev: Linux video capture interface: v2.00
+[    8.231653] pps_core: LinuxPPS API ver. 1 registered
+[    8.231661] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    8.231677] PTP clock support registered
+[    8.231711] EDAC MC: Ver: 3.0.0
+[    8.232376] arm-scmi firmware:scmi: Enabled polling mode TX channel - prot_id:16
+[    8.232476] arm-scmi firmware:scmi: SCMI Notifications - Core Enabled.
+[    8.232525] arm-scmi firmware:scmi: SCMI Protocol v2.0 'rockchip:' Firmware version 0x0
+[    8.234414] Advanced Linux Sound Architecture Driver Initialized.
+[    8.236234] rockchip-cpuinfo cpuinfo: SoC		: 35760000
+[    8.236250] rockchip-cpuinfo cpuinfo: Serial		: 0ce28f3bc0f0b7aa
+[    8.237170] clocksource: Switched to clocksource arch_sys_counter
+[    8.237425] VFS: Disk quotas dquot_6.6.0
+[    8.237464] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    8.243781] NET: Registered PF_INET protocol family
+[    8.243984] IP idents hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    8.248301] tcp_listen_portaddr_hash hash table entries: 4096 (order: 5, 131072 bytes, linear)
+[    8.248372] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    8.248422] TCP established hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    8.248744] TCP bind hash table entries: 65536 (order: 10, 4194304 bytes, linear)
+[    8.251191] TCP: Hash tables configured (established 65536 bind 65536)
+[    8.251473] MPTCP token hash table entries: 8192 (order: 6, 393216 bytes, linear)
+[    8.251626] UDP hash table entries: 4096 (order: 6, 393216 bytes, linear)
+[    8.251798] UDP-Lite hash table entries: 4096 (order: 6, 393216 bytes, linear)
+[    8.252074] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    8.252379] RPC: Registered named UNIX socket transport module.
+[    8.252392] RPC: Registered udp transport module.
+[    8.252399] RPC: Registered tcp transport module.
+[    8.252406] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[    8.253072] PCI: CLS 0 bytes, default 64
+[    8.254004] rockchip-thermal 2ae70000.tsadc: Missing rockchip,grf property
+[    8.256259] thermal thermal_zone0: power_allocator: sustainable_power will be estimated
+[    8.256382] thermal thermal_zone1: power_allocator: sustainable_power will be estimated
+[    8.256613] thermal thermal_zone3: power_allocator: sustainable_power will be estimated
+[    8.256726] thermal thermal_zone4: power_allocator: sustainable_power will be estimated
+[    8.256841] thermal thermal_zone5: power_allocator: sustainable_power will be estimated
+[    8.257241] rockchip-thermal 2ae70000.tsadc: tsadc is probed successfully!
+[    8.259190] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 counters available
+[    8.259786] hw perfevents: enabled with armv8_cortex_a72 PMU driver, 7 counters available
+[    8.260428] kvm [1]: IPA Size Limit: 40 bits
+[    8.261595] kvm [1]: vgic interrupt IRQ9
+[    8.261959] kvm [1]: Hyp mode initialized successfully
+[    8.981593] Initialise system trusted keyrings
+[    8.981841] workingset: timestamp_bits=46 max_order=21 bucket_order=0
+[    8.986809] NFS: Registering the id_resolver key type
+[    8.986843] Key type id_resolver registered
+[    8.986852] Key type id_legacy registered
+[    8.986910] nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+[    8.986920] nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+[    8.986949] jffs2: version 2.2. (NAND) (SUMMARY)  ?? 2001-2006 Red Hat, Inc.
+[    8.987229] SGI XFS with ACLs, security attributes, realtime, verbose warnings, quota, no debug enabled
+[    9.016233] Key type asymmetric registered
+[    9.016250] Asymmetric key parser 'x509' registered
+[    9.017374] alg: self-tests for CTR-KDF (hmac(sha256)) passed
+[    9.017440] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 241)
+[    9.017542] io scheduler mq-deadline registered
+[    9.017553] io scheduler kyber registered
+[    9.018995] rockchip-csi2-dphy-hw 2b030000.csi2-dphy0-hw: csi2 dphy hw probe successfully!
+[    9.019153] rockchip-csi2-dphy-hw 2b070000.csi2-dphy1-hw: csi2 dphy hw probe successfully!
+[    9.020619] rockchip-usb2phy 2602e000.syscon:usb2-phy@0: error -ENXIO: IRQ index 0 not found
+[    9.020751] rockchip-usb2phy 2602e000.syscon:usb2-phy@0: refclk freq 24000000
+[    9.022253] rockchip-usb2phy 2602e000.syscon:usb2-phy@2000: error -ENXIO: IRQ index 0 not found
+[    9.022401] rockchip-usb2phy 2602e000.syscon:usb2-phy@2000: refclk freq 24000000
+[    9.027785] rockchip-hdptx-phy-hdmi 2b000000.hdmiphy: hdptx phy init success
+[    9.030996] rk-pcie 2a200000.pcie: invalid prsnt-gpios property in node
+[    9.031610] iep: Module initialized.
+[    9.031682] mpp_service mpp-srv: 0308f07933f7 author: Yandong Lin 2024-10-14 video: rockchip: mpp: iep2: fix err log false print
+[    9.031695] mpp_service mpp-srv: probe start
+[    9.034521] mpp_rkvenc2 rkvenc-ccu: probing start
+[    9.034542] mpp_rkvenc2 rkvenc-ccu: probing finish
+[    9.035118] mpp_service mpp-srv: probe success
+[    9.036913] rk-pcie 2a200000.pcie: max MSI vector is 32
+[    9.036970] rk-pcie 2a200000.pcie: host bridge /pcie@2a200000 ranges:
+[    9.037000] rk-pcie 2a200000.pcie:      err 0x0020000000..0x00200fffff -> 0x0020000000
+[    9.037020] rk-pcie 2a200000.pcie:       IO 0x0020100000..0x00201fffff -> 0x0020100000
+[    9.037038] rk-pcie 2a200000.pcie:      MEM 0x0020200000..0x0020ffffff -> 0x0020200000
+[    9.037053] rk-pcie 2a200000.pcie:      MEM 0x0900000000..0x097fffffff -> 0x0900000000
+[    9.037228] rk-pcie 2a200000.pcie: iATU unroll: enabled
+[    9.037240] rk-pcie 2a200000.pcie: iATU regions: 8 ob, 8 ib, align 64K, limit 8G
+[    9.046856] dma-pl330 2ab90000.dma-controller: Loaded driver for PL330 DMAC-241330
+[    9.046877] dma-pl330 2ab90000.dma-controller: 	DBUFF-128x8bytes Num_Chans-8 Num_Peri-32 Num_Events-16
+[    9.047998] dma-pl330 2abb0000.dma-controller: Loaded driver for PL330 DMAC-241330
+[    9.048010] dma-pl330 2abb0000.dma-controller: 	DBUFF-128x8bytes Num_Chans-8 Num_Peri-32 Num_Events-16
+[    9.049123] dma-pl330 2abd0000.dma-controller: Loaded driver for PL330 DMAC-241330
+[    9.049135] dma-pl330 2abd0000.dma-controller: 	DBUFF-128x8bytes Num_Chans-8 Num_Peri-32 Num_Events-16
+[    9.050106] rockchip-system-monitor rockchip-system-monitor: system monitor probe
+[    9.050545] arm-scmi firmware:scmi: Failed. SCMI protocol 22 not active.
+[    9.050684] Serial: 8250/16550 driver, 15 ports, IRQ sharing disabled
+[    9.064420] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    9.064677] lkdtm: No crash points registered, enable through debugfs
+[    9.067458] spi-nor spi5.0: XM25QU128C (16384 Kbytes) read_data x4
+[    9.067514] 1 fixed-partitions partitions found on MTD device sfc_nor
+[    9.067525] Creating 1 MTD partitions on "sfc_nor":
+[    9.067533] 0x000000000000-0x000001000000 : "loader"
+[    9.069336] CAN device driver interface
+[    9.070414] rk_gmac-dwmac 2a220000.ethernet: IRQ eth_lpi not found
+[    9.070623] rk_gmac-dwmac 2a220000.ethernet: supply phy not found, using dummy regulator
+[    9.070707] rk_gmac-dwmac 2a220000.ethernet: clock input or output? (output).
+[    9.070717] rk_gmac-dwmac 2a220000.ethernet: TX delay(0x20).
+[    9.070726] rk_gmac-dwmac 2a220000.ethernet: Can not read property: rx_delay.
+[    9.070734] rk_gmac-dwmac 2a220000.ethernet: set rx_delay to 0xffffffff
+[    9.070814] rk_gmac-dwmac 2a220000.ethernet: integrated PHY? (no).
+[    9.070827] rk_gmac-dwmac 2a220000.ethernet: cannot get clock mac_clk_rx
+[    9.070837] rk_gmac-dwmac 2a220000.ethernet: cannot get clock mac_clk_tx
+[    9.070857] rk_gmac-dwmac 2a220000.ethernet: cannot get clock clk_mac_speed
+[    9.071103] rk_gmac-dwmac 2a220000.ethernet: init for RGMII_RXID
+[    9.071228] rk_gmac-dwmac 2a220000.ethernet: User ID: 0x30, Synopsys ID: 0x51
+[    9.071240] rk_gmac-dwmac 2a220000.ethernet: 	DWMAC4/5
+[    9.071249] rk_gmac-dwmac 2a220000.ethernet: DMA HW capability register supported
+[    9.071257] rk_gmac-dwmac 2a220000.ethernet: RX Checksum Offload Engine supported
+[    9.071264] rk_gmac-dwmac 2a220000.ethernet: TX Checksum insertion supported
+[    9.071271] rk_gmac-dwmac 2a220000.ethernet: Wake-Up On Lan supported
+[    9.071314] rk_gmac-dwmac 2a220000.ethernet: TSO supported
+[    9.071322] rk_gmac-dwmac 2a220000.ethernet: Enable RX Mitigation via HW Watchdog Timer
+[    9.071331] rk_gmac-dwmac 2a220000.ethernet: Enabled L3L4 Flow TC (entries=2)
+[    9.071339] rk_gmac-dwmac 2a220000.ethernet: Enabled RFS Flow TC (entries=10)
+[    9.071348] rk_gmac-dwmac 2a220000.ethernet: TSO feature enabled
+[    9.071356] rk_gmac-dwmac 2a220000.ethernet: Using 40/40 bits DMA host/device width
+[    9.218090] phy phy-2602e000.syscon:usb2-phy@0.0: illegal mode
+[    9.218111] xhci-hcd xhci-hcd.0.auto: xHCI Host Controller
+[    9.218221] xhci-hcd xhci-hcd.0.auto: new USB bus registered, assigned bus number 1
+[    9.218325] xhci-hcd xhci-hcd.0.auto: hcc params 0x0220fe64 hci version 0x110 quirks 0x0000808002010010
+[    9.218361] xhci-hcd xhci-hcd.0.auto: irq 56, io mem 0x23000000
+[    9.218461] xhci-hcd xhci-hcd.0.auto: xHCI Host Controller
+[    9.218548] xhci-hcd xhci-hcd.0.auto: new USB bus registered, assigned bus number 2
+[    9.218562] xhci-hcd xhci-hcd.0.auto: Host supports USB 3.0 SuperSpeed
+[    9.218665] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.01
+[    9.218677] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    9.218686] usb usb1: Product: xHCI Host Controller
+[    9.218694] usb usb1: Manufacturer: Linux 6.1.84-13-rk2410-nocsf xhci-hcd
+[    9.218702] usb usb1: SerialNumber: xhci-hcd.0.auto
+[    9.218971] hub 1-0:1.0: USB hub found
+[    9.218997] hub 1-0:1.0: 1 port detected
+[    9.219217] usb usb2: We don't know the algorithms for LPM for this host, disabling LPM.
+[    9.219292] usb usb2: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.01
+[    9.219303] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    9.219312] usb usb2: Product: xHCI Host Controller
+[    9.219319] usb usb2: Manufacturer: Linux 6.1.84-13-rk2410-nocsf xhci-hcd
+[    9.219327] usb usb2: SerialNumber: xhci-hcd.0.auto
+[    9.219582] hub 2-0:1.0: USB hub found
+[    9.219606] hub 2-0:1.0: 1 port detected
+[    9.219902] phy phy-2602e000.syscon:usb2-phy@2000.1: illegal mode
+[    9.219917] xhci-hcd xhci-hcd.1.auto: xHCI Host Controller
+[    9.220013] xhci-hcd xhci-hcd.1.auto: new USB bus registered, assigned bus number 3
+[    9.220092] xhci-hcd xhci-hcd.1.auto: hcc params 0x0220fe64 hci version 0x110 quirks 0x0000808002010010
+[    9.220123] xhci-hcd xhci-hcd.1.auto: irq 57, io mem 0x23400000
+[    9.220214] xhci-hcd xhci-hcd.1.auto: xHCI Host Controller
+[    9.220302] xhci-hcd xhci-hcd.1.auto: new USB bus registered, assigned bus number 4
+[    9.220315] xhci-hcd xhci-hcd.1.auto: Host supports USB 3.0 SuperSpeed
+[    9.220411] usb usb3: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.01
+[    9.220422] usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    9.220431] usb usb3: Product: xHCI Host Controller
+[    9.220438] usb usb3: Manufacturer: Linux 6.1.84-13-rk2410-nocsf xhci-hcd
+[    9.220446] usb usb3: SerialNumber: xhci-hcd.1.auto
+[    9.220688] hub 3-0:1.0: USB hub found
+[    9.220713] hub 3-0:1.0: 1 port detected
+[    9.220928] usb usb4: We don't know the algorithms for LPM for this host, disabling LPM.
+[    9.221007] usb usb4: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.01
+[    9.221017] usb usb4: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    9.221026] usb usb4: Product: xHCI Host Controller
+[    9.221033] usb usb4: Manufacturer: Linux 6.1.84-13-rk2410-nocsf xhci-hcd
+[    9.221041] usb usb4: SerialNumber: xhci-hcd.1.auto
+[    9.221281] hub 4-0:1.0: USB hub found
+[    9.221305] hub 4-0:1.0: 1 port detected
+[    9.222022] usbcore: registered new interface driver usbtouchscreen
+[    9.222363] i2c_dev: i2c /dev entries driver
+[    9.223304] i2c 1-0023: Fixed dependency cycle(s) with /i2c@2ac40000/pmic@23/pinctrl_rk806/rk806_dvs1_pwrdn
+[    9.223329] i2c 1-0023: Fixed dependency cycle(s) with /i2c@2ac40000/pmic@23/pinctrl_rk806/rk806_dvs3_null
+[    9.223347] i2c 1-0023: Fixed dependency cycle(s) with /i2c@2ac40000/pmic@23/pinctrl_rk806/rk806_dvs2_null
+[    9.223365] i2c 1-0023: Fixed dependency cycle(s) with /i2c@2ac40000/pmic@23/pinctrl_rk806/rk806_dvs1_null
+[    9.225252] rk806 1-0023: chip id: RK806,ver:0xa, 0x5
+[    9.226155] rk806 1-0023: ON: 0x10 OFF:0x4
+[    9.236918] input: rk805 pwrkey as /devices/platform/2ac40000.i2c/i2c-1/1-0023/rk805-pwrkey.3.auto/input/input0
+[    9.239408] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.260429] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.275757] vdda0v75_hdmi_s0: Bringing 750000uV into 837500-837500uV
+[    9.281453] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.292477] vcca_3v3_s0: Bringing 3000000uV into 3300000-3300000uV
+[    9.299412] rk806 1-0023: no sleep-setting state
+[    9.299428] rk806 1-0023: no reset-setting pinctrl state
+[    9.299435] rk806 1-0023: no dvs-setting pinctrl state
+[    9.302475] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.313191] rockchip-mipi-csi2-hw 27c80000.mipi0-csi2-hw: enter mipi csi2 hw probe!
+[    9.313390] rockchip-mipi-csi2-hw 27c80000.mipi0-csi2-hw: probe success, v4l2_dev:mipi0-csi2-hw!
+[    9.313470] rockchip-mipi-csi2-hw 27c90000.mipi1-csi2-hw: enter mipi csi2 hw probe!
+[    9.313608] rockchip-mipi-csi2-hw 27c90000.mipi1-csi2-hw: probe success, v4l2_dev:mipi1-csi2-hw!
+[    9.313668] rockchip-mipi-csi2-hw 27ca0000.mipi2-csi2-hw: enter mipi csi2 hw probe!
+[    9.313805] rockchip-mipi-csi2-hw 27ca0000.mipi2-csi2-hw: probe success, v4l2_dev:mipi2-csi2-hw!
+[    9.313866] rockchip-mipi-csi2-hw 27cb0000.mipi3-csi2-hw: enter mipi csi2 hw probe!
+[    9.314001] rockchip-mipi-csi2-hw 27cb0000.mipi3-csi2-hw: probe success, v4l2_dev:mipi3-csi2-hw!
+[    9.314062] rockchip-mipi-csi2-hw 27cc0000.mipi4-csi2-hw: enter mipi csi2 hw probe!
+[    9.314196] rockchip-mipi-csi2-hw 27cc0000.mipi4-csi2-hw: probe success, v4l2_dev:mipi4-csi2-hw!
+[    9.319742] sdhci: Secure Digital Host Controller Interface driver
+[    9.319765] sdhci: Copyright(c) Pierre Ossman
+[    9.319773] Synopsys Designware Multimedia Card Interface Driver
+[    9.320324] sdhci-pltfm: SDHCI platform and OF driver helper
+[    9.320818] dwmmc_rockchip 2a310000.mmc: No normal pinctrl state
+[    9.320831] dwmmc_rockchip 2a310000.mmc: No idle pinctrl state
+[    9.320980] dwmmc_rockchip 2a310000.mmc: IDMAC supports 32-bit address mode.
+[    9.321002] dwmmc_rockchip 2a310000.mmc: Using internal DMA controller.
+[    9.321013] dwmmc_rockchip 2a310000.mmc: Version ID is 270a
+[    9.321044] dwmmc_rockchip 2a310000.mmc: DW MMC controller at irq 76,32 bit host data width,256 deep fifo
+[    9.321980] ledtrig-cpu: registered to indicate activity on CPUs
+[    9.322014] arm-scmi firmware:scmi: Failed. SCMI protocol 17 not active.
+[    9.322072] SMCCC: SOC_ID: ARCH_SOC_ID not implemented, skipping ....
+[    9.322667] rk-crypto 2a400000.crypto: invalid resource
+[    9.323500] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.323554] rk-crypto 2a400000.crypto: register to cryptodev ok!
+[    9.323574] rk-crypto 2a400000.crypto: CRYPTO V3.0.0.0 multi Accelerator successfully registered
+[    9.324088] cryptodev: driver 1.12 loaded.
+[    9.324137] hid: raw HID events driver (C) Jiri Kosina
+[    9.324290] usbcore: registered new interface driver usbhid
+[    9.324300] usbhid: USB HID core driver
+[    9.330018] optee: probing for conduit method.
+[    9.330037] optee: api uid mismatch
+[    9.330046] optee: probe of firmware:optee failed with error -22
+[    9.332630] NET: Registered PF_INET6 protocol family
+[    9.333770] Segment Routing with IPv6
+[    9.333805] In-situ OAM (IOAM) with IPv6
+[    9.333866] NET: Registered PF_PACKET protocol family
+[    9.333885] NET: Registered PF_KEY protocol family
+[    9.333895] can: controller area network core
+[    9.333992] NET: Registered PF_CAN protocol family
+[    9.334009] can: raw protocol
+[    9.334021] can: broadcast manager protocol
+[    9.334038] can: netlink gateway - max_hops=1
+[    9.334350] [BT_RFKILL]: Enter rfkill_rk_init
+[    9.334361] [WLAN_RFKILL]: Enter rfkill_wlan_init
+[    9.334554] mmc_host mmc1: Bus speed (slot 0) = 400000Hz (slot req 400000Hz, actual 400000HZ div = 0)
+[    9.335031] NET: Registered PF_CAIF protocol family
+[    9.335068] Key type dns_resolver registered
+[    9.335095] Key type ceph registered
+[    9.335417] libceph: loaded (mon/osd proto 15/24)
+[    9.337601] registered taskstats version 1
+[    9.337639] Loading compiled-in X.509 certificates
+[    9.337867] Key type .fscrypt registered
+[    9.337877] Key type fscrypt-provisioning registered
+[    9.339095] pstore: Using crash dump compression: deflate
+[    9.344576] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.347596] rga2 27920000.rga: Adding to iommu group 2
+[    9.348144] rga2 27920000.rga: probe successfully, irq = 46, hw_version:3.e.19357
+[    9.348367] rga2 27930000.rga: Adding to iommu group 3
+[    9.348776] rga2 27930000.rga: probe successfully, irq = 47, hw_version:3.e.19357
+[    9.349092] rga: IOMMU binding successfully, default mapping core[0x4]
+[    9.349316] rga: Module initialized. v1.3.5
+[    9.363957] mmc_host mmc1: Bus speed (slot 0) = 50000000Hz (slot req 50000000Hz, actual 50000000HZ div = 0)
+[    9.364025] m1: mmc1:0001 asdfg 3.75 GiB 
+[    9.365196] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.366553]  mmcblk1: p1 p3
+[    9.378860] mpp-iep2 27960000.iep: Adding to iommu group 4
+[    9.379107] mpp-iep2 27960000.iep: probe device
+[    9.379299] mpp-iep2 27960000.iep: reset_group->rw_sem_on=0
+[    9.379314] mpp-iep2 27960000.iep: reset_group->rw_sem_on=0
+[    9.379328] mpp-iep2 27960000.iep: reset_group->rw_sem_on=0
+[    9.379388] mpp-iep2 27960000.iep: probing finish
+[    9.379632] mpp_jpgdec 27910000.jpegd: Adding to iommu group 1
+[    9.379829] mpp_jpgdec 27910000.jpegd: probe device
+[    9.380014] mpp_jpgdec 27910000.jpegd: reset_group->rw_sem_on=0
+[    9.380029] mpp_jpgdec 27910000.jpegd: reset_group->rw_sem_on=0
+[    9.380095] mpp_jpgdec 27910000.jpegd: probing finish
+[    9.380314] mpp_jpgenc 27910800.jpege: Adding to iommu group 1
+[    9.380378] mpp_jpgenc 27910800.jpege: probe device
+[    9.380523] mpp_jpgenc 27910800.jpege: reset_group->rw_sem_on=0
+[    9.380534] mpp_jpgenc 27910800.jpege: reset_group->rw_sem_on=0
+[    9.380576] mpp_jpgenc 27910800.jpege: probe finish
+[    9.380822] mpp_rkvdec2 27b00100.rkvdec: Adding to iommu group 7
+[    9.381075] mpp_rkvdec2 27b00100.rkvdec: rkvdec, probing start
+[    9.381345] mpp_rkvdec2 27b00100.rkvdec: shared_niu_a is not found!
+[    9.381355] rkvdec2_init:1198: No niu aclk reset resource define
+[    9.381364] mpp_rkvdec2 27b00100.rkvdec: shared_niu_h is not found!
+[    9.381371] rkvdec2_init:1201: No niu hclk reset resource define
+[    9.381384] mpp_rkvdec2 27b00100.rkvdec: shared_video_cabac is not found!
+[    9.381391] rkvdec2_init:1207: No cabac reset resource define
+[    9.381446] mpp_rkvdec2 27b00100.rkvdec: no regulator, devfreq is disabled
+[    9.381599] mpp_rkvdec2 27b00100.rkvdec: sram_start 0x000000003ff88000
+[    9.381609] mpp_rkvdec2 27b00100.rkvdec: rcb_iova 0x0000000010000000
+[    9.381617] mpp_rkvdec2 27b00100.rkvdec: sram_size 491520
+[    9.381624] mpp_rkvdec2 27b00100.rkvdec: rcb_size 491520
+[    9.381632] mpp_rkvdec2 27b00100.rkvdec: min_width 512
+[    9.381661] mpp_rkvdec2 27b00100.rkvdec: link mode probe finish
+[    9.381707] mpp_rkvdec2 27b00100.rkvdec: probing finish
+[    9.381726] mpp_rkvdec2 27b00100.rkvdec: probing finish
+[    9.381993] mpp_rkvenc2 27a00000.rkvenc-core: Adding to iommu group 5
+[    9.382250] mpp_rkvenc2 27a00000.rkvenc-core: probing start
+[    9.382466] mpp_rkvenc2 27a00000.rkvenc-core: failed to init opp info
+[    9.382476] mpp_rkvenc2 27a00000.rkvenc-core: failed to init_opp_table
+[    9.382482] rkvenc_init:2147: failed to add venc devfreq
+[    9.382534] mpp_rkvenc2 27a00000.rkvenc-core: attach ccu as core 0
+[    9.382574] mpp_rkvenc2 27a00000.rkvenc-core: probing finish
+[    9.382795] mpp_rkvenc2 27a10000.rkvenc-core: Adding to iommu group 6
+[    9.383006] mpp_rkvenc2 27a10000.rkvenc-core: probing start
+[    9.383207] mpp_rkvenc2 27a10000.rkvenc-core: failed to init opp info
+[    9.383217] mpp_rkvenc2 27a10000.rkvenc-core: failed to init_opp_table
+[    9.383223] rkvenc_init:2147: failed to add venc devfreq
+[    9.383277] mpp_rkvenc2 27a10000.rkvenc-core: attach ccu as core 1
+[    9.383318] mpp_rkvenc2 27a10000.rkvenc-core: probing finish
+[    9.383575] rockchip-vop2 27d00000.vop: Adding to iommu group 8
+[    9.384058] rockchip-vop2 27d00000.vop: [drm:vop2_bind] vp0 assign plane mask: Cluster0 | Esmart0[0x5], primary plane phy id: Cluster0[0]
+[    9.384083] rockchip-vop2 27d00000.vop: [drm:vop2_bind] vp1 assign plane mask: Cluster1 | Esmart1[0xa], primary plane phy id: Cluster1[1]
+[    9.384097] rockchip-vop2 27d00000.vop: [drm:vop2_bind] vp2 assign plane mask: Esmart2 | Esmart3[0x300], primary plane phy id: Esmart2[8]
+[    9.384151] [drm] unsupported AFBC format NV12 little-endian (0x3231564e)
+[    9.384233] rockchip-vop2 27d00000.vop: [drm:vop2_bind] Esmart0-win0 as cursor plane for vp0
+[    9.384266] [drm] Esmart1-win0(possible_vp_mask = 0x00000006) has no possible crtcs
+[    9.384315] [drm] Esmart3-win0(possible_vp_mask = 0x00000006) has no possible crtcs
+[    9.384342] [drm] failed to init overlay plane Cluster0-win1
+[    9.384394] [drm] failed to init overlay plane Cluster1-win1
+[    9.384528] rockchip-vop2 27d00000.vop: bin=0
+[    9.384751] rockchip-vop2 27d00000.vop: leakage=11
+[    9.384766] rockchip-vop2 27d00000.vop: leakage-volt-sel=1
+[    9.385305] rk-pcie 2a3
+[    9.385717] rockchip-vop2 27d00000.vop: avs=0
+[    9.385812] rockchip-vop2 27d00000.vop: l=15000 h=2147483647 hyst=5000 l_limit=0 h_limit=0 h_table=0
+[    9.385843] debugfs: Directory 'vdd_logic_s0' with parent 'vdd_logic_s0' already present!
+[    9.386963] rockchip-vop2 27d00000.vop: Supported VOP aclk dvfs, normal mode:500000000, reset mode:594000000, advanced mode:702000000
+[    9.386982] rockchip-drm display-subsystem: bound 27d00000.vop (ops 0xffff8000091ac258)
+[    9.388267] dwhdmi-rockchip 27da0000.hdmi: registered ddc I2C bus driver
+[    9.388997] rockchip-drm display-subsystem: bound 27da0000.hdmi (ops 0xffff8000091c5278)
+[    9.390383] dw-hdmi-qp-hdcp dw-hdmi-qp-hdcp.7.auto: dw_hdcp_qp_hdcp_probe success
+[    9.390532] [drm] Initialized rockchip 4.0.0 20140818 for display-subsystem on minor 0
+[    9.390564] rockchip-drm display-subsystem: failed to parse loader memory
+[    9.390623] rockchip-drm display-subsystem: [drm] Cannot find any crtc or sizes
+[    9.390689] rockchip-drm display-subsystem: [drm] Cannot find any crtc or sizes
+[    9.391181] rockchip-dmc dmc: bin=0
+[    9.391382] rockchip-dmc dmc: leakage=11
+[    9.391397] rockchip-dmc dmc: leakage-volt-sel=1
+[    9.393278] rockchip-dmc dmc: avs=0
+[    9.393301] rockchip-dmc dmc: current ATF version 0x100
+[    9.393419] rockchip-dmc dmc: normal_rate = 1968000000
+[    9.393429] rockchip-dmc dmc: reboot_rate = 2736000000
+[    9.393438] rockchip-dmc dmc: suspend_rate = 534000000
+[    9.393446] rockchip-dmc dmc: video_4k_rate = 1968000000
+[    9.393454] rockchip-dmc dmc: video_4k_10b_rate = 1968000000
+[    9.393462] rockchip-dmc dmc: video_svep_rate = 1968000000
+[    9.393470] rockchip-dmc dmc: boost_rate = 2736000000
+[    9.393478] rockchip-dmc dmc: fixed_rate(isp|cif0|cif1|dualview) = 2736000000
+[    9.393486] rockchip-dmc dmc: performance_rate = 2736000000
+[    9.393494] rockchip-dmc dmc: hdmirx_rate = 2736000000
+[    9.393502] rockchip-dmc dmc: deep_suspend_rate = 2736000000
+[    9.393520] rockchip-dmc dmc: failed to get vop pn to msch rl
+[    9.394021] rockchip-dmc dmc: l=15000 h=2147483647 hyst=5000 l_limit=0 h_limit=0 h_table=0
+[    9.394062] debugfs: Directory 'vdd_logic_s0' with parent 'vdd_logic_s0' already present!
+[    9.400281] RKNPU 27700000.npu: Adding to iommu group 0
+[    9.400538] RKNPU 27700000.npu: RKNPU: rknpu iommu is enabled, using iommu mode
+[    9.400907] RKNPU 27700000.npu: can't request region for resource [mem 0x27700000-0x27707fff]
+[    9.400935] RKNPU 27700000.npu: can't request region for resource [mem 0x27708000-0x2770ffff]
+[    9.401418] [drm] Initialized rknpu 0.9.8 20240828 for 27700000.npu on minor 1
+[    9.403489] RKNPU 27700000.npu: bin=0
+[    9.403682] RKNPU 27700000.npu: leakage=4
+[    9.403726] debugfs: Directory '27700000.npu-rknpu' with parent 'vdd_npu_s0' already present!
+[    9.405589] RKNPU 27700000.npu: pvtm=827
+[    9.406237] RKNPU 27700000.npu: pvtm-volt-sel=6
+[    9.406264] RKNPU 27700000.npu: soc version=0, speed=6
+[    9.406335] debugfs: Directory '27700000.npu-rknpu' with parent 'vdd_npu_s0' already present!
+[    9.406349] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.407325] RKNPU 27700000.npu: avs=0
+[    9.407653] RKNPU 27700000.npu: EM: created perf domain
+[    9.407995] RKNPU 27700000.npu: l=15000 h=2147483647 hyst=5000 l_limit=0 h_limit=0 h_table=0
+[    9.409336] RKNPU 27700000.npu: RKNPU: nbuf region: [0x000000003fe80000, 0x000000003ff80000), nbuf size: 0x100000
+[    9.411144] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[    9.412946] cfg80211: Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[    9.413472] cfg80211: Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[    9.413565] platform regulatory.0: Direct firmware load for regulatory.db failed with error -2
+[    9.413579] cfg80211: failed to load regulatory.db
+[    9.415035] rockchip-pm rockchip-suspend: not set pwm-regulator-config
+[    9.415928] rockchip-suspend not set sleep-mode-config for mem-lite
+[    9.415945] rockchip-suspend not set wakeup-config for mem-lite
+[    9.415955] rockchip-suspend not set sleep-mode-config for mem-ultra
+[    9.415962] rockchip-suspend not set wakeup-config for mem-ultra
+[    9.417007] ALSA device list:
+[    9.417022]   No soundcards found.
+[    9.426739] EXT4-fs (mmcblk1p3): warning: mounting unchecked fs, running e2fsck is recommended
+[    9.427399] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[    9.428037] EXT4-fs (mmcblk1p3): recovery complete
+[    9.428054] EXT4-fs (mmcblk1p3): mounted filesystem with ordered data mode. Quota mode: none.
+[    9.428110] VFS: Mounted root (ext4 filesystem) on device 179:3.
+[    9.429725] devtmpfs: mounted
+[    9.434575] Freeing unused kernel memory: 7168K
+[    9.434698] Run /boot/linux-sh as init process
+[    9.481349] usb 3-1: new high-speed USB device number 2 using xhci-hcd
+/boot/linux-sh: 0: can't access tty; job control turned off
+# [    9.634128] usb 3-1: New USB device found, idVendor=1a40, idProduct=0101, bcdDevice= 1.11
+[    9.634161] usb 3-1: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+[    9.634172] usb 3-1: Product: USB 2.0 Hub
+[    9.668784] hub 3-1:1.0: USB hub found
+[    9.668990] hub 3-1:1.0: 4 ports detected
+[   10.057256] usb 3-1.1: new high-speed USB device number 3 using xhci-hcd
+[   10.310382] usb 3-1.1: New USB device found, idVendor=1e45, idProduct=8022, bcdDevice=58.05
+[   10.310406] usb 3-1.1: New USB device strings: Mfr=3, Product=1, SerialNumber=2
+[   10.310417] usb 3-1.1: Product: HD Camera
+[   10.310426] usb 3-1.1: Manufacturer: Suyin
+[   10.310434] usb 3-1.1: SerialNumber: 200910120001
+[   10.553258] usb 3-1.4: new high-speed USB device number 4 using xhci-hcd
+[   10.754340] usb 3-1.4: New USB device found, idVendor=a69c, idProduct=8d80, bcdDevice= 1.00
+[   10.754362] usb 3-1.4: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[   10.754372] usb 3-1.4: Product: AIC Wlan
+[   10.754381] usb 3-1.4: Manufacturer: aicsemi
+[   10.754389] usb 3-1.4: SerialNumber: 20220103
+[   11.345071] rk-pcie 2a200000.pcie: PCIe Link Fail, LTSSM is 0x3, hw_retries=0
+[   12.357262] vendor storage:20190527 ret = -1
+[   14.251423] rk_pcie_establish_link: 170 callbacks suppressed
+[   14.251432] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.272538] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.293640] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.314743] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.335845] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.356945] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.378046] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.399147] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.420250] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.441352] rk-pcie 2a200000.pcie: PCIe Linking... LTSSM is 0x3
+[   14.673285] rk-pcie 2a200000.pcie: PCIe Link Fail, LTSSM is 0x3, hw_retries=1
+[   15.690478] rk-pcie 2a200000.pcie: failed to initialize host
+[   19.589962] platform mtd_vendor_storage: deferred probe pending

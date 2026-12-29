@@ -1,0 +1,9 @@
+RESULTS /root/review-smoke/many
+CONFIG mode=ipc transport=udp qos=best_effort processes=4 nodes=4 warmup=auto warmup_enabled=0 starry_fast_exit_enabled=0
+ROUND 1/1
+WINDOW 0 ready=4 duration=3.0s
+SHM_STATE pre=ok post=ok new=0 removed=0 skipped=-
+LINK {"source":"source","reader":"reader_0","bytes":1024,"received":300,"gaps":0,"mean_us":593.206,"p95_us":966,"p99_us":1351,"max_us":2583,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+LINK {"source":"source","reader":"reader_1","bytes":1024,"received":300,"gaps":0,"mean_us":687.481,"p95_us":1151,"p99_us":1387,"max_us":3716,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+LINK {"source":"source","reader":"reader_2","bytes":1024,"received":300,"gaps":0,"mean_us":757.036,"p95_us":1219,"p99_us":1387,"max_us":3549,"sent":300,"lost":0,"loss_pct":0.0,"target_hz":100.0,"sent_hz":100.0,"received_hz":100.0,"mib_s":0.0977}
+PASS rounds=1 results=/root/review-smoke/many

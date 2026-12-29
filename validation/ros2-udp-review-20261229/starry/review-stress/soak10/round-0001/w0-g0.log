@@ -1,0 +1,17 @@
+WAIT lidar=0/1 
+RB {"event":"ready","ns":359020013843}
+RB {"event":"tick","ns":362293616303,"counts":[[0,0]]}
+RB {"event":"tick","ns":362569933618,"counts":[[2,0]]}
+RB {"event":"tick","ns":362870127516,"counts":[[5,0]]}
+RB {"event":"tick","ns":363170027425,"counts":[[8,0]]}
+RB {"event":"tick","ns":363469825026,"counts":[[11,0]]}
+RB {"event":"tick","ns":363719889802,"counts":[[13,0]]}
+RB {"event":"tick","ns":364019872088,"counts":[[16,0]]}
+RB {"event":"tick","ns":364269899912,"counts":[[19,0]]}
+RB {"event":"tick","ns":364569768202,"counts":[[22,0]]}
+RB {"event":"tick","ns":364819964915,"counts":[[24,0]]}
+RB {"event":"tick","ns":365119931844,"counts":[[27,0]]}
+RB {"event":"tick","ns":365419885455,"counts":[[30,0]]}
+RB {"event":"tick","ns":365719894983,"counts":[[30,0]]}
+RB {"event":"tick","ns":366020024607,"counts":[[30,0]]}
+RB {"event":"end","ns":366319929051,"warmup":false,"nodes":[{"name":"lidar","sent":30,"warm_sent":0,"warm_ns":0,"first_ns":362469357151,"last_ns":365369355838,"inputs":{},"warm_received":{}}]}

@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "mode": "ipc",
+  "transport": "udp",
+  "rounds": [
+    {
+      "edges": [
+        {
+          "source": "source",
+          "reader": "reader_0",
+          "bytes": 262144,
+          "received": 30,
+          "gaps": 0,
+          "mean_us": 1733.068,
+          "p95_us": 1997,
+          "p99_us": 2746,
+          "max_us": 2746,
+          "sent": 30,
+          "lost": 0,
+          "loss_pct": 0.0,
+          "target_hz": 10.0,
+          "sent_hz": 10.0,
+          "received_hz": 10.0,
+          "mib_s": 2.5
+        }
+      ],
+      "workers": 2,
+      "reaped": 2,
+      "recovery": [],
+      "resources": {
+        "peak_rss_kib": 36860,
+        "peak_fds": 24,
+        "peak_sockets": 10,
+        "peak_new_shm_entries": 0,
+        "peak_threads": 18,
+        "cpu_percent": 3.13,
+        "mem_available_delta_kib": 640,
+        "shm_delta": 0,
+        "lo_rx_bytes": 7971852,
+        "lo_tx_bytes": 7971852
+      },
+      "violations": []
+    }
+  ]
+}
