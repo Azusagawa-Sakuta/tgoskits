@@ -78,10 +78,14 @@ pub struct RockchipPM {
     reg: PmuRegs,
     info: RockchipPmuInfo,
     qos: Vec<(PowerDomain, QosState)>,
+    pending_power_on: Vec<PowerDomain>,
 }
 
 const QOS_OFFSETS: [usize; 5] = [0x08, 0x0c, 0x10, 0x14, 0x18];
 const QOS_UNSAVED: [u32; 5] = [u32::MAX; 5];
+
+#[cfg(test)]
+static POWER_ON_DELAYS: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
 struct QosState {
     regs: mmio_api::MmioRaw,
@@ -135,6 +139,7 @@ impl RockchipPM {
             info: RockchipPmuInfo::new(board),
             reg: PmuRegs::new(base),
             qos: default_qos(board),
+            pending_power_on: Vec::new(),
         }
     }
 
@@ -172,6 +177,7 @@ impl RockchipPM {
             info: RockchipPmuInfo::new(board),
             reg: PmuRegs::new(base),
             qos: default_qos(board),
+            pending_power_on: Vec::new(),
         }
     }
 
@@ -283,6 +289,7 @@ impl RockchipPM {
             return self.finish_power_on(&domain, &domain_info);
         }
         if !self.is_domain_on(&domain)? {
+            self.clear_pending_power_on(&domain);
             return Ok(());
         }
         self.save_qos(domain);
@@ -301,9 +308,14 @@ impl RockchipPM {
         domain: &PowerDomain,
         domain_info: &crate::variants::RockchipDomainInfo,
     ) -> PmResult<()> {
-        if self.powered_on_confirmed(domain, domain_info)? && !self.clock_is_ungated(domain_info) {
+        let retry = self.pending_power_on.contains(domain);
+        if !retry
+            && self.powered_on_confirmed(domain, domain_info)?
+            && !self.clock_is_ungated(domain_info)
+        {
             return Ok(());
         }
+        self.mark_pending_power_on(domain);
         self.ungate_domain_clock(domain_info, true);
         // Rewriting power-on also cancels a power-off command left behind by
         // an earlier timeout.
@@ -319,6 +331,7 @@ impl RockchipPM {
         if self.clock_is_ungated(domain_info) {
             return Err(PmError::HardwareError);
         }
+        self.clear_pending_power_on(domain);
         Ok(())
     }
 
@@ -336,6 +349,11 @@ impl RockchipPM {
         if self.power_control_is_on(domain_info) {
             return Err(PmError::HardwareError);
         }
+        self.ungate_domain_clock(domain_info, false);
+        if self.clock_is_ungated(domain_info) {
+            return Err(PmError::HardwareError);
+        }
+        self.clear_pending_power_on(domain);
         Ok(())
     }
 
@@ -347,6 +365,7 @@ impl RockchipPM {
         domain: &PowerDomain,
         domain_info: &crate::variants::RockchipDomainInfo,
     ) -> PmResult<()> {
+        self.mark_pending_power_on(domain);
         self.ungate_domain_clock(domain_info, true);
         // The previous command may already have written power-off even though
         // its status wait timed out. Explicitly cancel it.
@@ -362,7 +381,18 @@ impl RockchipPM {
         if self.clock_is_ungated(domain_info) {
             return Err(PmError::HardwareError);
         }
+        self.clear_pending_power_on(domain);
         Ok(())
+    }
+
+    fn mark_pending_power_on(&mut self, domain: &PowerDomain) {
+        if !self.pending_power_on.contains(domain) {
+            self.pending_power_on.push(*domain);
+        }
+    }
+
+    fn clear_pending_power_on(&mut self, domain: &PowerDomain) {
+        self.pending_power_on.retain(|pending| pending != domain);
     }
 
     fn powered_on_confirmed(
@@ -402,12 +432,14 @@ impl RockchipPM {
     }
 
     fn wait_power_on_delay(delay_us: u32) {
+        #[cfg(test)]
+        if delay_us != 0 {
+            POWER_ON_DELAYS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
         #[cfg(not(test))]
         if delay_us != 0 {
             axklib::time::busy_wait(core::time::Duration::from_micros(u64::from(delay_us)));
         }
-        #[cfg(test)]
-        let _ = delay_us;
     }
 
     fn save_qos(&mut self, domain: PowerDomain) {
@@ -430,11 +462,24 @@ impl RockchipPM {
             if qos.saved == QOS_UNSAVED {
                 continue;
             }
+            let saved = qos.saved;
             for (index, offset) in QOS_OFFSETS.into_iter().enumerate() {
-                qos.regs.write::<u32>(offset, qos.saved[index]);
+                qos.regs.write::<u32>(offset, saved[index]);
             }
             mb();
-            log::debug!("restored RK3576 QoS state for domain {domain:?}");
+            if QOS_OFFSETS
+                .into_iter()
+                .enumerate()
+                .all(|(index, offset)| qos.regs.read::<u32>(offset) == saved[index])
+            {
+                // A snapshot is pending only until its restore is physically
+                // observed.  Later power-on calls must not overwrite a value
+                // changed by the running device with this old snapshot.
+                qos.saved = QOS_UNSAVED;
+                log::debug!("restored RK3576 QoS state for domain {domain:?}");
+            } else {
+                log::warn!("RK3576 QoS restore was not confirmed for domain {domain:?}");
+            }
         }
     }
 
@@ -662,6 +707,7 @@ mod review_probe {
             reg: PmuRegs::new(NonNull::new(regs.as_mut_ptr().cast()).unwrap()),
             info: RockchipPmuInfo::new(RkBoard::Rk3576),
             qos: Vec::new(),
+            pending_power_on: Vec::new(),
         }
     }
 
@@ -775,5 +821,94 @@ mod review_probe {
             pm.set_idle_request(top, false),
             Err(PmError::Timeout)
         ));
+    }
+
+    #[test]
+    fn review_successful_off_releases_forced_clock() {
+        let mut regs = [0u32; 512];
+        regs[0x120 / 4] = 2; // idle ACK
+        regs[0x128 / 4] = 2; // idle state
+        let mut pm = fake_pm(&mut regs);
+        let id = PowerDomain(2);
+        let info = pm.info.domains.get(&id).unwrap().clone();
+        pm.try_power_off(&id, &info).unwrap();
+        assert_eq!(pm.reg.read_u32(0x214), 0x800080);
+        assert_eq!(pm.reg.read_u32(0x140) & 0x1a, 0);
+    }
+
+    #[test]
+    fn review_restored_qos_snapshot_is_not_reapplied_by_another_power_on() {
+        let mut regs = [0u32; 512];
+        let mut qos_regs = [0u32; 8];
+        qos_regs[2..7].copy_from_slice(&[1, 2, 3, 4, 5]);
+        let mut pm = fake_pm(&mut regs);
+        let id = PowerDomain(2);
+        let qos_ptr = NonNull::new(qos_regs.as_mut_ptr().cast()).unwrap();
+        let qos_map =
+            unsafe { mmio_api::MmioRaw::new(mmio_api::MmioAddr::from(0u64), qos_ptr, 0x20) };
+        pm.qos.push((
+            id,
+            QosState {
+                regs: qos_map,
+                saved: QOS_UNSAVED,
+            },
+        ));
+        let info = pm.info.domains.get(&id).unwrap().clone();
+        pm.reg.write_u32(0x120, 2);
+        pm.reg.write_u32(0x128, 2);
+        pm.save_qos(id);
+        pm.try_power_off(&id, &info).unwrap();
+
+        // Model the domain powering up and releasing its idle state.
+        pm.reg.write_u32(0x570, 1 << 23);
+        pm.reg.write_u32(0x120, 0);
+        pm.reg.write_u32(0x128, 0);
+        pm.power_domain_on(id).unwrap();
+        assert_eq!(&qos_regs[2..7], &[1, 2, 3, 4, 5]);
+        qos_regs[2] = 9;
+        pm.power_domain_on(id).unwrap();
+        assert_eq!(
+            qos_regs[2], 9,
+            "an already restored snapshot overwrote the active QoS state"
+        );
+    }
+
+    #[test]
+    fn review_nputop_retry_after_npu0_clears_overlap_still_waits() {
+        let mut regs = [0u32; 512];
+        regs[0x570 / 4] = 1 << 23; // NPU0 is on; NPUTOP is still off.
+        let mut pm = fake_pm(&mut regs);
+        let top = PowerDomain(1);
+        let npu0 = PowerDomain(2);
+        POWER_ON_DELAYS.store(0, core::sync::atomic::Ordering::Relaxed);
+
+        assert!(matches!(pm.power_domain_on(top), Err(PmError::Timeout)));
+        assert_eq!(
+            POWER_ON_DELAYS.load(core::sync::atomic::Ordering::Relaxed),
+            0
+        );
+
+        // Hardware eventually acknowledges NPUTOP.  NPU0 is powered by a
+        // different caller and, on success, clears the overlapping clock bits.
+        pm.reg.write_u32(0x570, (1 << 22) | (1 << 23));
+        pm.power_domain_on(npu0).unwrap();
+        assert_eq!(pm.reg.read_u32(0x140) & 0x18, 0);
+        assert_eq!(
+            POWER_ON_DELAYS.load(core::sync::atomic::Ordering::Relaxed),
+            0
+        );
+
+        pm.power_domain_on(top).unwrap();
+        assert_eq!(
+            POWER_ON_DELAYS.load(core::sync::atomic::Ordering::Relaxed),
+            1,
+            "retried NPUTOP power-on skipped its 15 us settling delay"
+        );
+        assert_eq!(pm.reg.read_u32(0x140) & 0x18, 0);
+        pm.power_domain_on(top).unwrap();
+        assert_eq!(
+            POWER_ON_DELAYS.load(core::sync::atomic::Ordering::Relaxed),
+            1
+        );
     }
 }
