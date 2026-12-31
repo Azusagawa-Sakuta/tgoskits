@@ -268,6 +268,17 @@ impl<H: Hardware> Governor<H> {
     }
 
     pub(super) fn read(&mut self) -> Result<Point, Error> {
+        // A gated domain's clock/ranges are off. Reading them directly can
+        // block, so expose the last fully confirmed operating point instead.
+        // `maybe_power_off` only gates at IDLE after that point has been
+        // verified by the hardware readback before the gate.
+        let gated = {
+            let activity = self.meter.activity.lock();
+            activity.gate == GateState::Gated && !activity.quarantined
+        };
+        if gated {
+            return Ok(self.point);
+        }
         self.hw.read()
     }
 
@@ -1102,5 +1113,22 @@ mod tests {
             Err(Error::Quarantined)
         ));
         assert_eq!(control.poll(&worker), Err(Error::NotFound));
+    }
+
+    #[test]
+    fn gated_opp_read_reports_the_confirmed_point_without_touching_hardware() {
+        let mut control = gated_governor();
+        let worker = start(&mut control, ACTIVE);
+        poll_windows(&mut control, &worker, 5);
+        assert!(control.hw.gated);
+        assert_eq!(control.point, IDLE);
+
+        // A hardware read while gated would either fail or stall on the
+        // cleared clock gates. Reading the confirmed cache must not do so.
+        control.hw.at = ACTIVE;
+        assert_eq!(control.read(), Ok(IDLE));
+        assert!(control.hw.gated);
+        assert_eq!(control.hw.resume_calls, 0);
+        assert_eq!(control.hw.gate_calls, 1);
     }
 }
