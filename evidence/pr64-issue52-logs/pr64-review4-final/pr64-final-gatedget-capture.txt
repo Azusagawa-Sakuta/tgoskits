@@ -1,0 +1,14 @@
+~ # [37m[ 25.284579 5:21474836533 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff500[m[m
+[37m[ 25.284809 4:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 25.291592 5:21474836533 [37mstarry_kernel::task::ops:563] [32mTask(21474836533, "ld-linux-aarch64.so.1") exit with code: 0[m[m
+PR64_FINAL_GATEDGET_RC=0
+[37m[ 25.291978 4:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+~ # [37m[ 25.291770 5:21474836533 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+[37m[ 25.296047 4:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(0x0)[m[m
+[37m[ 25.295824 5:25769803829 [37mstarry_kernel::task::user:83] [32mEnter user space: ip=0x6014839c, sp=0x3fffffff6a0[m[m
+OPP t=25.290478282 op=get before=700000000,775000 ret=0 after=700000000,775000
+[37m[ 25.299875 5:25769803829 [37mstarry_kernel::task::ops:563] [32mTask(25769803829, "busybox") exit with code: 0[m[m
+[37m[ 25.300364 2:4294967348 [37mstarry_kernel::syscall::task::wait:380] [32msys_waitpid <= pid: -1, options: WaitPidOptions(WNOHANG)[m[m
+~ # [37m[ 25.300048 5:25769803829 [37mstarry_kernel::task::signal:763] [32mSend signal SIGCHLD to process 1[m[m
+PR64_FINAL_GATEDGET_DONE
+~ # ~ # 
